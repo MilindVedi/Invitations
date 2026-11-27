@@ -1,4 +1,4 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Logger, Module } from '@nestjs/common';
 import { AppConfig } from '../../config/config.module';
 import { MailService } from './application/mail.service';
 import { MailProvider } from './domain/mail-provider.port';
@@ -30,6 +30,12 @@ import { SmtpMailAdapter } from './infrastructure/smtp-mail.adapter';
           case 'smtp':
             return new SmtpMailAdapter(config);
           default:
+            if (config.isProduction) {
+              // Only reachable with MAIL_LOG_IN_PRODUCTION=true (env.ts refuses it otherwise).
+              new Logger('MailModule').warn(
+                'MAIL_DRIVER=log in production (pre-launch mode): emails, including sign-up codes, are written to the log and NOT sent. Switch MAIL_DRIVER to resend or msg91 before launch.',
+              );
+            }
             return log;
         }
       },

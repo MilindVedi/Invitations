@@ -30,6 +30,7 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `GCS_PRIVATE_BUCKET` / `GCS_PUBLIC_BUCKET` | `welcomeme-private-953192897249` / `welcomeme-public-953192897249` | env |
 | `STORAGE_SIGNING_SECRET` | random | secret |
 | `MAIL_DRIVER` | `resend` or `msg91` — switch with this one variable, as in JSMF (`smtp` cannot work on Cloud Run: outbound SMTP is blocked) | env |
+| `MAIL_LOG_IN_PRODUCTION` | `true` **only before launch** (with `MAIL_DRIVER=log`): emails, sign-up codes included, go to Cloud Logging instead of being sent. Remove it when switching to resend/msg91. | env |
 | `RESEND_API_KEY` | `re_…` (when `resend`) | secret `WELCOMEME_RESEND_API_KEY` |
 | `MSG91_AUTH_KEY` | MSG91 auth key (when `msg91`) | secret `WELCOMEME_MSG91_AUTH_KEY` |
 | `MSG91_EMAIL_TEMPLATE_ID` | id of the one passthrough template (subject `WelcomeMe - {{subject}}`, body `{{body}}`) | env |

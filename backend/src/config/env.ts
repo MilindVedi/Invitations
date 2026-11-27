@@ -139,6 +139,13 @@ const schema = z
      * Switching is this one variable on the Cloud Run service — no redeploy.
      */
     MAIL_DRIVER: z.enum(['log', 'smtp', 'resend', 'msg91']).default('log'),
+    /**
+     * Pre-launch only: lets a production deployment run with MAIL_DRIVER=log
+     * before an email provider exists — sign-up codes then appear in Cloud
+     * Logging (readable by project owners only). Has no effect once MAIL_DRIVER
+     * is resend or msg91. Never leave it on with real users.
+     */
+    MAIL_LOG_IN_PRODUCTION: bool('false'),
     MAIL_FROM: z.string().default('WelcomeMe <no-reply@welcomeme.local>'),
     /**
      * Where replies to our no-reply mail go — the owner's own inbox. Any
@@ -255,12 +262,17 @@ const schema = z
       if (env.PAYMENT_DRIVER === 'stub') {
         refuse('PAYMENT_DRIVER', 'PAYMENT_DRIVER=stub simulates payments and must not be used in production');
       }
-      if (env.MAIL_DRIVER === 'log') {
-        refuse('MAIL_DRIVER', 'MAIL_DRIVER=log only writes emails to the log and must not be used in production');
+      if (env.MAIL_DRIVER === 'log' && !env.MAIL_LOG_IN_PRODUCTION) {
+        refuse(
+          'MAIL_DRIVER',
+          'MAIL_DRIVER=log only writes emails to the log and must not be used in production ' +
+            '(before launch, MAIL_LOG_IN_PRODUCTION=true allows it explicitly)',
+        );
       }
       // The defaults are placeholders: mail "from" an unverified domain is
-      // rejected or spam-foldered, and replies would go nowhere.
-      if (/\.local>?\s*$/i.test(env.MAIL_FROM)) {
+      // rejected or spam-foldered, and replies would go nowhere. (Irrelevant
+      // while nothing is sent.)
+      if (env.MAIL_DRIVER !== 'log' && /\.local>?\s*$/i.test(env.MAIL_FROM)) {
         refuse('MAIL_FROM', 'Set MAIL_FROM to an address on your verified sending domain, e.g. "WelcomeMe <no-reply@yourdomain>"');
       }
       if (/\.local$/i.test(env.MAIL_REPLY_TO)) {

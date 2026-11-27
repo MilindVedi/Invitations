@@ -55,6 +55,12 @@ describe('production environment', () => {
     expect(problems({ ...production, MAIL_REPLY_TO: 'support@welcomeme.local' })).toContain('MAIL_REPLY_TO');
   });
 
+  it('allows the log mail driver before launch only when explicitly opted in', () => {
+    const preLaunch = { ...production, MAIL_DRIVER: 'log', MAIL_FROM: 'WelcomeMe <no-reply@welcomeme.local>' };
+    expect(problems(preLaunch)).toContain('MAIL_LOG_IN_PRODUCTION=true');
+    expect(problems({ ...preLaunch, MAIL_LOG_IN_PRODUCTION: 'true' })).toBe('');
+  });
+
   it('refuses placeholder Razorpay secrets', () => {
     expect(problems({ ...production, RAZORPAY_KEY_SECRET: 'your_key_secret' })).toContain('placeholder');
   });
