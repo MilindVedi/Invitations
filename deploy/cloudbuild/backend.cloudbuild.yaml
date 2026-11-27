@@ -5,7 +5,7 @@
 #   gcloud builds triggers create github --name=welcomeme-backend-deploy \
 #     --repo-owner=MilindVedi --repo-name=Invitations --branch-pattern='^main$' \
 #     --build-config=deploy/cloudbuild/backend.cloudbuild.yaml \
-#     --included-files='backend/**' --region=asia-south1 \
+#     --included-files='backend/**,deploy/cloudbuild/backend.cloudbuild.yaml' \
 #     --service-account=projects/$PROJECT_ID/serviceAccounts/welcomeme-deployer@welcomeme-prod.iam.gserviceaccount.com
 #
 # $PROJECT_ID, $COMMIT_SHA and $BUILD_ID are provided by Cloud Build.

@@ -17,9 +17,22 @@ The same deployment model as JSMF — Cloud Build → Artifact Registry → Clou
 | 3 | Artifact Registry `cloud-run-source-deploy` (asia-south1). |
 | 4 | Cloud SQL `welcomeme-postgres` (Postgres 16, `db-f1-micro`, asia-south1, daily backups ×7, encrypted-only, deletion protection), database `welcomeme`, user `welcomeme`; backend SA has `cloudsql.client`. |
 | 5 | Buckets `welcomeme-private-953192897249` (public access prevented) and `welcomeme-public-953192897249` (readable by exact link, not listable), with the grants below. |
-| 6 | Secrets `WELCOMEME_DATABASE_URL`, `WELCOMEME_JWT_PRIVATE_KEY_BASE64`, `WELCOMEME_JWT_PUBLIC_KEY_BASE64`, `WELCOMEME_OAUTH_STATE_SECRET`, `WELCOMEME_STORAGE_SIGNING_SECRET`, `WELCOMEME_RAZORPAY_KEY_SECRET` (**test mode** for now, labelled `mode=test`; key id `rzp_test_U5BvzOU9D462K0` goes in `RAZORPAY_KEY_ID`) — each readable by the backend SA only — and `WELCOMEME_DB_ROOT_PASSWORD` (the `postgres` admin password; nobody but project owners can read it). |
+| 6 | Secrets `WELCOMEME_DATABASE_URL`, `WELCOMEME_JWT_PRIVATE_KEY_BASE64`, `WELCOMEME_JWT_PUBLIC_KEY_BASE64`, `WELCOMEME_OAUTH_STATE_SECRET`, `WELCOMEME_STORAGE_SIGNING_SECRET`, `WELCOMEME_RAZORPAY_KEY_SECRET` and `WELCOMEME_RAZORPAY_WEBHOOK_SECRET` (both **test mode** for now, labelled `mode=test`; key id `rzp_test_U5BvzOU9D462K0` is `RAZORPAY_KEY_ID`) — each readable by the backend SA only — and `WELCOMEME_DB_ROOT_PASSWORD` (the `postgres` admin password; nobody but project owners can read it). |
+| 7–8 | **Deployed, pre-launch mode** (no domain yet): `welcomeme-backend` (private) and `welcomeme-web` (public, min instances 0) at **https://welcomeme-web-953192897249.asia-south1.run.app**. Email is `MAIL_DRIVER=log` + `MAIL_LOG_IN_PRODUCTION=true` (sign-up codes in Cloud Logging), Google sign-in off, Razorpay test keys, sites at `/s/<slug>`. Database migrated and seeded. |
+| 9 | Images build and push as `welcomeme-deployer` (verified). Triggers wait on the GitHub connection (step 1 of Phase 9). |
+| 10 | Scheduler job `welcomeme-sweeps` (every 5 min, OIDC as `welcomeme-scheduler`). |
 
-**Waiting on you:** the domain, then Google OAuth client, Resend/MSG91, and the Razorpay webhook (Phase 10). After those, Phases 7–12 run in about an hour.
+**Waiting on you:** connecting GitHub (Phase 9, step 1); then the domain, Google OAuth client and Resend/MSG91 (Phase 10), and the Razorpay test webhook below.
+
+**Reading a sign-up code in pre-launch mode:** Console → Logging → `resource.labels.service_name="welcomeme-backend"` and search for the email address, or:
+
+```powershell
+gcloud logging read 'resource.labels.service_name="welcomeme-backend" AND jsonPayload.message:"you@example.com"' --freshness=15m --limit=1 --format="value(jsonPayload.message)"
+```
+
+**Razorpay test webhook** (Razorpay dashboard in **Test mode** → Settings → Webhooks → Add): URL `https://welcomeme-web-953192897249.asia-south1.run.app/api/webhooks/razorpay`, events `payment.captured`, `payment.failed`, `refund.processed`, secret = `gcloud secrets versions access latest --secret=WELCOMEME_RAZORPAY_WEBHOOK_SECRET`. (Without it, payments still settle through the page's verify call and the reconciliation sweep.)
+
+**At launch** (domain bought, email provider ready): set the URL variables and `ROOT_DOMAIN` (Phase 11), `MAIL_DRIVER=resend|msg91` + its key and `MAIL_FROM`, remove `MAIL_LOG_IN_PRODUCTION`, turn Google sign-in on, `--min-instances=1` on web, and switch Razorpay to live keys.
 
 **Going live with Razorpay** (after the website is approved) — new secret versions, no rebuild:
 
@@ -187,16 +200,23 @@ gcloud run services add-iam-policy-binding welcomeme-backend --region=$REGION `
 
 ## Phase 9 — Cloud Build triggers (deploy on push to `main`)
 
-Connect the GitHub repo `MilindVedi/Invitations` to Cloud Build (Console → Cloud Build → Repositories), then:
+As in JSMF: a push to `main` rebuilds and redeploys **only the app whose files changed** — `backend/**` → `welcomeme-backend`, `web/**` → `welcomeme-web` (each pipeline file also triggers its own app). Same trigger type as JSMF's (Cloud Build GitHub App, global region).
+
+**1. Connect the repo (once, in the browser — it needs your GitHub sign-in):** Console → project `welcomeme-prod` → Cloud Build → Triggers (region **global**) → **Connect repository** → GitHub (Cloud Build GitHub App) → authenticate → if `MilindVedi/Invitations` is not listed, "Edit repositories on GitHub" and give the app access to it (it is already installed for JSMF) → select it → Connect → **Done** (don't create a trigger there).
+
+**2. Create the triggers:**
 
 ```powershell
 foreach ($svc in "backend","web") {
-  gcloud builds triggers create github --name="welcomeme-$svc-deploy" --region=$REGION `
+  gcloud builds triggers create github --name="welcomeme-$svc-deploy" `
     --repo-owner=MilindVedi --repo-name=Invitations --branch-pattern='^main$' `
-    --build-config="deploy/cloudbuild/$svc.cloudbuild.yaml" --included-files="$svc/**" `
+    --build-config="deploy/cloudbuild/$svc.cloudbuild.yaml" `
+    --included-files="$svc/**,deploy/cloudbuild/$svc.cloudbuild.yaml" `
     --service-account="projects/$PROJECT_ID/serviceAccounts/$DEPLOYER_SA"
 }
 ```
+
+Run one by hand to check: `gcloud builds triggers run welcomeme-web-deploy --branch=main`.
 
 The triggers run as `welcomeme-deployer`, not the default Compute Engine account JSMF uses (which a new project creates with project-wide Editor). Its grants — already made:
 
