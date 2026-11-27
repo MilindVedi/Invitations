@@ -1,0 +1,117 @@
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { RsvpResponse, SiteStatus, type Rsvp } from '@prisma/client';
+import { createHash, randomBytes } from 'node:crypto';
+import { activity } from '../../shared/logging/activity';
+import { PrismaService } from '../../shared/prisma/prisma.service';
+import { SitesService } from '../sites/application/sites.service';
+import { accessStateOf, isViewable } from '../sites/domain/access';
+import { parseContent, rsvpOpen } from '../sites/domain/content';
+import { normalizeSlug } from '../sites/domain/slug';
+
+export interface RsvpInput {
+  name: string;
+  phone?: string;
+  response: RsvpResponse;
+  guestCount: number;
+  message?: string;
+}
+
+export interface RsvpSummary {
+  attending: number;
+  notAttending: number;
+  maybe: number;
+  /** Sum of guest counts across ATTENDING responses — the headcount. */
+  expectedGuests: number;
+}
+
+/**
+ * Guests' RSVPs. No guest account: the browser keeps a random edit key
+ * (only its hash is stored), so the same person can change their answer.
+ */
+@Injectable()
+export class RsvpService {
+  private readonly logger = new Logger(RsvpService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly sites: SitesService,
+  ) {}
+
+  async submit(rawSlug: string, input: RsvpInput): Promise<{ id: string; editKey: string }> {
+    const site = await this.openSite(rawSlug);
+    const editKey = randomBytes(24).toString('base64url');
+
+    const rsvp = await this.prisma.rsvp.create({
+      data: { siteId: site.id, ...clean(input), editKeyHash: hash(editKey) },
+    });
+
+    activity(this.logger, 'rsvp.submitted', { siteId: site.id, response: input.response, guests: input.guestCount });
+    return { id: rsvp.id, editKey };
+  }
+
+  async update(rawSlug: string, rsvpId: string, editKey: string, input: RsvpInput): Promise<{ id: string }> {
+    const site = await this.openSite(rawSlug);
+    const existing = await this.prisma.rsvp.findFirst({ where: { id: rsvpId, siteId: site.id } });
+    // Same answer for "no such RSVP" and "wrong key": nothing to learn by probing.
+    if (!existing || existing.editKeyHash !== hash(editKey)) throw new NotFoundException('RSVP not found');
+
+    await this.prisma.rsvp.update({ where: { id: existing.id }, data: clean(input) });
+    return { id: existing.id };
+  }
+
+  async listForOwner(userId: string, siteId: string): Promise<{ summary: RsvpSummary; rsvps: Omit<Rsvp, 'editKeyHash'>[] }> {
+    await this.sites.findOwnedOrThrow(userId, siteId);
+    const rows = await this.prisma.rsvp.findMany({
+      where: { siteId },
+      orderBy: { createdAt: 'desc' },
+      omit: { editKeyHash: true },
+    });
+
+    const summary: RsvpSummary = { attending: 0, notAttending: 0, maybe: 0, expectedGuests: 0 };
+    for (const row of rows) {
+      if (row.response === RsvpResponse.ATTENDING) {
+        summary.attending += 1;
+        summary.expectedGuests += row.guestCount;
+      } else if (row.response === RsvpResponse.NOT_ATTENDING) summary.notAttending += 1;
+      else summary.maybe += 1;
+    }
+    return { summary, rsvps: rows };
+  }
+
+  async removeForOwner(userId: string, siteId: string, rsvpId: string): Promise<void> {
+    await this.sites.findOwnedOrThrow(userId, siteId);
+    const { count } = await this.prisma.rsvp.deleteMany({ where: { id: rsvpId, siteId } });
+    if (count === 0) throw new NotFoundException('RSVP not found');
+  }
+
+  /** A site guests can RSVP to right now: published, not locked, RSVP on and before its deadline. */
+  private async openSite(rawSlug: string) {
+    const site = await this.prisma.site.findFirst({
+      where: { slug: normalizeSlug(rawSlug ?? ''), status: SiteStatus.PUBLISHED },
+    });
+    if (!site) throw new NotFoundException('Invitation not found');
+
+    if (!isViewable(accessStateOf(site))) {
+      throw new ForbiddenException('This invitation is waiting to be activated by its host.');
+    }
+
+    const content = parseContent(site.publishedContent);
+    if (!content.ok || !rsvpOpen(content.content)) throw new ForbiddenException('RSVPs are closed for this invitation.');
+    return site;
+  }
+}
+
+function clean(input: RsvpInput) {
+  return {
+    name: input.name.trim().slice(0, 120),
+    phone: input.phone?.trim().slice(0, 32) || null,
+    response: input.response,
+    // Someone not attending brings nobody, whatever the form said.
+    guestCount: input.response === RsvpResponse.NOT_ATTENDING ? 0 : input.guestCount,
+    message: input.message?.trim().slice(0, 1000) || null,
+  };
+}
+
+function hash(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}

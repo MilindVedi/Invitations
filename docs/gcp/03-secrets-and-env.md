@@ -1,0 +1,60 @@
+# Environment variables
+
+Validated at boot by `backend/src/config/env.ts` — the API refuses to start on a missing or malformed value, and in production it refuses `STORAGE_DRIVER=local`, `PAYMENT_DRIVER=stub` and `MAIL_DRIVER=log`. Local defaults: `backend/.env.example`, `web/.env.example`.
+
+## Backend (`welcomeme-backend`)
+
+| Variable | Production value | Source |
+| :-- | :-- | :-- |
+| `NODE_ENV` | `production` | env |
+| `PORT` | `4100` (Cloud Run sets it) | env |
+| `DATABASE_URL` | Cloud SQL socket URL or Neon URL | secret `WELCOMEME_DATABASE_URL` |
+| `JWT_PRIVATE_KEY_BASE64` / `JWT_PUBLIC_KEY_BASE64` | `npm run keys:generate` | secrets |
+| `JWT_KEY_ID` / `JWT_ISSUER` / `JWT_AUDIENCE` | defaults (`welcomeme-identity-1`, `welcomeme-identity`, `welcomeme`) | env |
+| `PASSWORD_SIGNUP_ENABLED` | `true` | env |
+| `GOOGLE_OAUTH_ENABLED` | `true` | env |
+| `GOOGLE_CLIENT_ID` | OAuth client id | env |
+| `GOOGLE_CLIENT_SECRET` | `GOCSPX-…` | secret |
+| `GOOGLE_CALLBACK_URL` | `https://welcomeme.com/api/auth/google/callback` | env |
+| `OAUTH_STATE_SECRET` | random | secret |
+| `OAUTH_ALLOWED_REDIRECTS` | `https://welcomeme.com/auth/callback` | env |
+| `APP_URL` | `https://welcomeme.com` | env |
+| `PUBLISHED_SITE_URL_PATTERN` | `https://{slug}.welcomeme.com` (or `https://welcomeme.com/s/{slug}` before the LB) | env |
+| `APP_PUBLIC_URL` | `https://welcomeme.com/api` (only used by the local storage driver) | env |
+| `CORS_ORIGINS` | `https://welcomeme.com` | env |
+| `TRIAL_DURATION_MINUTES` | `120` | env |
+| `ACTIVATION_PLAN_KEY` | `LIFETIME` | env |
+| `LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` | `6` | env |
+| `MAX_MEDIA_PER_SITE` / `MAX_IMAGE_UPLOAD_SIZE_MB` / `MAX_SITES_PER_USER` | `40` / `8` / `25` | env |
+| `STORAGE_DRIVER` | `gcs` | env |
+| `GCS_PRIVATE_BUCKET` / `GCS_PUBLIC_BUCKET` | `welcomeme-private-<n>` / `welcomeme-public-<n>` | env |
+| `STORAGE_SIGNING_SECRET` | random | secret |
+| `MAIL_DRIVER` | `resend` or `msg91` — switch with this one variable, as in JSMF (`smtp` cannot work on Cloud Run: outbound SMTP is blocked) | env |
+| `RESEND_API_KEY` | `re_…` (when `resend`) | secret `WELCOMEME_RESEND_API_KEY` |
+| `MSG91_AUTH_KEY` | MSG91 auth key (when `msg91`) | secret `WELCOMEME_MSG91_AUTH_KEY` |
+| `MSG91_EMAIL_TEMPLATE_ID` | id of the one passthrough template (subject `WelcomeMe - {{subject}}`, body `{{body}}`) | env |
+| `MSG91_EMAIL_DOMAIN` | optional — domain verified in MSG91; defaults to `MAIL_FROM`'s | env |
+| `MAIL_FROM` | `WelcomeMe <no-reply@welcomeme.com>` | env |
+| `MAIL_REPLY_TO` | `support@welcomeme.com` | env |
+| `MAIL_DAILY_QUOTA` / `MAIL_MONTHLY_QUOTA` | Resend plan limits (100 / 3000 free) | env |
+| `PAYMENT_DRIVER` | `razorpay` | env |
+| `RAZORPAY_KEY_ID` | `rzp_live_…` (publishable) | env |
+| `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | from Razorpay | secrets |
+| `RAZORPAY_WEBHOOK_IPS` | leave empty (signature is the authentication) | env |
+| `PAYMENT_RECONCILIATION_*` | defaults | env |
+| `SWEEP_TRIGGER` | `http` (Cloud Scheduler) | env |
+| `REDIS_ENABLED` | `false` | env |
+| `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_IP_CEILING_PER_MINUTE` | defaults (120 / 3000) | env |
+| `TRUST_PROXY_RANGES` | default (covers Cloud Run, Google LBs, Firebase) | env |
+| `LOG_FORMAT` / `LOG_DEBUG` | unset (`json`) / `false` | env |
+
+Secret names are prefixed `WELCOMEME_` so they can live beside JSMF's in one project.
+
+## Web (`welcomeme-web`)
+
+| Variable | Production value | When read |
+| :-- | :-- | :-- |
+| `BACKEND_API_URL` | the backend's `.run.app` URL | runtime |
+| `ROOT_DOMAIN` | `welcomeme.com` | runtime |
+| `NEXT_PUBLIC_SITE_URL` | `https://welcomeme.com` | **build time** |
+| `PORT` / `HOSTNAME` | set in the Dockerfile (`3100`, `0.0.0.0`) | runtime |

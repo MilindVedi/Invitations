@@ -1,0 +1,78 @@
+import { Injectable } from '@nestjs/common';
+import { createTransport, type Transporter } from 'nodemailer';
+import { AppConfig } from '../../../config/config.module';
+import {
+  MailDeliveryError,
+  MailProvider,
+  type MailAddress,
+  type MailProviderName,
+  type SendMailRequest,
+  type SendMailResult,
+} from '../domain/mail-provider.port';
+
+/**
+ * SMTP delivery.
+ *
+ * Not what production uses — see `ResendMailAdapter`, written when the
+ * outbound-SMTP-port blocking anticipated here turned up on Cloud Run. Kept
+ * because SMTP is the one protocol every provider speaks: Gmail, Brevo, SES,
+ * Mailgun and Postmark are all a credentials change away, with no third adapter
+ * to write, which makes this the fallback if Resend is ever unavailable.
+ */
+@Injectable()
+export class SmtpMailAdapter extends MailProvider {
+  readonly name: MailProviderName = 'smtp';
+
+  private readonly transporter: Transporter;
+  private readonly from: string;
+
+  constructor(config: AppConfig) {
+    super();
+
+    const port = config.get('SMTP_PORT');
+
+    this.transporter = createTransport({
+      host: config.get('SMTP_HOST'),
+      port,
+      // Implicit TLS on 465; STARTTLS (upgraded after connecting) on 587 and
+      // 25. Getting this backwards is the single most common SMTP
+      // misconfiguration, so it is derived from the port rather than asked for.
+      secure: port === 465,
+      auth: {
+        user: config.get('SMTP_USER'),
+        pass: config.get('SMTP_PASSWORD'),
+      },
+    });
+
+    this.from = config.get('MAIL_FROM');
+  }
+
+  async send(request: SendMailRequest): Promise<SendMailResult> {
+    try {
+      const info = await this.transporter.sendMail({
+        from: this.from,
+        to: formatAddresses(request.to),
+        replyTo: request.replyTo ? formatAddress(request.replyTo) : undefined,
+        subject: request.subject,
+        text: request.text,
+        html: request.html,
+      });
+
+      return { messageId: info.messageId, provider: this.name };
+    } catch (error) {
+      // The server's own message is preserved for the log, because "535
+      // Authentication failed" is the entire diagnosis. MailService decides
+      // what a caller is allowed to see.
+      const message = error instanceof Error ? error.message : String(error);
+      throw new MailDeliveryError(message, this.name);
+    }
+  }
+}
+
+function formatAddresses(to: MailAddress | MailAddress[]): string {
+  return (Array.isArray(to) ? to : [to]).map(formatAddress).join(', ');
+}
+
+function formatAddress(address: MailAddress): string {
+  return address.name ? `"${address.name}" <${address.email}>` : address.email;
+}

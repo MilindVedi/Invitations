@@ -1,0 +1,48 @@
+# Build → push → deploy for the welcomeme-web Cloud Run service — the same three
+# steps as JSMF's Cloud Build triggers, kept in the repo instead of inline in
+# the trigger. Create the trigger once (docs/gcp/02-deployment-guide.md, Phase 6):
+#
+#   gcloud builds triggers create github --name=welcomeme-web-deploy \
+#     --repo-owner=MilindVedi --repo-name=Invitations --branch-pattern='^main$' \
+#     --build-config=deploy/cloudbuild/web.cloudbuild.yaml \
+#     --included-files='web/**' --region=asia-south1 \
+#     --service-account=projects/$PROJECT_ID/serviceAccounts/<cloud-build-sa>
+#
+# $PROJECT_ID, $COMMIT_SHA and $BUILD_ID are provided by Cloud Build.
+# The service must already exist (first deploy is manual — Phase 5) so this
+# only rolls out a new image and never touches its env vars or secrets.
+
+substitutions:
+  _REGION: asia-south1
+  _AR_REPOSITORY: cloud-run-source-deploy
+  _SERVICE_NAME: welcomeme-web
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitutionOption: ALLOW_LOOSE
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA
+
+steps:
+  - id: Build
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA', 'web', '-f', 'web/Dockerfile']
+
+  - id: Push
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA']
+
+  - id: Deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update
+      - ${_SERVICE_NAME}
+      - --platform=managed
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA
+      - --labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID
+      - --region=${_REGION}
+      - --quiet

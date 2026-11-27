@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/*
+ * Placeholder styling only. The real design system arrives with the frontend
+ * designs; until then every page uses a few neutral tokens so the flows can be
+ * exercised end to end.
+ */
+@theme inline {
+  --color-brand: #be185d;
+  --color-brand-soft: #fdf2f8;
+}
+
+body {
+  @apply bg-white text-gray-900 antialiased;
+}
+
+.field {
+  @apply w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-brand focus:outline-none;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50;
+}
+
+.btn-outline {
+  @apply inline-flex items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 disabled:opacity-50;
+}
+
+.card {
+  @apply rounded-lg border border-gray-200 p-5;
+}

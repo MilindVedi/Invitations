@@ -1,0 +1,71 @@
+# Local full stack: Postgres + API + web, all in containers.
+#
+#   docker compose up -d --build
+#   cd backend && npm run db:seed        # first run: plans + templates
+#
+# Then open http://localhost:3100 — and published sites at
+# http://<slug>.localhost:3100 (*.localhost resolves to 127.0.0.1 in Chrome,
+# Edge and Firefox).
+#
+# Ports are offset from JSMF's (5433/4000/3000-3003) so both stacks can run at
+# once. For `npm run start:dev` / `npm run dev` on the host instead, start only
+# Postgres: `docker compose up -d postgres`.
+#
+# The API applies pending Prisma migrations itself on every start
+# (backend/docker-entrypoint.sh).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: welcomeme-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: welcomeme
+      POSTGRES_PASSWORD: welcomeme
+      POSTGRES_DB: welcomeme
+    ports:
+      - "5434:5432"
+    volumes:
+      - welcomeme_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U welcomeme -d welcomeme"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    container_name: welcomeme-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4100:4100"
+    env_file:
+      - ./backend/.env
+    environment:
+      # Inside the compose network "localhost" is the container itself.
+      DATABASE_URL: postgresql://welcomeme:welcomeme@postgres:5432/welcomeme?schema=public
+    volumes:
+      # STORAGE_DRIVER=local writes photos here; without a volume they vanish
+      # on `docker compose down` while their database rows survive.
+      - welcomeme_storage:/app/.storage
+
+  web:
+    build:
+      context: ./web
+    container_name: welcomeme-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      BACKEND_API_URL: http://api:4100
+      ROOT_DOMAIN: localhost
+    ports:
+      - "3100:3100"
+
+volumes:
+  welcomeme_postgres_data:
+  welcomeme_storage:

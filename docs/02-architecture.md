@@ -1,0 +1,101 @@
+# Architecture
+
+## Overview
+
+```
+                    Browser / guests                      Razorpay      Google
+                          │  https://welcomeme.com          │ webhook     │ OAuth
+                          │  https://<slug>.welcomeme.com   │             │
+                          ▼                                 ▼             ▼
+            ┌───────────────────────────────────────────────────────────────┐
+            │ welcomeme-web  (Next.js, Cloud Run, public)                   │
+            │  src/proxy.ts                                                 │
+            │   • /api/*  → backend, with the web service's IAM ID token    │
+            │   • <slug>.welcomeme.com/ → /s/<slug> (published site)        │
+            │   • /api/internal/* refused                                   │
+            └──────────────────────────────┬────────────────────────────────┘
+                                           │ X-Serverless-Authorization (IAM)
+            ┌──────────────────────────────▼────────────────────────────────┐
+            │ welcomeme-backend  (NestJS, Cloud Run, PRIVATE — IAM invoker)  │◄── Cloud Scheduler
+            │  identity · sites · media · rsvp · billing · notifications    │    POST /api/internal/sweeps
+            └───────┬───────────────────┬────────────────────┬──────────────┘    every 5 min (OIDC)
+                    ▼                   ▼                    ▼
+              PostgreSQL          Cloud Storage           Resend (email)
+         (Cloud SQL or Neon)   private + public bucket
+```
+
+This is JSMF's deployment shape: one private API, a public Next.js service that proxies `/api/*` to it with a Google identity token, Cloud Build triggers per service, and Cloud Scheduler for background work. Everything below that is new is specific to WelcomeMe.
+
+## One web app, thousands of sites
+
+`web/` serves the marketing site, the dashboard **and** every published invitation. `src/proxy.ts` reads the `Host` header: `rahul-birthday.welcomeme.com/` is rewritten to `/s/rahul-birthday`, which server-renders the site (so WhatsApp link previews get real Open Graph tags). Platform subdomains (`www`, `app`, `api` …) are never treated as sites, and the backend refuses those names as slugs.
+
+### Wildcard subdomains — the one hosting difference from JSMF
+
+JSMF puts custom domains on Firebase Hosting, because Cloud Run domain mappings are unavailable in `asia-south1`. That does **not** work for `*.welcomeme.com`:
+
+- Firebase Hosting does not support wildcard custom domains, and
+- Firebase **rewrites the Host header** to the `.run.app` name (documented in JSMF's `docs/gcp/03-secrets-and-env.md`), so the app could not tell which site was requested anyway.
+
+The GCP-native answer is a **global external Application Load Balancer** with a **serverless NEG** pointing at `welcomeme-web`, and a **Certificate Manager** wildcard certificate (`welcomeme.com` + `*.welcomeme.com`, DNS-authorised). The LB preserves `Host`, terminates TLS for every subdomain, and is where **Cloud CDN** plugs in. Cost: roughly the forwarding-rule charge (~US$18/month) plus traffic. Setup: [gcp/02-deployment-guide.md](gcp/02-deployment-guide.md), Phase 11.
+
+**Until the LB exists**, the app works with path URLs: set `PUBLISHED_SITE_URL_PATTERN=https://welcomeme.com/s/{slug}` (Firebase Hosting or any domain in front is fine for that). Links shared in that period keep working after the switch, because `/s/<slug>` is always served.
+
+## Authentication
+
+JSMF's identity model, trimmed of phone sign-in and admin invitations:
+
+- **Email + password.** `POST /auth/signup/start` emails a 6-digit code and creates nothing; `/auth/signup/verify` creates the account. Passwords are Argon2id. Reset: `/auth/password/forgot` → `verify-code` → `reset` (also how a Google-only account sets a first password). Reset and password change revoke every session.
+- **Google.** `/auth/google/start` → Google → `/auth/google/callback` → redirect to the web app with a single-use handoff code → `POST /auth/google/exchange`. Tokens never appear in a URL. A Google sign-in whose verified email matches an existing account is **linked** to it (one person, one account).
+- **Sessions.** RS256 access tokens (15 min, in memory in the browser) + opaque refresh tokens (30 days, stored hashed, single-use, rotated; replaying a rotated token revokes the whole family).
+- Guards are global and fail closed: every route needs a token unless marked `@Public()`.
+
+## Sites, trial and lock
+
+A site's public visibility is **derived**, never stored (`sites/domain/access.ts`):
+
+```
+activated_at set          → ACTIVE
+now < trial_ends_at       → TRIAL      (set once, at first publish)
+otherwise                 → LOCKED
+```
+
+So a site locks at exactly the right second with no job to run. `content` is the draft the editor saves; `published_content` is the snapshot guests see, taken at publish — editing never changes the live site until the owner publishes again.
+
+`GET /public/sites/:slug` returns either the full content (ACTIVE/TRIAL) or a teaser (LOCKED: just the headline). It is a pure read (cacheable for 30 s). Visits are recorded separately by a browser beacon (`POST /public/sites/:slug/visits`), so crawlers that do not run scripts are not counted.
+
+## Activation payment
+
+Modelled on JSMF's Razorpay integration (same adapter, same stub):
+
+1. `POST /sites/:id/activation/checkout` creates an `orders` row (price copied from the plan) and a Razorpay order.
+2. The browser opens Razorpay Checkout; on success `POST /activation/verify` checks the signature **and** asks Razorpay for the payment's real status.
+3. Razorpay's `payment.captured` webhook (via the web proxy, as in JSMF) is the authority — it works even if the buyer closed the tab. Events are stored with a unique `(provider, event_id)`, so redelivery is harmless.
+4. A reconciliation sweep asks Razorpay about pending orders no webhook settled.
+
+All three paths call one idempotent `settle()`: a conditional `PENDING → PAID` update decides who activates the site and sends the receipt; the amount must match what the order agreed to charge. A full refund revokes activation.
+
+## Background work
+
+One trigger, several sweeps (JSMF's `SweepRegistry`): payment reconciliation and owner notifications. On Cloud Run (`SWEEP_TRIGGER=http`), Cloud Scheduler calls `POST /api/internal/sweeps` every 5 minutes with an OIDC token; `InternalOnlyGuard` refuses the route if it arrived through the web proxy. Locally (`cron`), an in-process timer runs them. Every email claims its row with a conditional update first, so overlapping runs never double-send.
+
+## Media
+
+Photos upload as multipart through the API (≤ 8 MB, validated by magic bytes — JPEG/PNG/WebP/GIF; HEIC is refused with a clear message), stored in the **public** bucket under `sites/<siteId>/<uuid>`. Content references photos by id, and every save checks the ids belong to that site. If uploads ever need to exceed Cloud Run's 32 MiB request cap or bypass the API, JSMF's direct-to-GCS resumable upload module is the path.
+
+## Why Cloud Run
+
+Invitation traffic is bursty: a link is shared on WhatsApp, dozens of guests open it within minutes, then nothing for days. Cloud Run scales with each burst and back to zero, every request is stateless (content in Postgres, photos in GCS), one image serves every site, and it is the same operational model as JSMF. A VM would mean patching and paying for idle capacity; GKE is more machinery than this needs.
+
+What to tune (all covered in the deployment guide):
+- **Cold starts** — `min-instances=1` on the web service, so the first guest after a quiet spell is not kept waiting.
+- **Database connections** — `connection_limit` in `DATABASE_URL` × `max-instances` must stay under the database's limit.
+- **32 MiB request cap** — fine for 8 MB photos; video or larger files would need JSMF's direct-to-GCS upload path.
+
+## Ports
+
+| | JSMF | WelcomeMe |
+| :-- | :-- | :-- |
+| API | 4000 | 4100 |
+| Web | 3000–3003 | 3100 |
+| Postgres (local) | 5433 | 5434 |

@@ -1,0 +1,331 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, SiteStatus, type Site, type Template } from '@prisma/client';
+import { AppConfig } from '../../../config/config.module';
+import { activity } from '../../../shared/logging/activity';
+import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { accessStateOf, trialEndOnPublish, type AccessState } from '../domain/access';
+import {
+  parseContent,
+  primaryEventDate,
+  publishProblems,
+  referencedMediaIds,
+  type InvitationContent,
+} from '../domain/content';
+import { normalizeSlug, SLUG_PROBLEM_MESSAGES, slugProblem, suggestSlug } from '../domain/slug';
+import { SiteUrls } from './site-urls';
+
+export interface SiteView {
+  id: string;
+  slug: string;
+  title: string;
+  occasion: Site['occasion'];
+  templateKey: string;
+  status: SiteStatus;
+  /** Meaningful once published: what guests currently get. */
+  access: AccessState;
+  trialEndsAt: Date | null;
+  activatedAt: Date | null;
+  publicUrl: string;
+  firstPublishedAt: Date | null;
+  lastPublishedAt: Date | null;
+  /** True when the draft differs from what guests see. */
+  hasUnpublishedChanges: boolean;
+  eventDate: Date | null;
+  lockedViewsTotal: number;
+  rsvpCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SiteDetail extends SiteView {
+  content: InvitationContent;
+}
+
+export interface SlugCheck {
+  slug: string;
+  available: boolean;
+  reason?: string;
+}
+
+type SiteWithRelations = Site & { template: Pick<Template, 'key'>; _count?: { rsvps: number } };
+
+/**
+ * Creating, editing and publishing invitation sites — everything an owner does
+ * from the dashboard. Every method takes the caller's user id and resolves the
+ * site through `findOwnedOrThrow`, so one user can never touch another's site.
+ */
+@Injectable()
+export class SitesService {
+  private readonly logger = new Logger(SitesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: AppConfig,
+    private readonly urls: SiteUrls,
+  ) {}
+
+  async listMine(userId: string): Promise<SiteView[]> {
+    const sites = await this.prisma.site.findMany({
+      where: { ownerId: userId },
+      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return sites.map((site) => this.toView(site));
+  }
+
+  async create(
+    userId: string,
+    input: { templateKey: string; title?: string; slug?: string },
+  ): Promise<SiteDetail> {
+    const count = await this.prisma.site.count({ where: { ownerId: userId } });
+    if (count >= this.config.get('MAX_SITES_PER_USER')) {
+      throw new ConflictException(`You can have up to ${this.config.get('MAX_SITES_PER_USER')} sites.`);
+    }
+
+    const template = await this.prisma.template.findFirst({ where: { key: input.templateKey, isActive: true } });
+    if (!template) throw new NotFoundException('That template is not available.');
+
+    const parsed = parseContent(template.defaultContent);
+    if (!parsed.ok) {
+      // A seed bug, not a user error — the domain spec checks every default.
+      this.logger.error(`Template ${template.key} has invalid default content: ${parsed.issues.join('; ')}`);
+      throw new ConflictException('That template is temporarily unavailable.');
+    }
+
+    const title = input.title?.trim() || parsed.content.hero.title || template.name;
+    const slug = input.slug
+      ? await this.requireAvailableSlug(input.slug)
+      : await this.firstFreeSlug(suggestSlug(title, template.occasion));
+
+    try {
+      const site = await this.prisma.site.create({
+        data: {
+          ownerId: userId,
+          templateId: template.id,
+          slug,
+          occasion: template.occasion,
+          title: title.slice(0, 200),
+          content: parsed.content as Prisma.InputJsonValue,
+          eventDate: primaryEventDate(parsed.content),
+        },
+        include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      });
+      activity(this.logger, 'site.created', { siteId: site.id, userId, template: template.key });
+      return this.toDetail(site);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new ConflictException('That address was just taken. Please choose another.');
+      throw error;
+    }
+  }
+
+  async get(userId: string, siteId: string): Promise<SiteDetail> {
+    return this.toDetail(await this.findOwnedOrThrow(userId, siteId));
+  }
+
+  /**
+   * Saves the draft. Guests keep seeing the last published version until the
+   * owner publishes again. Every media id in the content must belong to this
+   * site — content cannot point at another site's photos.
+   */
+  async update(
+    userId: string,
+    siteId: string,
+    input: { title?: string; slug?: string; content?: unknown; templateKey?: string },
+  ): Promise<SiteDetail> {
+    const site = await this.findOwnedOrThrow(userId, siteId);
+    const data: Prisma.SiteUncheckedUpdateInput = {};
+
+    if (input.title !== undefined) {
+      const title = input.title.trim();
+      if (!title) throw new BadRequestException('Give your site a name.');
+      data.title = title.slice(0, 200);
+    }
+
+    if (input.slug !== undefined) {
+      const slug = normalizeSlug(input.slug);
+      if (slug !== site.slug) data.slug = await this.requireAvailableSlug(slug);
+    }
+
+    if (input.templateKey !== undefined && input.templateKey !== site.template.key) {
+      const template = await this.prisma.template.findFirst({ where: { key: input.templateKey, isActive: true } });
+      if (!template) throw new NotFoundException('That template is not available.');
+      // Content is shared across templates, so switching keeps everything typed.
+      data.templateId = template.id;
+      data.occasion = template.occasion;
+    }
+
+    if (input.content !== undefined) {
+      const parsed = parseContent(input.content);
+      if (!parsed.ok) throw new BadRequestException({ message: 'Some details need fixing.', issues: parsed.issues });
+      await this.assertMediaBelongToSite(site.id, referencedMediaIds(parsed.content));
+      data.content = parsed.content as Prisma.InputJsonValue;
+      data.eventDate = primaryEventDate(parsed.content);
+    }
+
+    try {
+      const updated = await this.prisma.site.update({
+        where: { id: site.id },
+        data,
+        include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      });
+      return this.toDetail(updated);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new ConflictException('That address was just taken. Please choose another.');
+      throw error;
+    }
+  }
+
+  /**
+   * Makes the current draft what guests see. The first publish of an unpaid
+   * site starts the free trial; later publishes never restart it.
+   */
+  async publish(userId: string, siteId: string): Promise<SiteDetail> {
+    const site = await this.findOwnedOrThrow(userId, siteId);
+
+    const parsed = parseContent(site.content);
+    if (!parsed.ok) throw new BadRequestException({ message: 'Some details need fixing.', issues: parsed.issues });
+
+    const problems = publishProblems(parsed.content);
+    if (problems.length) throw new BadRequestException({ message: 'Almost there!', issues: problems });
+
+    await this.assertMediaBelongToSite(site.id, referencedMediaIds(parsed.content));
+
+    const now = new Date();
+    const updated = await this.prisma.site.update({
+      where: { id: site.id },
+      data: {
+        status: SiteStatus.PUBLISHED,
+        publishedContent: parsed.content as Prisma.InputJsonValue,
+        firstPublishedAt: site.firstPublishedAt ?? now,
+        lastPublishedAt: now,
+        trialEndsAt: trialEndOnPublish(site, this.config.get('TRIAL_DURATION_MINUTES'), now),
+      },
+      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+    });
+
+    activity(this.logger, 'site.published', {
+      siteId: site.id,
+      userId,
+      firstPublish: !site.firstPublishedAt,
+      access: accessStateOf(updated, now),
+    });
+    return this.toDetail(updated);
+  }
+
+  /** Takes the site offline. The trial clock is not paused or reset. */
+  async unpublish(userId: string, siteId: string): Promise<SiteDetail> {
+    const site = await this.findOwnedOrThrow(userId, siteId);
+    const updated = await this.prisma.site.update({
+      where: { id: site.id },
+      data: { status: SiteStatus.DRAFT },
+      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+    });
+    activity(this.logger, 'site.unpublished', { siteId: site.id, userId });
+    return this.toDetail(updated);
+  }
+
+  /**
+   * Deletes a site, its photos and RSVPs. Orders survive (site_id set null):
+   * the record that money changed hands is never deleted with the thing it bought.
+   * Returns the media rows so the caller can remove their bytes.
+   */
+  async remove(userId: string, siteId: string) {
+    const site = await this.findOwnedOrThrow(userId, siteId);
+    const media = await this.prisma.siteMedia.findMany({
+      where: { siteId: site.id },
+      select: { storageProvider: true, bucket: true, objectKey: true },
+    });
+    await this.prisma.site.delete({ where: { id: site.id } });
+    activity(this.logger, 'site.deleted', { siteId: site.id, userId, wasActivated: Boolean(site.activatedAt) });
+    return media;
+  }
+
+  async checkSlug(raw: string, exceptSiteId?: string): Promise<SlugCheck> {
+    const slug = normalizeSlug(raw);
+    const problem = slugProblem(slug);
+    if (problem) return { slug, available: false, reason: SLUG_PROBLEM_MESSAGES[problem] };
+
+    const taken = await this.prisma.site.findUnique({ where: { slug }, select: { id: true } });
+    if (taken && taken.id !== exceptSiteId) return { slug, available: false, reason: 'That address is already taken.' };
+    return { slug, available: true };
+  }
+
+  /** The one ownership check. 404 rather than 403, so ids of other people's sites are not confirmed. */
+  async findOwnedOrThrow(userId: string, siteId: string): Promise<SiteWithRelations> {
+    const site = await this.prisma.site.findFirst({
+      where: { id: siteId, ownerId: userId },
+      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+    });
+    if (!site) throw new NotFoundException('Site not found');
+    return site;
+  }
+
+  toView(site: SiteWithRelations, now: Date = new Date()): SiteView {
+    return {
+      id: site.id,
+      slug: site.slug,
+      title: site.title,
+      occasion: site.occasion,
+      templateKey: site.template.key,
+      status: site.status,
+      access: accessStateOf(site, now),
+      trialEndsAt: site.trialEndsAt,
+      activatedAt: site.activatedAt,
+      publicUrl: this.urls.publicUrl(site.slug),
+      firstPublishedAt: site.firstPublishedAt,
+      lastPublishedAt: site.lastPublishedAt,
+      // Both values come back from jsonb, which normalises key order, so a
+      // string comparison is a faithful equality check.
+      hasUnpublishedChanges:
+        site.publishedContent === null || JSON.stringify(site.content) !== JSON.stringify(site.publishedContent),
+      eventDate: site.eventDate,
+      lockedViewsTotal: site.lockedViewsTotal,
+      rsvpCount: site._count?.rsvps ?? 0,
+      createdAt: site.createdAt,
+      updatedAt: site.updatedAt,
+    };
+  }
+
+  private toDetail(site: SiteWithRelations): SiteDetail {
+    const parsed = parseContent(site.content);
+    if (!parsed.ok) {
+      this.logger.error(`Site ${site.id} holds invalid content: ${parsed.issues.join('; ')}`);
+      throw new ConflictException('This site could not be loaded. Please contact support.');
+    }
+    return { ...this.toView(site), content: parsed.content };
+  }
+
+  private async requireAvailableSlug(raw: string): Promise<string> {
+    const check = await this.checkSlug(raw);
+    if (!check.available) throw new ConflictException(check.reason ?? 'That address is not available.');
+    return check.slug;
+  }
+
+  /** The suggestion if free, else the suggestion with -2, -3 … appended. */
+  private async firstFreeSlug(base: string): Promise<string> {
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      const suffix = attempt === 1 ? '' : `-${attempt}`;
+      const candidate = `${base.slice(0, 40 - suffix.length).replace(/-+$/, '')}${suffix}`;
+      if ((await this.checkSlug(candidate)).available) return candidate;
+    }
+    return this.requireAvailableSlug(`${base.slice(0, 33)}-${Date.now().toString(36).slice(-6)}`);
+  }
+
+  private async assertMediaBelongToSite(siteId: string, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const found = await this.prisma.siteMedia.count({ where: { siteId, id: { in: ids } } });
+    if (found !== ids.length) {
+      throw new BadRequestException('Some photos in this invitation no longer exist. Please re-select them.');
+    }
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+}
