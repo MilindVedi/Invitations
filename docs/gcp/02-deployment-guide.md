@@ -4,7 +4,7 @@ The same deployment model as JSMF — Cloud Build → Artifact Registry → Clou
 
 > **AGENTS.md applies:** never delete cloud resources without asking first. Run every command as the `milindvedi@gmail.com` account.
 
-**WelcomeMe has its own project, `welcomeme-prod`** (project number `953192897249`, same billing account as JSMF), so that the Google sign-in consent screen shows WelcomeMe's name rather than JSMF's — that screen is per project. Resource names keep their `welcomeme-` / `WELCOMEME_` prefixes anyway.
+**WelcomeMe has its own project, `welcomeme-prod`** (project number `953192897249`, in the `milindvedi-org` organization next to JSMF's Production, same billing account), so that the Google sign-in consent screen shows WelcomeMe's name rather than JSMF's — that screen is per project. Resource names keep their `welcomeme-` / `WELCOMEME_` prefixes anyway.
 
 > **`welcomeme.com` below stands for whichever domain you buy.** `welcomeme.com` itself is registered by someone else. Nothing in the code hard-codes a domain; it is all configuration (`ROOT_DOMAIN`, `APP_URL`, `PUBLISHED_SITE_URL_PATTERN`, …).
 
@@ -17,9 +17,21 @@ The same deployment model as JSMF — Cloud Build → Artifact Registry → Clou
 | 3 | Artifact Registry `cloud-run-source-deploy` (asia-south1). |
 | 4 | Cloud SQL `welcomeme-postgres` (Postgres 16, `db-f1-micro`, asia-south1, daily backups ×7, encrypted-only, deletion protection), database `welcomeme`, user `welcomeme`; backend SA has `cloudsql.client`. |
 | 5 | Buckets `welcomeme-private-953192897249` (public access prevented) and `welcomeme-public-953192897249` (readable by exact link, not listable), with the grants below. |
-| 6 | Secrets `WELCOMEME_DATABASE_URL`, `WELCOMEME_JWT_PRIVATE_KEY_BASE64`, `WELCOMEME_JWT_PUBLIC_KEY_BASE64`, `WELCOMEME_OAUTH_STATE_SECRET`, `WELCOMEME_STORAGE_SIGNING_SECRET` (each readable by the backend SA only), and `WELCOMEME_DB_ROOT_PASSWORD` (the `postgres` admin password; nobody but project owners can read it). |
+| 6 | Secrets `WELCOMEME_DATABASE_URL`, `WELCOMEME_JWT_PRIVATE_KEY_BASE64`, `WELCOMEME_JWT_PUBLIC_KEY_BASE64`, `WELCOMEME_OAUTH_STATE_SECRET`, `WELCOMEME_STORAGE_SIGNING_SECRET`, `WELCOMEME_RAZORPAY_KEY_SECRET` (**test mode** for now, labelled `mode=test`; key id `rzp_test_U5BvzOU9D462K0` goes in `RAZORPAY_KEY_ID`) — each readable by the backend SA only — and `WELCOMEME_DB_ROOT_PASSWORD` (the `postgres` admin password; nobody but project owners can read it). |
 
-**Waiting on you:** the domain, then Google OAuth client, Resend/MSG91, and Razorpay keys (Phase 10). After those, Phases 7–12 run in about an hour.
+**Waiting on you:** the domain, then Google OAuth client, Resend/MSG91, and the Razorpay webhook (Phase 10). After those, Phases 7–12 run in about an hour.
+
+**Going live with Razorpay** (after the website is approved) — new secret versions, no rebuild:
+
+```powershell
+# Live key secret and the live-mode webhook's secret (test and live webhooks are configured separately in Razorpay)
+gcloud secrets versions add WELCOMEME_RAZORPAY_KEY_SECRET     --data-file=<file holding the live key secret>
+gcloud secrets versions add WELCOMEME_RAZORPAY_WEBHOOK_SECRET --data-file=<file holding the live webhook secret>
+gcloud secrets update WELCOMEME_RAZORPAY_KEY_SECRET --update-labels=mode=live
+gcloud run services update welcomeme-backend --region=$REGION --update-env-vars=RAZORPAY_KEY_ID=rzp_live_...
+```
+
+The `update` rolls out a new revision, which reads `:latest` of each secret — so the key id and secret switch together.
 
 ```powershell
 $PROJECT_ID = "welcomeme-prod"

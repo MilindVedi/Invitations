@@ -58,6 +58,7 @@ npm run dev                    # http://localhost:3100
 - Sign up with any email — with `MAIL_DRIVER=log` the 6-digit code is printed in the API terminal.
 - Published sites open at `http://<slug>.localhost:3100` (Chrome/Edge/Firefox resolve `*.localhost` locally) and at `http://localhost:3100/s/<slug>`.
 - With `PAYMENT_DRIVER=stub`, "Activate" settles instantly through the simulated Razorpay webhook.
+- With `PAYMENT_DRIVER=razorpay` and the Razorpay **test** keys in `backend/.env`, "Activate" opens the real Razorpay window: pay with card `4111 1111 1111 1111` (any future expiry, any CVV) or UPI `success@razorpay`. Webhooks can't reach localhost, so the page's verify call is what settles it — exactly the path a buyer's browser takes.
 - To test the lock quickly, set `TRIAL_DURATION_MINUTES=1` in `backend/.env`.
 
 Or the whole stack in containers: `docker compose up -d --build`, then `cd backend && npm run db:seed`.
