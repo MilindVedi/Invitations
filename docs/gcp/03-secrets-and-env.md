@@ -1,6 +1,6 @@
 # Environment variables
 
-Validated at boot by `backend/src/config/env.ts` — the API refuses to start on a missing or malformed value, and in production it refuses `STORAGE_DRIVER=local`, `PAYMENT_DRIVER=stub`, `MAIL_DRIVER=log` and the placeholder `MAIL_FROM` / `MAIL_REPLY_TO`. Local defaults: `backend/.env.example`, `web/.env.example`.
+Validated at boot by `backend/src/config/env.ts` — the API refuses to start on a missing or malformed value, and in production it refuses `STORAGE_DRIVER=local`, `PAYMENT_DRIVER=stub`, `MAIL_DRIVER=log` and the placeholder `MAIL_FROM`. Local defaults: `backend/.env.example`, `web/.env.example`.
 
 ## Backend (`welcomeme-backend`)
 
@@ -35,7 +35,7 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `MSG91_EMAIL_TEMPLATE_ID` | id of the one passthrough template (subject `WelcomeMe - {{subject}}`, body `{{body}}`) | env |
 | `MSG91_EMAIL_DOMAIN` | optional — domain verified in MSG91; defaults to `MAIL_FROM`'s | env |
 | `MAIL_FROM` | `WelcomeMe <no-reply@<your domain>>` — required in production (the `.local` default is refused) | env |
-| `MAIL_REPLY_TO` | a mailbox someone reads, e.g. `support@<your domain>` — required in production | env |
+| `MAIL_REPLY_TO` | `milindvedi@gmail.com` (the default) — replies to any WelcomeMe email land there; any address works, only `MAIL_FROM` must be on the verified domain | env |
 | `MAIL_DAILY_QUOTA` / `MAIL_MONTHLY_QUOTA` | Resend plan limits (100 / 3000 free) | env |
 | `PAYMENT_DRIVER` | `razorpay` | env |
 | `RAZORPAY_KEY_ID` | `rzp_live_…` (publishable) | env |

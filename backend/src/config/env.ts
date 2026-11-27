@@ -140,8 +140,11 @@ const schema = z
      */
     MAIL_DRIVER: z.enum(['log', 'smtp', 'resend', 'msg91']).default('log'),
     MAIL_FROM: z.string().default('WelcomeMe <no-reply@welcomeme.local>'),
-    /** Where replies to our no-reply mail go. Must be set in production (a placeholder is refused). */
-    MAIL_REPLY_TO: z.string().email().default('support@welcomeme.local'),
+    /**
+     * Where replies to our no-reply mail go — the owner's own inbox. Any
+     * address works here: only MAIL_FROM has to be on the verified domain.
+     */
+    MAIL_REPLY_TO: z.string().email().default('milindvedi@gmail.com'),
     RESEND_API_KEY: z.string().optional(),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_EMAIL_TEMPLATE_ID: z.string().optional(),
@@ -261,7 +264,7 @@ const schema = z
         refuse('MAIL_FROM', 'Set MAIL_FROM to an address on your verified sending domain, e.g. "WelcomeMe <no-reply@yourdomain>"');
       }
       if (/\.local$/i.test(env.MAIL_REPLY_TO)) {
-        refuse('MAIL_REPLY_TO', 'Set MAIL_REPLY_TO to a mailbox someone reads, e.g. support@yourdomain');
+        refuse('MAIL_REPLY_TO', 'Set MAIL_REPLY_TO to a mailbox someone reads');
       }
     }
   });

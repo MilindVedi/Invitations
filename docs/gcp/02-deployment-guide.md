@@ -144,13 +144,13 @@ gcloud run deploy welcomeme-backend `
   --no-allow-unauthenticated `
   --port=4100 --memory=512Mi --cpu=1 --min-instances=0 --max-instances=3 `
   --add-cloudsql-instances="welcomeme-prod:asia-south1:welcomeme-postgres" `
-  --set-env-vars="NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_PRIVATE_BUCKET=welcomeme-private-$SUFFIX,GCS_PUBLIC_BUCKET=welcomeme-public-$SUFFIX,MAIL_DRIVER=resend,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=support@welcomeme.com,MSG91_EMAIL_TEMPLATE_ID=<msg91 template id>,PAYMENT_DRIVER=razorpay,SWEEP_TRIGGER=http,GOOGLE_OAUTH_ENABLED=true,GOOGLE_CLIENT_ID=<client id>,RAZORPAY_KEY_ID=<rzp key id>" `
+  --set-env-vars="NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_PRIVATE_BUCKET=welcomeme-private-$SUFFIX,GCS_PUBLIC_BUCKET=welcomeme-public-$SUFFIX,MAIL_DRIVER=resend,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=milindvedi@gmail.com,MSG91_EMAIL_TEMPLATE_ID=<msg91 template id>,PAYMENT_DRIVER=razorpay,SWEEP_TRIGGER=http,GOOGLE_OAUTH_ENABLED=true,GOOGLE_CLIENT_ID=<client id>,RAZORPAY_KEY_ID=<rzp key id>" `
   --set-secrets="DATABASE_URL=WELCOMEME_DATABASE_URL:latest,JWT_PRIVATE_KEY_BASE64=WELCOMEME_JWT_PRIVATE_KEY_BASE64:latest,JWT_PUBLIC_KEY_BASE64=WELCOMEME_JWT_PUBLIC_KEY_BASE64:latest,OAUTH_STATE_SECRET=WELCOMEME_OAUTH_STATE_SECRET:latest,STORAGE_SIGNING_SECRET=WELCOMEME_STORAGE_SIGNING_SECRET:latest,GOOGLE_CLIENT_SECRET=WELCOMEME_GOOGLE_CLIENT_SECRET:latest,RAZORPAY_KEY_SECRET=WELCOMEME_RAZORPAY_KEY_SECRET:latest,RAZORPAY_WEBHOOK_SECRET=WELCOMEME_RAZORPAY_WEBHOOK_SECRET:latest,RESEND_API_KEY=WELCOMEME_RESEND_API_KEY:latest,MSG91_AUTH_KEY=WELCOMEME_MSG91_AUTH_KEY:latest"
 ```
 
 Then set the URL-shaped variables once the domain is known (Phase 10–11) — see [03-secrets-and-env.md](03-secrets-and-env.md) for the full list (`APP_URL`, `PUBLISHED_SITE_URL_PATTERN`, `GOOGLE_CALLBACK_URL`, `OAUTH_ALLOWED_REDIRECTS`, `MAIL_FROM`, `APP_PUBLIC_URL`, `CORS_ORIGINS`).
 
-Production refuses to boot with the development drivers (`log` mail, `stub` payments, `local` storage) or the placeholder `MAIL_FROM` / `MAIL_REPLY_TO`, so a misconfigured revision fails to start and the previous one keeps serving. `--no-allow-unauthenticated` is what makes it private: only identities granted `roles/run.invoker` get past Cloud Run.
+Production refuses to boot with the development drivers (`log` mail, `stub` payments, `local` storage) or the placeholder `MAIL_FROM`, so a misconfigured revision fails to start and the previous one keeps serving. `--no-allow-unauthenticated` is what makes it private: only identities granted `roles/run.invoker` get past Cloud Run.
 
 ## Phase 8 — First deploy: web
 
@@ -290,7 +290,7 @@ gcloud compute forwarding-rules create welcomeme-https --global --load-balancing
 gcloud run services update welcomeme-web --region=$REGION --ingress=internal-and-cloud-load-balancing
 
 gcloud run services update welcomeme-backend --region=$REGION --update-env-vars=`
-"APP_URL=https://welcomeme.com,PUBLISHED_SITE_URL_PATTERN=https://{slug}.welcomeme.com,GOOGLE_CALLBACK_URL=https://welcomeme.com/api/auth/google/callback,OAUTH_ALLOWED_REDIRECTS=https://welcomeme.com/auth/callback,CORS_ORIGINS=https://welcomeme.com,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=support@welcomeme.com"
+"APP_URL=https://welcomeme.com,PUBLISHED_SITE_URL_PATTERN=https://{slug}.welcomeme.com,GOOGLE_CALLBACK_URL=https://welcomeme.com/api/auth/google/callback,OAUTH_ALLOWED_REDIRECTS=https://welcomeme.com/auth/callback,CORS_ORIGINS=https://welcomeme.com,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=milindvedi@gmail.com"
 ```
 
 **Cloud CDN.** Published pages and `/api/public/sites/:slug` are sent `no-store` (a site can lock, activate or be republished at any second), so the CDN only caches what is safe: `_next/static/*` (immutable, a year) and photos in the public bucket. If page load ever needs caching, add a short CDN TTL with on-publish invalidation rather than a blind TTL.

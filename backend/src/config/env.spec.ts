@@ -44,11 +44,15 @@ describe('production environment', () => {
     expect(problems({ ...production, [key]: value, STUB_PAYMENT_SECRET: 'x'.repeat(32) })).toContain(key);
   });
 
-  it('refuses the placeholder mail addresses, so mail never goes out from (or replies to) a domain we do not own', () => {
-    const { MAIL_FROM: _from, MAIL_REPLY_TO: _replyTo, ...withoutMail } = production;
-    const message = problems(withoutMail);
-    expect(message).toContain('MAIL_FROM');
-    expect(message).toContain('MAIL_REPLY_TO');
+  it('refuses the placeholder MAIL_FROM, so mail never goes out from a domain we do not own', () => {
+    const { MAIL_FROM: _from, ...withoutFrom } = production;
+    expect(problems(withoutFrom)).toContain('MAIL_FROM');
+  });
+
+  it("sends replies to the owner's inbox unless told otherwise", () => {
+    const { MAIL_REPLY_TO: _replyTo, ...withoutReplyTo } = production;
+    expect(validateEnv(withoutReplyTo).MAIL_REPLY_TO).toBe('milindvedi@gmail.com');
+    expect(problems({ ...production, MAIL_REPLY_TO: 'support@welcomeme.local' })).toContain('MAIL_REPLY_TO');
   });
 
   it('refuses placeholder Razorpay secrets', () => {
