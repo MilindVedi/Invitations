@@ -62,7 +62,7 @@ otherwise                 → LOCKED
 
 So a site locks at exactly the right second with no job to run. `content` is the draft the editor saves; `published_content` is the snapshot guests see, taken at publish — editing never changes the live site until the owner publishes again.
 
-`GET /public/sites/:slug` returns either the full content (ACTIVE/TRIAL) or a teaser (LOCKED: just the headline). It is a pure read (cacheable for 30 s). Visits are recorded separately by a browser beacon (`POST /public/sites/:slug/visits`), so crawlers that do not run scripts are not counted.
+`GET /public/sites/:slug` returns either the full content (ACTIVE/TRIAL) or a teaser (LOCKED: just the headline). It is a pure read, never cached, because the state can change at any second (trial ends, payment lands, owner republishes). Visits are recorded separately by a browser beacon (`POST /public/sites/:slug/visits`), so crawlers that do not run scripts are not counted.
 
 ## Activation payment
 
@@ -98,4 +98,4 @@ What to tune (all covered in the deployment guide):
 | :-- | :-- | :-- |
 | API | 4000 | 4100 |
 | Web | 3000–3003 | 3100 |
-| Postgres (local) | 5433 | 5434 |
+| Postgres (local) | 5433 | 5435 |

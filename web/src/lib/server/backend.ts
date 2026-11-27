@@ -29,6 +29,12 @@ async function getGoogleIdToken(audience: string): Promise<string | null> {
 
 export type BackendResult<T> = { ok: true; data: T } | { ok: false; status: number };
 
+/**
+ * `revalidate` (seconds) caches the response across requests in Next's data
+ * cache; omit it to always fetch fresh. Published sites must be fresh: the
+ * trial can end, a payment can activate, or the owner can republish at any
+ * moment, and a cached answer would show the old state.
+ */
 export async function backendGet<T>(path: string, options: { revalidate?: number } = {}): Promise<BackendResult<T>> {
   const origin = backendOrigin();
   try {
@@ -38,7 +44,7 @@ export async function backendGet<T>(path: string, options: { revalidate?: number
         "x-welcomeme-via-frontend": "1",
         ...(token ? { "X-Serverless-Authorization": `Bearer ${token}` } : {}),
       },
-      next: { revalidate: options.revalidate ?? 30 },
+      ...(options.revalidate !== undefined ? { next: { revalidate: options.revalidate } } : { cache: "no-store" as const }),
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return { ok: false, status: response.status };

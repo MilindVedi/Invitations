@@ -17,10 +17,11 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "prisma db seed",
     "db:up": "docker compose -f ../docker-compose.yml up -d postgres",
     "db:down": "docker compose -f ../docker-compose.yml stop postgres",
-    "keys:generate": "node scripts/generate-jwt-keys.mjs"
+    "keys:generate": "node scripts/generate-jwt-keys.mjs",
+    "test:e2e": "node --env-file=.env scripts/e2e-smoke.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

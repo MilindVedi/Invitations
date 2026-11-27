@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { LockedNotice } from "@/components/site/locked-notice";
 import { VisitBeacon } from "@/components/site/visit-beacon";
 import type { PublicSite } from "@/lib/api/types";
@@ -13,15 +14,21 @@ import { renderTemplate } from "@/templates/registry";
  */
 type Props = { params: Promise<{ slug: string }> };
 
+/**
+ * Always fresh (no cross-request caching — see backendGet), but fetched once
+ * per render: `cache` shares the result between generateMetadata and the page.
+ */
+const fetchSite = cache((slug: string) => backendGet<PublicSite>(`/public/sites/${encodeURIComponent(slug)}`));
+
 async function load(slug: string): Promise<PublicSite> {
-  const result = await backendGet<PublicSite>(`/public/sites/${encodeURIComponent(slug)}`);
+  const result = await fetchSite(slug);
   if (!result.ok) notFound();
   return result.data;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const result = await backendGet<PublicSite>(`/public/sites/${encodeURIComponent(slug)}`);
+  const result = await fetchSite(slug);
   if (!result.ok) return { title: "Invitation not found", robots: { index: false } };
 
   const site = result.data;

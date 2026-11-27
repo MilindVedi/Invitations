@@ -15,9 +15,9 @@ export class PublicSitesController {
   constructor(private readonly sites: PublicSitesService) {}
 
   @Get(':slug')
-  // Short: the trial can end at any minute, and a cached TRIAL answer would
-  // keep showing a site that should now be locked.
-  @Header('Cache-Control', 'public, max-age=30')
+  // Never cached: the trial can end, a payment can activate, or the owner can
+  // republish at any moment — a cached answer would show the wrong state.
+  @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'A published invitation — full content, or the locked teaser' })
   get(@Param('slug') slug: string): Promise<PublicSite> {
     return this.sites.get(slug);

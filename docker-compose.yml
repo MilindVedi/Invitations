@@ -24,7 +24,7 @@ services:
       POSTGRES_PASSWORD: welcomeme
       POSTGRES_DB: welcomeme
     ports:
-      - "5434:5432"
+      - "5435:5432"
     volumes:
       - welcomeme_postgres_data:/var/lib/postgresql/data
     healthcheck:

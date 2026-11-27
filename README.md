@@ -36,7 +36,7 @@ docs/      Product, architecture, data model, GCP deployment runbook
 Prerequisites: Node 20, Docker Desktop.
 
 ```bash
-# 1. Database (port 5434 — offset from JSMF so both can run)
+# 1. Database (port 5435 — offset from JSMF so both can run)
 docker compose up -d postgres
 
 # 2. API
@@ -68,6 +68,16 @@ Or the whole stack in containers: `docker compose up -d --build`, then `cd backe
 cd backend && npm test && npm run typecheck
 cd web && npm run typecheck && npm run lint && npm run build
 ```
+
+**End-to-end smoke test** — the whole journey (signup code → site → photo → publish → RSVP → lock → owner emails → activation → password reset → delete, 62 checks) against a running API with a real database:
+
+```bash
+cd backend
+npm run build && node dist/main.js > api.log 2>&1 &     # MAIL_DRIVER=log, PAYMENT_DRIVER=stub
+API_LOG=api.log npm run test:e2e
+```
+
+It reads the emailed codes from the API's log, and moves one test site's trial end into the past to see it lock. Signup is rate-limited to 4/minute per address, so wait a minute between back-to-back runs. Never point it at production.
 
 ## Deploying
 

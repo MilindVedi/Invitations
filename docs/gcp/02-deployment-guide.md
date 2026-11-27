@@ -254,7 +254,7 @@ gcloud run services update welcomeme-backend --region=$REGION --update-env-vars=
 "APP_URL=https://welcomeme.com,PUBLISHED_SITE_URL_PATTERN=https://{slug}.welcomeme.com,GOOGLE_CALLBACK_URL=https://welcomeme.com/api/auth/google/callback,OAUTH_ALLOWED_REDIRECTS=https://welcomeme.com/auth/callback,CORS_ORIGINS=https://welcomeme.com,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>"
 ```
 
-**Cloud CDN and the 30-second cache.** `GET /api/public/sites/:slug` sends `Cache-Control: public, max-age=30`; pages are server-rendered per request. Keep CDN TTLs short for HTML (the trial can end at any minute); `_next/static/*` is immutable and caches for a year.
+**Cloud CDN.** Published pages and `/api/public/sites/:slug` are sent `no-store` (a site can lock, activate or be republished at any second), so the CDN only caches what is safe: `_next/static/*` (immutable, a year) and photos in the public bucket. If page load ever needs caching, add a short CDN TTL with on-publish invalidation rather than a blind TTL.
 
 **Interim, without the LB:** map only `welcomeme.com` (Firebase Hosting rewrite to `welcomeme-web`, exactly as JSMF does) and set `PUBLISHED_SITE_URL_PATTERN=https://welcomeme.com/s/{slug}`. Everything works; addresses are paths instead of subdomains.
 

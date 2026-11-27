@@ -1,0 +1,220 @@
+// End-to-end smoke test of the whole customer journey against a RUNNING API.
+//
+//   API_LOG=api.log node scripts/e2e-smoke.mjs
+//
+// Needs: the API started with MAIL_DRIVER=log and PAYMENT_DRIVER=stub, its
+// output written to API_LOG (emailed codes are read from there), and the same
+// DATABASE_URL in the environment (used once, to make the 2-hour trial "pass"
+// without waiting). Creates its own throwaway account and deletes its site.
+// Never point this at production.
+import { readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { PrismaClient } from '@prisma/client';
+
+const API = (process.env.API_URL ?? 'http://localhost:4100/api').replace(/\/$/, '');
+const LOG = process.env.API_LOG;
+if (!LOG) throw new Error('Set API_LOG to the file the API writes its output to');
+
+let passed = 0;
+const failures = [];
+function check(name, condition, detail = '') {
+  if (condition) {
+    passed += 1;
+    console.log(`  ✓ ${name}`);
+  } else {
+    failures.push(name);
+    console.log(`  ✗ ${name} ${detail}`);
+  }
+}
+
+async function call(method, path, { token, body, headers = {}, form } = {}) {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
+    },
+    body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
+  });
+  const text = await response.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = text;
+  }
+  return { status: response.status, json };
+}
+
+/** The newest 6-digit code emailed to `email`, read from the API's log output. */
+async function codeFor(email, after) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const log = readFileSync(LOG, 'utf8').replace(/\x1b\[[0-9;]*m/g, '');
+    const blocks = log.split('EMAIL (not actually sent)').slice(1).filter((b) => b.includes(`To:      ${email}`));
+    const matches = blocks.map((b) => b.match(/code (?:is|to [^.]*? is) (\d{6})/)?.[1]).filter(Boolean);
+    const code = matches.at(-1);
+    if (code && code !== after) return code;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`No code found in ${LOG} for ${email}`);
+}
+
+function logContains(text) {
+  return readFileSync(LOG, 'utf8').includes(text);
+}
+
+// A real 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+const prisma = new PrismaClient();
+const email = `smoke-${randomBytes(4).toString('hex')}@example.com`;
+const password = 'correct-horse-battery';
+
+try {
+  console.log('Health & catalogue');
+  check('health ok', (await call('GET', '/health')).json?.status === 'ok');
+  const occasions = await call('GET', '/occasions');
+  check('occasions listed', occasions.json?.some?.((o) => o.key === 'ENGAGEMENT' && o.templateCount > 0));
+  const plan = await call('GET', '/activation/plan');
+  check('activation plan', plan.status === 200 && Number(plan.json.amountMinor) > 0, JSON.stringify(plan.json));
+  const methods = await call('GET', '/auth/methods');
+  check('auth methods: password signup on', methods.json?.passwordSignup === true);
+
+  console.log('Email signup / login');
+  check('signup start', (await call('POST', '/auth/signup/start', { body: { email, name: 'Smoke Test', password } })).status === 200);
+  check('duplicate pending signup still fine', (await call('POST', '/auth/signup/start', { body: { email, password } })).status === 200);
+  const signupCode = await codeFor(email);
+  check('wrong code refused', (await call('POST', '/auth/signup/verify', { body: { email, code: signupCode === '000000' ? '111111' : '000000' } })).status === 400);
+  const signedUp = await call('POST', '/auth/signup/verify', { body: { email, code: signupCode } });
+  check('signup verify creates account', signedUp.status === 200 && signedUp.json?.user?.email === email, JSON.stringify(signedUp.json));
+  check('signup again refused (409)', (await call('POST', '/auth/signup/start', { body: { email, password } })).status === 409);
+  const login = await call('POST', '/auth/login', { body: { email, password } });
+  check('password login', login.status === 200);
+  check('wrong password refused', (await call('POST', '/auth/login', { body: { email, password: 'nope-nope-nope' } })).status === 401);
+  let token = login.json.tokens.accessToken;
+  const me = await call('GET', '/auth/me', { token });
+  check('me', me.json?.email === email && me.json?.hasPassword === true);
+  check('no token → 401', (await call('GET', '/sites')).status === 401);
+
+  console.log('Refresh rotation & replay detection');
+  const r1 = login.json.tokens.refreshToken;
+  const rotated = await call('POST', '/auth/refresh', { body: { refreshToken: r1 } });
+  check('refresh rotates', rotated.status === 200 && rotated.json.refreshToken !== r1);
+  check('replayed refresh refused', (await call('POST', '/auth/refresh', { body: { refreshToken: r1 } })).status === 401);
+  check('family revoked after replay', (await call('POST', '/auth/refresh', { body: { refreshToken: rotated.json.refreshToken } })).status === 401);
+
+  console.log('Sites');
+  const site = await call('POST', '/sites', { token, body: { templateKey: 'engagement-classic', title: 'Smoke & Test' } });
+  check('create site', site.status === 201, JSON.stringify(site.json));
+  const id = site.json.id;
+  const slug = site.json.slug;
+  check('slug suggested from title', /^smoke-test-engagement/.test(slug), slug);
+  check('reserved slug refused', (await call('GET', '/sites/slug-check?slug=www', { token })).json?.available === false);
+  check('draft not public', (await call('GET', `/public/sites/${slug}`)).status === 404);
+
+  const other = await call('POST', '/sites', { token: (await call('POST', '/auth/login', { body: { email, password } })).json.tokens.accessToken, body: { templateKey: 'birthday-classic' } });
+  check('second site (other template)', other.status === 201);
+
+  const form = new FormData();
+  form.append('file', new Blob([PNG], { type: 'image/png' }), 'cover.png');
+  const photo = await call('POST', `/sites/${id}/media`, { token, form });
+  check('photo upload', photo.status === 201 && photo.json?.mimeType === 'image/png', JSON.stringify(photo.json));
+  const fake = new FormData();
+  fake.append('file', new Blob([Buffer.from('<script>alert(1)</script>')], { type: 'image/png' }), 'x.png');
+  check('non-image refused (magic bytes)', (await call('POST', `/sites/${id}/media`, { token, form: fake })).status === 400);
+  check('photo url serves', (await fetch(photo.json.url)).status === 200);
+
+  const content = { ...site.json.content, hero: { ...site.json.content.hero, coverMediaId: photo.json.id }, gallery: [photo.json.id] };
+  check('save draft with photo', (await call('PATCH', `/sites/${id}`, { token, body: { content } })).status === 200);
+  const evil = { ...content, events: [{ ...content.events[0], mapUrl: 'javascript:alert(1)' }] };
+  check('javascript: link refused', (await call('PATCH', `/sites/${id}`, { token, body: { content: evil } })).status === 400);
+  const foreign = { ...content, gallery: ['0190f0f0-0000-7000-8000-000000000001'] };
+  check('foreign media id refused', (await call('PATCH', `/sites/${id}`, { token, body: { content: foreign } })).status === 400);
+
+  console.log('Publish → trial');
+  const published = await call('POST', `/sites/${id}/publish`, { token });
+  check('publish', published.status === 200 && published.json.access === 'TRIAL', JSON.stringify(published.json?.access));
+  const trialEnds = published.json.trialEndsAt;
+  const pub = await call('GET', `/public/sites/${slug}`);
+  check('public: TRIAL with content', pub.json?.state === 'TRIAL' && pub.json.content.hero.title.length > 0);
+  check('public: media resolved', pub.json?.media?.[photo.json.id]?.startsWith('http'));
+  check('visit counted', (await call('POST', `/public/sites/${slug}/visits`)).json?.state === 'TRIAL');
+  const republished = await call('POST', `/sites/${id}/publish`, { token });
+  check('republish keeps trial end', republished.json.trialEndsAt === trialEnds);
+
+  console.log('RSVP');
+  const rsvp = await call('POST', `/public/sites/${slug}/rsvps`, { body: { name: 'Guest One', response: 'ATTENDING', guestCount: 3 } });
+  check('guest RSVP', rsvp.status === 201 && rsvp.json?.editKey);
+  check('RSVP edit with key', (await call('PUT', `/public/sites/${slug}/rsvps/${rsvp.json.id}`, { body: { name: 'Guest One', response: 'MAYBE', guestCount: 2, editKey: rsvp.json.editKey } })).status === 200);
+  check('RSVP edit with wrong key refused', (await call('PUT', `/public/sites/${slug}/rsvps/${rsvp.json.id}`, { body: { name: 'X', response: 'ATTENDING', guestCount: 1, editKey: 'x'.repeat(32) } })).status === 404);
+  await call('POST', `/public/sites/${slug}/rsvps`, { body: { name: 'Guest Two', response: 'ATTENDING', guestCount: 2 } });
+  const rsvps = await call('GET', `/sites/${id}/rsvps`, { token });
+  check('owner RSVP summary', rsvps.json?.summary?.attending === 1 && rsvps.json.summary.maybe === 1 && rsvps.json.summary.expectedGuests === 2, JSON.stringify(rsvps.json?.summary));
+  check('edit key never returned to owner', !JSON.stringify(rsvps.json).includes('editKey'));
+
+  console.log('Trial ends → locked');
+  await prisma.site.update({ where: { id }, data: { trialEndsAt: new Date(Date.now() - 60_000) } });
+  const locked = await call('GET', `/public/sites/${slug}`);
+  check('public: LOCKED teaser only', locked.json?.state === 'LOCKED' && !('content' in locked.json), JSON.stringify(locked.json));
+  for (let i = 0; i < 3; i += 1) await call('POST', `/public/sites/${slug}/visits`);
+  const counted = await prisma.site.findUnique({ where: { id } });
+  check('locked visits aggregated', counted.lockedViewsPending === 3 && counted.lockedViewsTotal === 3, `${counted.lockedViewsPending}/${counted.lockedViewsTotal}`);
+  check('RSVP refused while locked', (await call('POST', `/public/sites/${slug}/rsvps`, { body: { name: 'Late', response: 'ATTENDING', guestCount: 1 } })).status === 403);
+
+  console.log('Sweeps (scheduler) → owner emails');
+  check('internal route refused via frontend header', (await call('POST', '/internal/sweeps', { headers: { 'x-welcomeme-via-frontend': '1' } })).status === 404);
+  const sweep = await call('POST', '/internal/sweeps');
+  check('sweep runs', sweep.json?.ran === true, JSON.stringify(sweep.json));
+  check('trial-ended email sent', sweep.json?.results?.['owner-notifications']?.trialEndedEmails >= 1);
+  check('locked-views email sent', sweep.json?.results?.['owner-notifications']?.lockedViewEmails >= 1);
+  check('email says 3 people', logContains('3 people tried to view your invitation'));
+  const second = await call('POST', '/internal/sweeps');
+  check('no duplicate emails on next sweep', second.json?.results?.['owner-notifications']?.lockedViewEmails === 0 && second.json.results['owner-notifications'].trialEndedEmails === 0);
+
+  console.log('Activation (stub Razorpay)');
+  const checkout = await call('POST', `/sites/${id}/activation/checkout`, { token });
+  check('checkout created', checkout.status === 201 && checkout.json?.driver === 'stub' && /^WM-\d{6}$/.test(checkout.json.orderNumber), JSON.stringify(checkout.json));
+  const paid = await call('POST', `/dev/orders/${checkout.json.orderId}/simulate-payment`, { token });
+  check('payment settles via webhook path', paid.json?.status === 'PAID' && paid.json.siteActivated === true, JSON.stringify(paid.json));
+  check('again: idempotent', (await call('POST', `/dev/orders/${checkout.json.orderId}/simulate-payment`, { token })).json?.status === 'PAID');
+  check('receipt email sent', logContains(`receipt ${checkout.json.orderNumber}`));
+  check('public: ACTIVE', (await call('GET', `/public/sites/${slug}`)).json?.state === 'ACTIVE');
+  check('second checkout refused (already active)', (await call('POST', `/sites/${id}/activation/checkout`, { token })).status === 409);
+
+  console.log('Password reset');
+  const before = await codeFor(email);
+  check('forgot (unknown email answers the same)', (await call('POST', '/auth/password/forgot', { body: { email: 'nobody-here@example.com' } })).status === 200);
+  check('forgot', (await call('POST', '/auth/password/forgot', { body: { email } })).status === 200);
+  const resetCode = await codeFor(email, before);
+  check('verify reset code', (await call('POST', '/auth/password/verify-code', { body: { email, code: resetCode } })).status === 200);
+  const reset = await call('POST', '/auth/password/reset', { body: { email, code: resetCode, password: 'a-brand-new-password' } });
+  check('reset signs in', reset.status === 200);
+  check('old password refused', (await call('POST', '/auth/login', { body: { email, password } })).status === 401);
+  check('new password works', (await call('POST', '/auth/login', { body: { email, password: 'a-brand-new-password' } })).status === 200);
+  token = reset.json.tokens.accessToken;
+
+  console.log('Isolation & cleanup');
+  const stranger = `smoke-other-${randomBytes(3).toString('hex')}@example.com`;
+  await call('POST', '/auth/signup/start', { body: { email: stranger, password } });
+  const strangerSession = await call('POST', '/auth/signup/verify', { body: { email: stranger, code: await codeFor(stranger) } });
+  check("another user cannot read my site (404)", (await call('GET', `/sites/${id}`, { token: strangerSession.json.tokens.accessToken })).status === 404);
+  check('delete site', (await call('DELETE', `/sites/${id}`, { token })).status === 204);
+  check('deleted site gone publicly', (await call('GET', `/public/sites/${slug}`)).status === 404);
+  const orders = await prisma.order.findMany({ where: { user: { email } } });
+  check('order kept after site delete (site_id nulled)', orders.length === 1 && orders[0].siteId === null);
+} catch (error) {
+  failures.push(`crashed: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(error);
+} finally {
+  await prisma.$disconnect();
+}
+
+console.log(`\n${passed} passed, ${failures.length} failed`);
+if (failures.length) {
+  console.log(failures.map((f) => `  - ${f}`).join('\n'));
+  process.exitCode = 1;
+}
