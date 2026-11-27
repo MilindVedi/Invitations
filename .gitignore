@@ -8,3 +8,16 @@ Thumbs.db
 .env.*
 !.env.example
 node_modules/
+
+# Belt and braces: build output, logs and keys anywhere in the repo (each app's
+# own .gitignore covers these too).
+dist/
+.next/
+coverage/
+*.log
+*.tsbuildinfo
+.storage/
+*.pem
+*.key
+# Claude Code's per-machine permission settings
+.claude/settings.local.json
