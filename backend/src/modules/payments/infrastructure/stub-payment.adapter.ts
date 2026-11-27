@@ -109,7 +109,7 @@ export class StubPaymentAdapter extends PaymentProvider {
     let payload: {
       event?: string;
       event_id?: string;
-      payload?: { payment?: { entity?: Record<string, unknown> } };
+      payload?: { payment?: { entity?: Record<string, unknown> }; refund?: { entity?: Record<string, unknown> } };
     };
     try {
       payload = JSON.parse(rawBody.toString('utf8')) as typeof payload;
@@ -118,6 +118,9 @@ export class StubPaymentAdapter extends PaymentProvider {
     }
 
     const entity = payload.payload?.payment?.entity ?? {};
+    // Read the way the Razorpay adapter reads it, so refunds can be exercised
+    // locally (scripts/e2e-smoke.mjs posts signed refund events).
+    const refund = payload.payload?.refund?.entity;
     const eventId = payload.event_id ?? headers['x-razorpay-event-id'];
     if (!eventId) {
       return { signatureValid: false, reason: 'Missing event id' };
@@ -138,7 +141,9 @@ export class StubPaymentAdapter extends PaymentProvider {
         eventType,
         normalizedType: normalized[eventType] ?? 'IGNORED',
         providerOrderId: entity.order_id as string | undefined,
-        providerPaymentId: entity.id as string | undefined,
+        providerPaymentId: (entity.id ?? refund?.payment_id) as string | undefined,
+        providerRefundId: refund?.id as string | undefined,
+        refundAmountMinor: refund?.amount !== undefined ? BigInt(refund.amount as number) : undefined,
         amountMinor: entity.amount !== undefined ? BigInt(entity.amount as number) : undefined,
         currency: entity.currency as string | undefined,
         method: entity.method as string | undefined,

@@ -10,7 +10,7 @@ import { OrderStatus, PaymentStatus, Prisma, SiteStatus, type Order, type Paymen
 import { AppConfig } from '../../../config/config.module';
 import { activity } from '../../../shared/logging/activity';
 import { MailService } from '../../../shared/mail/application/mail.service';
-import { activationReceiptEmail, formatRupees } from '../../../shared/mail/templates/site-templates';
+import { activationReceiptEmail, formatRupees, refundEmail } from '../../../shared/mail/templates/site-templates';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { PaymentProvider, type PaymentWebhookEvent } from '../../payments/domain/payment-provider.port';
 import { SiteUrls } from '../../sites/application/site-urls';
@@ -19,6 +19,17 @@ import { SitesService } from '../../sites/application/sites.service';
 export function orderNumberOf(order: Pick<Order, 'number'>): string {
   return `WM-${String(order.number).padStart(6, '0')}`;
 }
+
+/**
+ * A provider order WelcomeMe did not create. A Razorpay webhook receives every
+ * event on the account, so if WelcomeMe and JSMF ever share one account, each
+ * app's webhook sees the other's payments. Those are acknowledged and ignored —
+ * never failed: a failure makes Razorpay retry, and a webhook that keeps failing
+ * gets disabled, taking real settlements down with it. (JSMF does the same.)
+ */
+export class ForeignProviderOrderError extends Error {}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface CheckoutSession {
   orderId: string;
@@ -43,10 +54,11 @@ export interface OrderView {
   siteActivated: boolean;
 }
 
-type SettleSource = 'checkout' | 'webhook' | 'reconciliation' | 'simulation';
+type SettleSource = 'checkout' | 'webhook' | 'reconciliation';
 
 /**
- * The one-time activation payment.
+ * The one-time activation payment — modelled on JSMF's PaymentService, which
+ * has been taking real Razorpay payments.
  *
  * Three independent paths can learn that money arrived, and all three end in
  * the same idempotent `settle`:
@@ -58,9 +70,9 @@ type SettleSource = 'checkout' | 'webhook' | 'reconciliation' | 'simulation';
  *   3. sweep    — reconciliation asks the provider about pending orders no
  *                 webhook reported (the safety net).
  *
- * `settle` flips the order PENDING → PAID with a conditional update, so
- * whichever path arrives first activates the site and sends the receipt, and
- * the others are no-ops. Nothing trusts a client's claim that it paid.
+ * `settle` moves the order to PAID with a conditional update, so whichever path
+ * arrives first activates the site and sends the receipt, and the others are
+ * no-ops. Nothing trusts a client's claim that it paid.
  */
 @Injectable()
 export class ActivationService {
@@ -93,6 +105,8 @@ export class ActivationService {
 
     const plan = await this.currentPlan();
 
+    // The order row exists before the provider is contacted, so a provider
+    // order can never exist without a local record of what it was for.
     const order = await this.prisma.order.create({
       data: {
         userId: user.id,
@@ -104,14 +118,27 @@ export class ActivationService {
     });
     const orderNumber = orderNumberOf(order);
 
-    const providerOrder = await this.provider.createOrder({
-      orderId: order.id,
-      orderNumber,
-      amountMinor: order.amountMinor,
-      currency: order.currency,
-      customerEmail: user.email,
-      notes: { site_id: site.id, site_slug: site.slug },
-    });
+    let providerOrder: Awaited<ReturnType<PaymentProvider['createOrder']>>;
+    try {
+      providerOrder = await this.provider.createOrder({
+        orderId: order.id,
+        orderNumber,
+        amountMinor: order.amountMinor,
+        currency: order.currency,
+        customerEmail: user.email,
+        notes: { site_id: site.id, site_slug: site.slug },
+      });
+    } catch (error) {
+      // The buyer sees "could not start the payment"; this line says why —
+      // wrong keys, Razorpay down, a network timeout.
+      activity(
+        this.logger,
+        'checkout.provider_error',
+        { orderNumber, userId: user.id, siteId: site.id, reason: error instanceof Error ? error.message : String(error) },
+        'error',
+      );
+      throw error;
+    }
 
     await this.prisma.payment.create({
       data: {
@@ -123,7 +150,13 @@ export class ActivationService {
       },
     });
 
-    activity(this.logger, 'checkout.started', { orderNumber, siteId: site.id, userId: user.id });
+    activity(this.logger, 'checkout.started', {
+      orderNumber,
+      siteId: site.id,
+      userId: user.id,
+      amountMinor: order.amountMinor,
+      providerOrderId: providerOrder.providerOrderId,
+    });
 
     return {
       orderId: order.id,
@@ -139,23 +172,27 @@ export class ActivationService {
   }
 
   /**
-   * The browser's success callback. The signature proves Razorpay produced the
-   * payment id for this order; the provider is then asked what actually
-   * happened, so a valid-but-failed payment is never taken as paid.
+   * The browser's success callback. It exists to unlock the page promptly and
+   * is deliberately not the authority — the webhook is, because a buyer who
+   * closes the tab after paying never sends this. The signature proves Razorpay
+   * produced the payment id for this order; the provider is then asked what
+   * actually happened, so a valid-but-uncaptured payment is never taken as paid.
    */
   async verifyCheckout(
     userId: string,
     input: { providerOrderId: string; providerPaymentId: string; signature: string },
   ): Promise<OrderView> {
-    const payment = await this.prisma.payment.findUnique({
-      where: { providerOrderId: input.providerOrderId },
-      include: { order: true },
-    });
-    if (!payment || payment.order.userId !== userId) throw new NotFoundException('Order not found');
-
     if (!this.provider.verifyCheckoutSignature(input)) {
-      activity(this.logger, 'checkout.signature_invalid', { orderId: payment.orderId }, 'warn');
+      activity(this.logger, 'checkout.signature_invalid', { userId, providerOrderId: input.providerOrderId }, 'warn');
       throw new BadRequestException('We could not verify that payment. If money was taken, it will be confirmed shortly.');
+    }
+
+    const payment = await this.prisma.payment.findUnique({ where: { providerOrderId: input.providerOrderId }, include: { order: true } });
+    // A valid signature proves the payment is genuine, not that the caller is
+    // the buyer — without this, anyone holding one could settle another's order.
+    if (!payment || payment.order.userId !== userId) {
+      activity(this.logger, 'checkout.verify_rejected', { userId, providerOrderId: input.providerOrderId }, 'warn');
+      throw new NotFoundException('Order not found');
     }
 
     const remote = await this.provider.fetchPayment(input.providerPaymentId);
@@ -164,9 +201,13 @@ export class ActivationService {
     }
 
     if (remote.status === 'CAPTURED') {
-      await this.settle(payment, { providerPaymentId: remote.providerPaymentId, amountMinor: remote.amountMinor, currency: remote.currency, method: remote.method }, 'checkout');
+      await this.settle(
+        payment,
+        { providerPaymentId: remote.providerPaymentId, amountMinor: remote.amountMinor, currency: remote.currency, method: remote.method },
+        'checkout',
+      );
     } else if (remote.status === 'AUTHORIZED') {
-      // Auto-capture is requested per order; the webhook will finish this in moments.
+      // Auto-capture is requested per order; the webhook finishes this in moments.
       await this.prisma.payment.updateMany({
         where: { id: payment.id, status: PaymentStatus.CREATED },
         data: { status: PaymentStatus.AUTHORIZED, providerPaymentId: remote.providerPaymentId, method: remote.method },
@@ -192,20 +233,33 @@ export class ActivationService {
   }
 
   /**
-   * Razorpay webhook. Recorded verbatim first; the unique (provider, event_id)
-   * makes a redelivery a no-op.
+   * Razorpay webhook. Returns whether the event was newly processed; an
+   * already-processed event is a success, not an error — providers retry by
+   * design. A failure is thrown (→ 5xx) so Razorpay redelivers it, and the
+   * redelivery is the retry.
    */
-  async handleWebhook(rawBody: Buffer, headers: Record<string, string>): Promise<{ processed: boolean; reason?: string }> {
+  async handleWebhook(rawBody: Buffer, headers: Record<string, string>): Promise<{ processed: boolean; duplicate: boolean }> {
     const verification = this.provider.verifyWebhook(rawBody, headers);
     if (!verification.signatureValid) {
+      // Deliberately not recorded: the UNIQUE event id is the idempotency
+      // mechanism, and storing a forged id would make the genuine delivery look
+      // like a duplicate. A 400 makes a wrong webhook secret show up as failed
+      // deliveries in the Razorpay dashboard instead of passing silently.
       activity(this.logger, 'webhook.rejected', { reason: verification.reason }, 'warn');
-      return { processed: false, reason: 'invalid-signature' };
+      throw new BadRequestException('Invalid webhook signature.');
     }
     const event = verification.event;
 
-    let recordId: string;
+    activity(this.logger, 'webhook.received', {
+      eventId: event.eventId,
+      eventType: event.eventType,
+      providerOrderId: event.providerOrderId,
+      providerPaymentId: event.providerPaymentId,
+    });
+
+    const key = { provider_eventId: { provider: this.provider.name, eventId: event.eventId } };
     try {
-      const record = await this.prisma.paymentWebhookEvent.create({
+      await this.prisma.paymentWebhookEvent.create({
         data: {
           provider: this.provider.name,
           eventId: event.eventId,
@@ -213,43 +267,64 @@ export class ActivationService {
           payload: event.payload as Prisma.InputJsonValue,
         },
       });
-      recordId = record.id;
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        return { processed: false, reason: 'duplicate' };
-      }
-      throw error;
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+
+      // Seen before. Only a *processed* event is a true duplicate: one that
+      // failed (or crashed mid-way) must be retried, because Razorpay's
+      // redelivery is the retry. Every handler below is idempotent.
+      const seen = await this.prisma.paymentWebhookEvent.findUnique({ where: key, select: { processedAt: true } });
+      if (seen?.processedAt) return { processed: false, duplicate: true };
+      this.logger.warn(`Webhook ${event.eventId} (${event.eventType}) redelivered before it was processed — retrying it`);
     }
 
     try {
       await this.applyEvent(event);
-      await this.prisma.paymentWebhookEvent.update({ where: { id: recordId }, data: { processedAt: new Date() } });
-      return { processed: true };
+      await this.prisma.paymentWebhookEvent.update({ where: key, data: { processedAt: new Date(), error: null } });
+      return { processed: true, duplicate: false };
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      await this.prisma.paymentWebhookEvent.update({ where: { id: recordId }, data: { error: message.slice(0, 1000) } });
-      this.logger.error(`Webhook ${event.eventType} ${event.eventId} failed: ${message}`);
-      // Reconciliation will settle a captured payment this failed to; answering
-      // 200 stops Razorpay retrying an event we have already recorded.
-      return { processed: false, reason: 'error' };
+      const reason = cause instanceof Error ? cause.message : String(cause);
+      // The row stays with the reason, so a failure is visible and replayable
+      // rather than vanishing into a log line.
+      await this.prisma.paymentWebhookEvent.update({ where: key, data: { error: reason.slice(0, 1000) } });
+      activity(
+        this.logger,
+        'webhook.failed',
+        { eventId: event.eventId, eventType: event.eventType, providerOrderId: event.providerOrderId, reason },
+        'error',
+      );
+      throw cause;
     }
   }
 
   private async applyEvent(event: PaymentWebhookEvent): Promise<void> {
-    if (event.normalizedType === 'IGNORED' || !event.providerOrderId) return;
-
-    const payment = await this.prisma.payment.findUnique({ where: { providerOrderId: event.providerOrderId } });
-    if (!payment) {
-      this.logger.warn(`Webhook for unknown provider order ${event.providerOrderId}`);
-      return;
-    }
-
     switch (event.normalizedType) {
-      case 'PAYMENT_CAPTURED':
+      case 'PAYMENT_CAPTURED': {
+        if (!event.providerOrderId) {
+          // Every WelcomeMe checkout creates a Razorpay order first.
+          activity(this.logger, 'webhook.foreign_payment_ignored', { eventId: event.eventId, reason: 'no order id on the payment' }, 'warn');
+          return;
+        }
+        if (!event.providerPaymentId) throw new Error('Capture event is missing its payment id');
+
+        let payment: Payment;
+        try {
+          payment = await this.ensurePaymentRecord(event.providerOrderId);
+        } catch (error) {
+          if (!(error instanceof ForeignProviderOrderError)) throw error;
+          activity(
+            this.logger,
+            'webhook.foreign_payment_ignored',
+            { eventId: event.eventId, providerOrderId: event.providerOrderId, reason: error.message },
+            'warn',
+          );
+          return;
+        }
+
         await this.settle(
           payment,
           {
-            providerPaymentId: event.providerPaymentId ?? null,
+            providerPaymentId: event.providerPaymentId,
             amountMinor: event.amountMinor ?? payment.amountMinor,
             currency: event.currency ?? payment.currency,
             method: event.method,
@@ -257,50 +332,110 @@ export class ActivationService {
           'webhook',
         );
         return;
-      case 'PAYMENT_AUTHORIZED':
+      }
+
+      case 'PAYMENT_AUTHORIZED': {
+        // Grants nothing — the money is only held. Capture is what means paid.
+        if (!event.providerOrderId) return;
         await this.prisma.payment.updateMany({
-          where: { id: payment.id, status: PaymentStatus.CREATED },
+          where: { providerOrderId: event.providerOrderId, status: PaymentStatus.CREATED },
           data: { status: PaymentStatus.AUTHORIZED, providerPaymentId: event.providerPaymentId, method: event.method },
         });
         return;
-      case 'PAYMENT_FAILED':
-        // The order stays PENDING: the buyer can simply try again.
+      }
+
+      case 'PAYMENT_FAILED': {
+        // Recorded, not final: Razorpay lets the buyer retry inside the same
+        // checkout (same order), so a failed card is often followed by a
+        // captured UPI payment. The order stays PENDING, which is also what
+        // reconciliation looks at. Conditional, so a failure delivered after
+        // the capture cannot undo it.
+        if (!event.providerOrderId) return;
         await this.prisma.payment.updateMany({
-          where: { id: payment.id, status: { in: [PaymentStatus.CREATED, PaymentStatus.AUTHORIZED] } },
+          where: { providerOrderId: event.providerOrderId, status: { in: [PaymentStatus.CREATED, PaymentStatus.AUTHORIZED, PaymentStatus.FAILED] } },
           data: {
             status: PaymentStatus.FAILED,
             errorCode: event.errorCode?.slice(0, 100),
             errorDescription: event.errorDescription?.slice(0, 500),
           },
         });
+        activity(
+          this.logger,
+          'payment.failed',
+          { providerOrderId: event.providerOrderId, errorCode: event.errorCode, errorDescription: event.errorDescription },
+          'warn',
+        );
         return;
+      }
+
       case 'REFUND_PROCESSED':
-        await this.applyRefund(payment, event.refundAmountMinor);
+        await this.applyRefund(event);
+        return;
+
+      default:
         return;
     }
   }
 
-  /** A full refund revokes activation; a partial refund (a goodwill discount) does not. */
-  private async applyRefund(payment: Payment, refundAmountMinor: bigint | undefined): Promise<void> {
-    const order = await this.prisma.order.findUnique({ where: { id: payment.orderId } });
-    if (!order || order.status !== OrderStatus.PAID) return;
-    if (refundAmountMinor === undefined || refundAmountMinor < order.amountMinor) {
-      this.logger.warn(`Partial refund on ${orderNumberOf(order)} — activation kept`);
-      return;
+  /**
+   * Guarantees a local `payments` row for a provider order, rebuilding it from
+   * the provider if there is none — as JSMF does. Checkout writes the order,
+   * calls Razorpay, and only then writes the payment row; a crash in that gap
+   * would otherwise leave a capture the webhook can never match. The link is
+   * recoverable because `createOrder` puts our order id in Razorpay's `notes`.
+   */
+  private async ensurePaymentRecord(providerOrderId: string): Promise<Payment> {
+    const existing = await this.prisma.payment.findUnique({ where: { providerOrderId } });
+    if (existing) return existing;
+
+    const providerOrder = await this.provider.fetchOrder(providerOrderId);
+    const localOrderId = providerOrder.notes?.welcomeme_order_id;
+    if (!localOrderId || !UUID.test(localOrderId)) {
+      throw new ForeignProviderOrderError(`Provider order ${providerOrderId} carries no welcomeme_order_id — not a WelcomeMe checkout`);
     }
 
-    await this.prisma.$transaction([
-      this.prisma.order.update({ where: { id: order.id }, data: { status: OrderStatus.REFUNDED } }),
-      this.prisma.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.REFUNDED } }),
-      ...(order.siteId ? [this.prisma.site.update({ where: { id: order.siteId }, data: { activatedAt: null } })] : []),
-    ]);
-    activity(this.logger, 'order.refunded', { orderNumber: orderNumberOf(order), siteId: order.siteId }, 'warn');
+    this.logger.warn(`No payments row for provider order ${providerOrderId} — rebuilding it from the provider`);
+
+    return this.prisma.$transaction(async (tx) => {
+      // provider_order_id is UNIQUE, but locking the order first makes two
+      // simultaneous rebuilds (webhook + browser callback) wait for each other
+      // instead of one failing on the constraint.
+      const [order] = await tx.$queryRaw<{ id: string; amount_minor: bigint; currency: string }[]>`
+        SELECT id, amount_minor, currency FROM orders WHERE id = ${localOrderId}::uuid FOR UPDATE
+      `;
+      if (!order) {
+        // Another WelcomeMe environment on the same Razorpay account (e.g. a
+        // staging copy using the test keys).
+        throw new ForeignProviderOrderError(`Provider order ${providerOrderId} names order ${localOrderId}, which is not in this database`);
+      }
+
+      const raced = await tx.payment.findUnique({ where: { providerOrderId } });
+      if (raced) return raced;
+
+      // The amount comes from our order, never the provider's copy; this only
+      // asserts they agree.
+      if (providerOrder.amountMinor !== order.amount_minor) {
+        throw new Error(
+          `Amount mismatch rebuilding ${providerOrderId}: order ${localOrderId} is ${order.amount_minor}, provider says ${providerOrder.amountMinor}`,
+        );
+      }
+
+      return tx.payment.create({
+        data: {
+          orderId: order.id,
+          provider: this.provider.name,
+          providerOrderId,
+          amountMinor: order.amount_minor,
+          currency: order.currency,
+        },
+      });
+    });
   }
 
   /**
    * Marks a payment captured, its order paid and its site activated — once.
    * The amount is checked against what the order agreed to charge: a capture
-   * for less (a tampered checkout) does not activate anything.
+   * for anything else (a tampered checkout) activates nothing.
    */
   async settle(
     payment: Payment,
@@ -311,44 +446,80 @@ export class ActivationService {
     if (!order) return false;
 
     if (capture.amountMinor !== order.amountMinor || capture.currency !== order.currency) {
-      this.logger.error(
-        `Capture on ${orderNumberOf(order)} was ${capture.amountMinor} ${capture.currency}, expected ${order.amountMinor} ${order.currency} — not settled`,
+      activity(
+        this.logger,
+        'payment.amount_mismatch',
+        {
+          orderNumber: orderNumberOf(order),
+          expected: `${order.amountMinor} ${order.currency}`,
+          captured: `${capture.amountMinor} ${capture.currency}`,
+          source,
+        },
+        'error',
       );
       return false;
     }
 
+    // Refunded already: a capture replayed after the refund (a redelivery, or
+    // the reconciliation sweep) must neither mark the payment captured again
+    // nor re-activate the site the refund deactivated.
+    if (
+      order.status === OrderStatus.REFUNDED ||
+      order.status === OrderStatus.PARTIALLY_REFUNDED ||
+      payment.status === PaymentStatus.REFUNDED
+    ) {
+      this.logger.warn(`Ignoring settlement of ${orderNumberOf(order)} via ${source}: it is already refunded`);
+      return false;
+    }
+
     const now = new Date();
-    const settled = await this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.payment.updateMany({
+        where: { id: payment.id, status: { notIn: [PaymentStatus.CAPTURED, PaymentStatus.REFUNDED] } },
+        data: {
+          status: PaymentStatus.CAPTURED,
+          providerPaymentId: capture.providerPaymentId ?? undefined,
+          method: capture.method ?? undefined,
+        },
+      });
+
+      // Conditional, and the row count decides who announces the payment. The
+      // webhook and the browser callback routinely arrive together; the status
+      // in the WHERE takes the row lock, so the second one re-evaluates against
+      // the committed PAID row and matches nothing.
       const flipped = await tx.order.updateMany({
         where: { id: order.id, status: { in: [OrderStatus.PENDING, OrderStatus.EXPIRED, OrderStatus.FAILED] } },
         data: { status: OrderStatus.PAID, paidAt: now },
       });
+      if (flipped.count !== 1) return null;
 
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: PaymentStatus.CAPTURED,
-          providerPaymentId: capture.providerPaymentId ?? payment.providerPaymentId,
-          method: capture.method ?? payment.method,
-        },
-      });
-
-      if (flipped.count !== 1) return false;
-
+      let alreadyActive = false;
       if (order.siteId) {
-        await tx.site.updateMany({ where: { id: order.siteId, activatedAt: null }, data: { activatedAt: now } });
+        const activated = await tx.site.updateMany({ where: { id: order.siteId, activatedAt: null }, data: { activatedAt: now } });
+        alreadyActive = activated.count === 0;
       }
-      return true;
+      return { alreadyActive };
     });
 
-    if (!settled) return false;
+    if (!result) return false;
 
     activity(this.logger, 'payment.settled', {
       orderNumber: orderNumberOf(order),
       siteId: order.siteId,
-      amountMinor: order.amountMinor.toString(),
-      source,
+      amountMinor: order.amountMinor,
+      providerPaymentId: capture.providerPaymentId,
+      method: capture.method,
+      via: source,
     });
+    if (result.alreadyActive) {
+      // Two tabs, two payments: the site was activated by another order first.
+      // Nothing is lost, but this order should be refunded from the Razorpay
+      // dashboard (the refund webhook will then record it).
+      activity(this.logger, 'payment.duplicate_activation', { orderNumber: orderNumberOf(order), siteId: order.siteId }, 'warn');
+    }
+
+    // After the commit, never inside it: this is an HTTP call to the mail
+    // provider, and the receipt must not go out until the payment is durable.
     await this.sendReceipt(order.id);
     return true;
   }
@@ -369,8 +540,124 @@ export class ActivationService {
   }
 
   /**
+   * A refund issued in the Razorpay dashboard (WelcomeMe has no refund screen
+   * yet). As in JSMF: partial refunds take nothing away — someone still out of
+   * pocket keeps what they paid for — and only refunds that together cover the
+   * whole payment remove the activation.
+   */
+  private async applyRefund(event: PaymentWebhookEvent): Promise<void> {
+    if (!event.providerRefundId || !event.providerPaymentId) {
+      throw new Error('Refund event is missing its refund or payment id');
+    }
+
+    const payment = await this.prisma.payment.findUnique({
+      where: { providerPaymentId: event.providerPaymentId },
+      include: { order: true },
+    });
+    if (!payment) {
+      // Every captured WelcomeMe payment has its payment id recorded at
+      // settlement, so this is another app's refund on a shared account.
+      activity(
+        this.logger,
+        'webhook.foreign_refund_ignored',
+        { eventId: event.eventId, providerPaymentId: event.providerPaymentId, providerRefundId: event.providerRefundId },
+        'warn',
+      );
+      return;
+    }
+    const providerRefundId = event.providerRefundId;
+
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      // Serialises refunds on one payment, so two refund events arriving
+      // together cannot both read "not refunded in full yet".
+      await tx.$queryRaw`SELECT id FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`;
+
+      if (await tx.refund.findUnique({ where: { providerRefundId }, select: { id: true } })) return null;
+
+      await tx.refund.create({
+        data: {
+          paymentId: payment.id,
+          orderId: payment.orderId,
+          providerRefundId,
+          // The refund's own amount, never the payment's.
+          amountMinor: event.refundAmountMinor ?? payment.amountMinor,
+          payload: event.payload as Prisma.InputJsonValue,
+        },
+      });
+
+      const returned = await tx.refund.aggregate({ where: { paymentId: payment.id }, _sum: { amountMinor: true } });
+      const total = returned._sum.amountMinor ?? 0n;
+
+      if (total < payment.amountMinor) {
+        await tx.order.updateMany({
+          where: { id: payment.orderId, status: OrderStatus.PAID },
+          data: { status: OrderStatus.PARTIALLY_REFUNDED },
+        });
+        return { full: false, total, activationRemoved: false };
+      }
+
+      await tx.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.REFUNDED } });
+      await tx.order.update({ where: { id: payment.orderId }, data: { status: OrderStatus.REFUNDED } });
+
+      // Only when no other paid order keeps the site active — a site paid for
+      // twice (two tabs) loses nothing when the duplicate is refunded.
+      let activationRemoved = false;
+      const siteId = payment.order.siteId;
+      if (siteId) {
+        const otherPaid = await tx.order.count({
+          where: {
+            siteId,
+            id: { not: payment.orderId },
+            status: { in: [OrderStatus.PAID, OrderStatus.PARTIALLY_REFUNDED] },
+          },
+        });
+        if (otherPaid === 0) {
+          const removed = await tx.site.updateMany({ where: { id: siteId, activatedAt: { not: null } }, data: { activatedAt: null } });
+          activationRemoved = removed.count === 1;
+        }
+      }
+      return { full: true, total, activationRemoved };
+    });
+
+    if (!outcome) return;
+
+    activity(
+      this.logger,
+      outcome.full ? 'order.refunded' : 'order.partially_refunded',
+      {
+        orderNumber: orderNumberOf(payment.order),
+        siteId: payment.order.siteId,
+        refundedMinor: outcome.total,
+        providerRefundId,
+        activationRemoved: outcome.activationRemoved,
+      },
+      'warn',
+    );
+
+    if (outcome.full) await this.sendRefundNotice(payment.orderId, outcome.total, outcome.activationRemoved);
+  }
+
+  /** Best effort, like the receipt: the refund has happened whatever the mail provider says. */
+  private async sendRefundNotice(orderId: string, refundedMinor: bigint, activationRemoved: boolean): Promise<void> {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: { user: true, site: true } });
+    if (!order || refundedMinor <= 0n) return;
+
+    const message = refundEmail({
+      ownerName: order.user.name,
+      siteTitle: order.site?.title ?? null,
+      orderNumber: orderNumberOf(order),
+      amount: formatRupees(refundedMinor, order.currency),
+      activationRemoved,
+      dashboardUrl: order.siteId ? this.urls.dashboardUrl(order.siteId) : this.urls.dashboardHomeUrl(),
+    });
+    await this.mail.sendBestEffort({ to: { email: order.user.email, name: order.user.name }, ...message, tag: 'refund-confirmation' });
+  }
+
+  /**
    * The safety net: asks the provider about pending orders that no webhook
-   * settled. Orders older than the give-up window are marked EXPIRED.
+   * settled — the webhook can be misconfigured or unreachable, and if the buyer
+   * also closed the tab nothing else would notice. Orders past the give-up
+   * window with no capture are marked EXPIRED (a late capture still settles them).
    */
   async reconcile(): Promise<{ checked: number; settled: number; expired: number; errored: number }> {
     if (!this.config.get('PAYMENT_RECONCILIATION_ENABLED')) return { checked: 0, settled: 0, expired: 0, errored: 0 };
@@ -399,6 +686,7 @@ export class ActivationService {
           );
           if (remote) {
             captured = true;
+            this.logger.warn(`Reconciliation found an unsettled capture on ${orderNumberOf(order)} — settling it now`);
             if (
               await this.settle(
                 payment,
@@ -420,6 +708,7 @@ export class ActivationService {
           expired += 1;
         }
       } catch (cause) {
+        // One unreachable order must not stop the sweep reaching the others.
         errored += 1;
         this.logger.error(
           `Reconciliation of ${orderNumberOf(order)} failed: ${cause instanceof Error ? cause.message : String(cause)}`,

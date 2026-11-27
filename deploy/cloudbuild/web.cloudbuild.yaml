@@ -1,15 +1,15 @@
 # Build → push → deploy for the welcomeme-web Cloud Run service — the same three
 # steps as JSMF's Cloud Build triggers, kept in the repo instead of inline in
-# the trigger. Create the trigger once (docs/gcp/02-deployment-guide.md, Phase 6):
+# the trigger. Create the trigger once (docs/gcp/02-deployment-guide.md, Phase 9):
 #
 #   gcloud builds triggers create github --name=welcomeme-web-deploy \
 #     --repo-owner=MilindVedi --repo-name=Invitations --branch-pattern='^main$' \
 #     --build-config=deploy/cloudbuild/web.cloudbuild.yaml \
 #     --included-files='web/**' --region=asia-south1 \
-#     --service-account=projects/$PROJECT_ID/serviceAccounts/<cloud-build-sa>
+#     --service-account=projects/$PROJECT_ID/serviceAccounts/welcomeme-deployer@welcomeme-prod.iam.gserviceaccount.com
 #
 # $PROJECT_ID, $COMMIT_SHA and $BUILD_ID are provided by Cloud Build.
-# The service must already exist (first deploy is manual — Phase 5) so this
+# The service must already exist (first deploy is manual — Phases 7–8) so this
 # only rolls out a new image and never touches its env vars or secrets.
 
 substitutions:

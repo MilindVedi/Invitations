@@ -1,6 +1,6 @@
 # Environment variables
 
-Validated at boot by `backend/src/config/env.ts` — the API refuses to start on a missing or malformed value, and in production it refuses `STORAGE_DRIVER=local`, `PAYMENT_DRIVER=stub` and `MAIL_DRIVER=log`. Local defaults: `backend/.env.example`, `web/.env.example`.
+Validated at boot by `backend/src/config/env.ts` — the API refuses to start on a missing or malformed value, and in production it refuses `STORAGE_DRIVER=local`, `PAYMENT_DRIVER=stub`, `MAIL_DRIVER=log` and the placeholder `MAIL_FROM` / `MAIL_REPLY_TO`. Local defaults: `backend/.env.example`, `web/.env.example`.
 
 ## Backend (`welcomeme-backend`)
 
@@ -8,7 +8,7 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | :-- | :-- | :-- |
 | `NODE_ENV` | `production` | env |
 | `PORT` | `4100` (Cloud Run sets it) | env |
-| `DATABASE_URL` | Cloud SQL socket URL or Neon URL | secret `WELCOMEME_DATABASE_URL` |
+| `DATABASE_URL` | Cloud SQL socket URL for `welcomeme-prod:asia-south1:welcomeme-postgres`, with `connection_limit=5` (already stored) | secret `WELCOMEME_DATABASE_URL` |
 | `JWT_PRIVATE_KEY_BASE64` / `JWT_PUBLIC_KEY_BASE64` | `npm run keys:generate` | secrets |
 | `JWT_KEY_ID` / `JWT_ISSUER` / `JWT_AUDIENCE` | defaults (`welcomeme-identity-1`, `welcomeme-identity`, `welcomeme`) | env |
 | `PASSWORD_SIGNUP_ENABLED` | `true` | env |
@@ -27,15 +27,15 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` | `6` | env |
 | `MAX_MEDIA_PER_SITE` / `MAX_IMAGE_UPLOAD_SIZE_MB` / `MAX_SITES_PER_USER` | `40` / `8` / `25` | env |
 | `STORAGE_DRIVER` | `gcs` | env |
-| `GCS_PRIVATE_BUCKET` / `GCS_PUBLIC_BUCKET` | `welcomeme-private-<n>` / `welcomeme-public-<n>` | env |
+| `GCS_PRIVATE_BUCKET` / `GCS_PUBLIC_BUCKET` | `welcomeme-private-953192897249` / `welcomeme-public-953192897249` | env |
 | `STORAGE_SIGNING_SECRET` | random | secret |
 | `MAIL_DRIVER` | `resend` or `msg91` — switch with this one variable, as in JSMF (`smtp` cannot work on Cloud Run: outbound SMTP is blocked) | env |
 | `RESEND_API_KEY` | `re_…` (when `resend`) | secret `WELCOMEME_RESEND_API_KEY` |
 | `MSG91_AUTH_KEY` | MSG91 auth key (when `msg91`) | secret `WELCOMEME_MSG91_AUTH_KEY` |
 | `MSG91_EMAIL_TEMPLATE_ID` | id of the one passthrough template (subject `WelcomeMe - {{subject}}`, body `{{body}}`) | env |
 | `MSG91_EMAIL_DOMAIN` | optional — domain verified in MSG91; defaults to `MAIL_FROM`'s | env |
-| `MAIL_FROM` | `WelcomeMe <no-reply@welcomeme.com>` | env |
-| `MAIL_REPLY_TO` | `support@welcomeme.com` | env |
+| `MAIL_FROM` | `WelcomeMe <no-reply@<your domain>>` — required in production (the `.local` default is refused) | env |
+| `MAIL_REPLY_TO` | a mailbox someone reads, e.g. `support@<your domain>` — required in production | env |
 | `MAIL_DAILY_QUOTA` / `MAIL_MONTHLY_QUOTA` | Resend plan limits (100 / 3000 free) | env |
 | `PAYMENT_DRIVER` | `razorpay` | env |
 | `RAZORPAY_KEY_ID` | `rzp_live_…` (publishable) | env |

@@ -8,7 +8,7 @@
 // without waiting). Creates its own throwaway account and deletes its site.
 // Never point this at production.
 import { readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 
 const API = (process.env.API_URL ?? 'http://localhost:4100/api').replace(/\/$/, '');
@@ -63,6 +63,21 @@ async function codeFor(email, after) {
 function logContains(text) {
   return readFileSync(LOG, 'utf8').includes(text);
 }
+
+/** A Razorpay-shaped webhook delivery, signed the way the stub driver checks it. */
+async function webhook(body, { signature } = {}) {
+  const raw = JSON.stringify(body);
+  const response = await fetch(`${API}/webhooks/razorpay`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-razorpay-signature': signature ?? createHmac('sha256', process.env.STUB_PAYMENT_SECRET).update(raw).digest('hex'),
+    },
+    body: raw,
+  });
+  return { status: response.status, json: await response.json().catch(() => null) };
+}
+const eventId = () => `evt_smoke_${randomBytes(6).toString('hex')}`;
 
 // A real 1×1 PNG.
 const PNG = Buffer.from(
@@ -185,6 +200,62 @@ try {
   check('public: ACTIVE', (await call('GET', `/public/sites/${slug}`)).json?.state === 'ACTIVE');
   check('second checkout refused (already active)', (await call('POST', `/sites/${id}/activation/checkout`, { token })).status === 409);
 
+  console.log('Webhooks & refunds (as JSMF)');
+  const orderId = checkout.json.orderId;
+  const paidPayment = await prisma.payment.findFirst({ where: { orderId } });
+  const orderNow = async () => (await call('GET', `/orders/${orderId}`, { token })).json;
+  check('forged webhook refused (400, not recorded)', (await webhook({ event: 'payment.captured', event_id: 'evt_forged', payload: {} }, { signature: 'deadbeef' })).status === 400);
+  const capture = {
+    event: 'payment.captured',
+    event_id: eventId(),
+    payload: { payment: { entity: { id: paidPayment.providerPaymentId, order_id: paidPayment.providerOrderId, amount: Number(paidPayment.amountMinor), currency: 'INR', method: 'upi', status: 'captured' } } },
+  };
+  const lateCapture = await webhook(capture);
+  check('capture on an already-paid order: processed, no-op', lateCapture.status === 200 && lateCapture.json?.processed === true);
+  check('same event redelivered: duplicate', (await webhook(capture)).json?.duplicate === true);
+  const broken = { event: 'refund.processed', event_id: eventId(), payload: { refund: { entity: { amount: 100 } } } };
+  check('event that fails → 5xx, so Razorpay redelivers', (await webhook(broken)).status === 500);
+  check('redelivered failed event is retried, not called a duplicate', (await webhook(broken)).status === 500);
+  check('failure recorded on the event row', Boolean((await prisma.paymentWebhookEvent.findFirst({ where: { eventId: broken.event_id } }))?.error));
+
+  const total = Number(paidPayment.amountMinor);
+  const refundEvent = (refundId, amount) => ({
+    event: 'refund.processed',
+    event_id: eventId(),
+    payload: { refund: { entity: { id: refundId, payment_id: paidPayment.providerPaymentId, amount, currency: 'INR' } } },
+  });
+  const firstRefundId = `rfnd_smoke_${randomBytes(5).toString('hex')}`;
+  check('partial refund processed', (await webhook(refundEvent(firstRefundId, 10000))).json?.processed === true);
+  let state = await orderNow();
+  check('partial refund: PARTIALLY_REFUNDED, site stays active', state?.status === 'PARTIALLY_REFUNDED' && state.siteActivated === true, JSON.stringify(state));
+  await webhook(refundEvent(firstRefundId, 10000));
+  check('same refund id in a new event counted once', (await prisma.refund.count({ where: { paymentId: paidPayment.id } })) === 1);
+  await webhook(refundEvent(`rfnd_smoke_${randomBytes(5).toString('hex')}`, total - 10000));
+  state = await orderNow();
+  check('refunds adding up to the whole: REFUNDED, activation removed', state?.status === 'REFUNDED' && state.siteActivated === false, JSON.stringify(state));
+  check('refund email sent', logContains(`Refund for order ${checkout.json.orderNumber}`));
+  check('public: LOCKED again after refund', (await call('GET', `/public/sites/${slug}`)).json?.state === 'LOCKED');
+  await webhook({ ...capture, event_id: eventId() });
+  state = await orderNow();
+  check('capture replayed after refund does not re-activate', state?.status === 'REFUNDED' && state.siteActivated === false);
+
+  const again = await call('POST', `/sites/${id}/activation/checkout`, { token });
+  check('can activate again after a refund', again.status === 201);
+  check(
+    'verify with a bad signature refused',
+    (await call('POST', '/activation/verify', { token, body: { providerOrderId: again.json.providerOrderId, providerPaymentId: 'pay_smoke_x', signature: '0'.repeat(64) } })).status === 400,
+  );
+  // A crash between "Razorpay order created" and "payment row written": the
+  // capture webhook rebuilds the row from the order id in Razorpay's notes.
+  await prisma.payment.deleteMany({ where: { orderId: again.json.orderId } });
+  const rebuilt = await webhook({
+    event: 'payment.captured',
+    event_id: eventId(),
+    payload: { payment: { entity: { id: `pay_smoke_${randomBytes(5).toString('hex')}`, order_id: again.json.providerOrderId, amount: Number(again.json.amountMinor), currency: 'INR', method: 'card', status: 'captured' } } },
+  });
+  const repaid = (await call('GET', `/orders/${again.json.orderId}`, { token })).json;
+  check('lost payment row rebuilt from Razorpay notes; second payment re-activates', rebuilt.status === 200 && repaid?.status === 'PAID' && repaid.siteActivated === true, JSON.stringify(repaid));
+
   console.log('Password reset');
   const before = await codeFor(email);
   check('forgot (unknown email answers the same)', (await call('POST', '/auth/password/forgot', { body: { email: 'nobody-here@example.com' } })).status === 200);
@@ -205,7 +276,7 @@ try {
   check('delete site', (await call('DELETE', `/sites/${id}`, { token })).status === 204);
   check('deleted site gone publicly', (await call('GET', `/public/sites/${slug}`)).status === 404);
   const orders = await prisma.order.findMany({ where: { user: { email } } });
-  check('order kept after site delete (site_id nulled)', orders.length === 1 && orders[0].siteId === null);
+  check('orders kept after site delete (site_id nulled)', orders.length === 2 && orders.every((o) => o.siteId === null));
 } catch (error) {
   failures.push(`crashed: ${error instanceof Error ? error.message : String(error)}`);
   console.error(error);

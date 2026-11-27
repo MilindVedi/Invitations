@@ -70,3 +70,32 @@ export function activationReceiptEmail(input: {
       `Order ${input.orderNumber} · ${input.amount} · one-time payment\n\n${input.publicUrl}`,
   });
 }
+
+/** Sent once, when refunds on an order add up to the whole amount. */
+export function refundEmail(input: {
+  ownerName: string;
+  siteTitle: string | null;
+  orderNumber: string;
+  amount: string;
+  /** False when another payment still keeps the site active (it was paid for twice). */
+  activationRemoved: boolean;
+  dashboardUrl: string;
+}): EmailContent {
+  const what = input.siteTitle ? ` for “${input.siteTitle}”` : '';
+  const removed = 'The invitation is no longer activated, so guests opening the link see that it is waiting to be activated.';
+  return renderEmail({
+    subject: `Refund for order ${input.orderNumber}`,
+    paragraphsHtml: [
+      `Hi ${escapeHtml(input.ownerName)},`,
+      `We've refunded ${escapeHtml(input.amount)} for order ${escapeHtml(input.orderNumber)}${escapeHtml(what)}. ` +
+        'It usually reaches your account within 5–7 working days.',
+      ...(input.activationRemoved ? [removed] : []),
+    ],
+    button: { label: 'Open my invitations', url: input.dashboardUrl },
+    text:
+      `Hi ${input.ownerName},\n\nWe've refunded ${input.amount} for order ${input.orderNumber}${what}. ` +
+      `It usually reaches your account within 5–7 working days.\n` +
+      (input.activationRemoved ? `\n${removed}\n` : '') +
+      `\n${input.dashboardUrl}`,
+  });
+}

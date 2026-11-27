@@ -132,7 +132,7 @@ export interface CheckoutSession {
 export interface OrderView {
   orderId: string;
   orderNumber: string;
-  status: "PENDING" | "PAID" | "FAILED" | "EXPIRED" | "REFUNDED";
+  status: "PENDING" | "PAID" | "FAILED" | "EXPIRED" | "PARTIALLY_REFUNDED" | "REFUNDED";
   siteId: string | null;
   siteActivated: boolean;
 }

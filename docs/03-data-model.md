@@ -14,9 +14,10 @@ Source of truth: [`backend/prisma/schema.prisma`](../backend/prisma/schema.prism
 | `site_daily_visits` | Views and locked attempts per site per day (Asia/Kolkata). |
 | `rsvps` | Guest responses; `edit_key_hash` lets the same browser change its answer. |
 | `plans` | Activation price(s). `LIFETIME` seeded. |
-| `orders` | One per checkout; `number` → `WM-000123`. `site_id` is SET NULL on delete — payment records outlive sites. |
+| `orders` | One per checkout; `number` → `WM-000123`. `site_id` is SET NULL on delete — payment records outlive sites. Status `PENDING → PAID`, then possibly `PARTIALLY_REFUNDED` / `REFUNDED`; `EXPIRED` when reconciliation gives up. |
 | `payments` | One per Razorpay order (checkout attempt). |
-| `payment_webhook_events` | Every webhook verbatim; unique `(provider, event_id)` is the idempotency guard. |
+| `refunds` | Refunds Razorpay processed (issued from its dashboard). Unique `provider_refund_id`; their sum decides whether an order is refunded in full. |
+| `payment_webhook_events` | Every *verified* webhook verbatim. Unique `(provider, event_id)`; only a row with `processed_at` set counts as a duplicate — a failed one (`error`) is retried on redelivery, as in JSMF. |
 | `email_deliveries` | Sends counted against the Resend quota (JSMF's MailService). |
 
 ## Decisions worth knowing

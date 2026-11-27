@@ -11,6 +11,11 @@ export class SiteUrls {
     return this.config.get('PUBLISHED_SITE_URL_PATTERN').replace('{slug}', slug);
   }
 
+  /** The owner's list of invitations. */
+  dashboardHomeUrl(): string {
+    return `${this.config.get('APP_URL')}/dashboard`;
+  }
+
   /** The owner's editor for a site in the web app. */
   dashboardUrl(siteId: string): string {
     return `${this.config.get('APP_URL')}/dashboard/sites/${siteId}`;

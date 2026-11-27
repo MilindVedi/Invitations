@@ -2,12 +2,30 @@
 
 The same deployment model as JSMF — Cloud Build → Artifact Registry → Cloud Run, a private API reachable only through the web service and Cloud Scheduler — plus one addition: a load balancer for wildcard subdomains (Phase 11).
 
-> **AGENTS.md applies:** never delete cloud resources without asking first. If you deploy into the **same project as JSMF**, every WelcomeMe resource below is prefixed `welcomeme-` / `WELCOMEME_` so nothing collides with or touches JSMF's, and WelcomeMe gets its **own service accounts** — JSMF's frontends must not be able to call WelcomeMe's API, and vice versa.
+> **AGENTS.md applies:** never delete cloud resources without asking first. Run every command as the `milindvedi@gmail.com` account.
+
+**WelcomeMe has its own project, `welcomeme-prod`** (project number `953192897249`, same billing account as JSMF), so that the Google sign-in consent screen shows WelcomeMe's name rather than JSMF's — that screen is per project. Resource names keep their `welcomeme-` / `WELCOMEME_` prefixes anyway.
+
+> **`welcomeme.com` below stands for whichever domain you buy.** `welcomeme.com` itself is registered by someone else. Nothing in the code hard-codes a domain; it is all configuration (`ROOT_DOMAIN`, `APP_URL`, `PUBLISHED_SITE_URL_PATTERN`, …).
+
+### Already provisioned (27 Nov 2026)
+
+| Phase | What exists in `welcomeme-prod` |
+| :-- | :-- |
+| 1 | APIs: Run, Cloud SQL Admin, Secret Manager, Artifact Registry, Cloud Build, Scheduler, IAM, IAM Credentials, Storage. **Not yet:** `compute`, `certificatemanager` (Phase 11). |
+| 2 | Service accounts `welcomeme-backend`, `welcomeme-web`, `welcomeme-scheduler`, and `welcomeme-deployer` (Cloud Build; see Phase 9). |
+| 3 | Artifact Registry `cloud-run-source-deploy` (asia-south1). |
+| 4 | Cloud SQL `welcomeme-postgres` (Postgres 16, `db-f1-micro`, asia-south1, daily backups ×7, encrypted-only, deletion protection), database `welcomeme`, user `welcomeme`; backend SA has `cloudsql.client`. |
+| 5 | Buckets `welcomeme-private-953192897249` (public access prevented) and `welcomeme-public-953192897249` (readable by exact link, not listable), with the grants below. |
+| 6 | Secrets `WELCOMEME_DATABASE_URL`, `WELCOMEME_JWT_PRIVATE_KEY_BASE64`, `WELCOMEME_JWT_PUBLIC_KEY_BASE64`, `WELCOMEME_OAUTH_STATE_SECRET`, `WELCOMEME_STORAGE_SIGNING_SECRET` (each readable by the backend SA only), and `WELCOMEME_DB_ROOT_PASSWORD` (the `postgres` admin password; nobody but project owners can read it). |
+
+**Waiting on you:** the domain, then Google OAuth client, Resend/MSG91, and Razorpay keys (Phase 10). After those, Phases 7–12 run in about an hour.
 
 ```powershell
-$PROJECT_ID = "YOUR_PROJECT_ID"      # JSMF's project, or a new one
+$PROJECT_ID = "welcomeme-prod"
 $REGION     = "asia-south1"
-$PROJECT_NUMBER = (gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+$PROJECT_NUMBER = (gcloud projects describe $PROJECT_ID --format="value(projectNumber)")   # 953192897249
+gcloud config set account milindvedi@gmail.com
 gcloud config set project $PROJECT_ID
 ```
 
@@ -27,17 +45,17 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com secret
 gcloud iam service-accounts create welcomeme-backend   --display-name="WelcomeMe API (Cloud Run)"
 gcloud iam service-accounts create welcomeme-web       --display-name="WelcomeMe web (Cloud Run)"
 gcloud iam service-accounts create welcomeme-scheduler --display-name="WelcomeMe Cloud Scheduler"
+gcloud iam service-accounts create welcomeme-deployer  --display-name="WelcomeMe Cloud Build deployer"
 
 $BACKEND_SA   = "welcomeme-backend@$PROJECT_ID.iam.gserviceaccount.com"
 $WEB_SA       = "welcomeme-web@$PROJECT_ID.iam.gserviceaccount.com"
 $SCHEDULER_SA = "welcomeme-scheduler@$PROJECT_ID.iam.gserviceaccount.com"
+$DEPLOYER_SA  = "welcomeme-deployer@$PROJECT_ID.iam.gserviceaccount.com"
 ```
 
-The backend's SA gets bucket and secret access below; the web SA gets nothing except permission to invoke the backend (Phase 7).
+The backend's SA gets bucket and secret access below; the web SA gets nothing except permission to invoke the backend (Phase 8); the deployer gets only what rolling out an image needs (Phase 9).
 
 ## Phase 3 — Artifact Registry
-
-Reuse JSMF's `cloud-run-source-deploy` repository if in the same project; otherwise:
 
 ```powershell
 gcloud artifacts repositories create cloud-run-source-deploy --repository-format=docker --location=$REGION
@@ -45,21 +63,26 @@ gcloud artifacts repositories create cloud-run-source-deploy --repository-format
 
 ## Phase 4 — Database
 
-**Option A — Cloud SQL.** A separate database (and user) on JSMF's existing instance costs nothing extra:
+WelcomeMe's own Cloud SQL instance — the smallest tier, otherwise configured like JSMF's `jsmf-postgres` (about US$9–10/month):
 
 ```powershell
-gcloud sql databases create welcomeme --instance=<instance>
-gcloud sql users create welcomeme --instance=<instance> --password="<strong password>"
+gcloud sql instances create welcomeme-postgres --database-version=POSTGRES_16 --region=$REGION `
+  --edition=enterprise --tier=db-f1-micro --availability-type=zonal --storage-type=SSD --storage-size=10 `
+  --storage-auto-increase --backup --backup-start-time=13:00 --retained-backups-count=7 `
+  --ssl-mode=ENCRYPTED_ONLY --database-flags=cloudsql.iam_authentication=on --deletion-protection `
+  --maintenance-window-day=SUN --maintenance-window-hour=0 --root-password="<random>"
+gcloud sql databases create welcomeme --instance=welcomeme-postgres
+gcloud sql users create welcomeme --instance=welcomeme-postgres --password="<random>"
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:$BACKEND_SA" --role=roles/cloudsql.client
 ```
 
-`DATABASE_URL` = `postgresql://welcomeme:<password>@localhost/welcomeme?host=/cloudsql/<project>:<region>:<instance>` (the `localhost` is required by Prisma's URL parser; the socket in `host=` is what connects).
-
-**Option B — Neon** (free tier): create a project, copy the pooled connection string with `sslmode=require`.
+`DATABASE_URL` = `postgresql://welcomeme:<password>@localhost/welcomeme?host=/cloudsql/welcomeme-prod:asia-south1:welcomeme-postgres&connection_limit=5` (the `localhost` is required by Prisma's URL parser; the socket in `host=` is what connects).
 
 Migrations run automatically on every backend start (`docker-entrypoint.sh` → `prisma migrate deploy`).
 
-**Cap connections per instance.** Every Cloud Run instance opens its own Prisma pool (by default about `cpus * 2 + 1`), and a small Cloud SQL tier allows only ~25 connections in total — shared with JSMF if it is the same instance. Add `connection_limit` to the URL so `max-instances × connection_limit` stays well under the server's limit: with `--max-instances=3`, `&connection_limit=5` uses at most 15.
+**Cap connections per instance.** Every Cloud Run instance opens its own Prisma pool (by default about `cpus * 2 + 1`), and `db-f1-micro` allows only 25 connections in total (3 reserved for admins). `connection_limit=5` with `--max-instances=3` uses at most 15. Raising max-instances means lowering `connection_limit` or moving to `db-g1-small` (50 connections).
+
+To connect from your machine (migrations by hand, seeding, a look at the data): `gcloud sql connect welcomeme-postgres --user=welcomeme --database=welcomeme`, or the [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/postgres/sql-proxy) with `--port 5436`.
 
 ## Phase 5 — Storage buckets
 
@@ -84,7 +107,7 @@ No CORS rule is needed: photos upload through the API, not straight to the bucke
 
 ## Phase 6 — Secrets
 
-Names are prefixed so they cannot collide with JSMF's (`DATABASE_URL`, `JWT_*` … already exist there).
+Names are prefixed (a leftover from when WelcomeMe might have shared JSMF's project — harmless, and they say whose they are). The first five below already exist; the rest are created once you have the accounts (Phase 10).
 
 ```powershell
 cd backend; npm run keys:generate     # prints JWT keys + random secrets
@@ -120,14 +143,14 @@ gcloud run deploy welcomeme-backend `
   --region=$REGION --service-account=$BACKEND_SA `
   --no-allow-unauthenticated `
   --port=4100 --memory=512Mi --cpu=1 --min-instances=0 --max-instances=3 `
-  --add-cloudsql-instances="<project>:<region>:<instance>" `
-  --set-env-vars="NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_PRIVATE_BUCKET=welcomeme-private-$SUFFIX,GCS_PUBLIC_BUCKET=welcomeme-public-$SUFFIX,MAIL_DRIVER=resend,MSG91_EMAIL_TEMPLATE_ID=<msg91 template id>,PAYMENT_DRIVER=razorpay,SWEEP_TRIGGER=http,GOOGLE_OAUTH_ENABLED=true,GOOGLE_CLIENT_ID=<client id>,RAZORPAY_KEY_ID=<rzp key id>" `
+  --add-cloudsql-instances="welcomeme-prod:asia-south1:welcomeme-postgres" `
+  --set-env-vars="NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_PRIVATE_BUCKET=welcomeme-private-$SUFFIX,GCS_PUBLIC_BUCKET=welcomeme-public-$SUFFIX,MAIL_DRIVER=resend,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=support@welcomeme.com,MSG91_EMAIL_TEMPLATE_ID=<msg91 template id>,PAYMENT_DRIVER=razorpay,SWEEP_TRIGGER=http,GOOGLE_OAUTH_ENABLED=true,GOOGLE_CLIENT_ID=<client id>,RAZORPAY_KEY_ID=<rzp key id>" `
   --set-secrets="DATABASE_URL=WELCOMEME_DATABASE_URL:latest,JWT_PRIVATE_KEY_BASE64=WELCOMEME_JWT_PRIVATE_KEY_BASE64:latest,JWT_PUBLIC_KEY_BASE64=WELCOMEME_JWT_PUBLIC_KEY_BASE64:latest,OAUTH_STATE_SECRET=WELCOMEME_OAUTH_STATE_SECRET:latest,STORAGE_SIGNING_SECRET=WELCOMEME_STORAGE_SIGNING_SECRET:latest,GOOGLE_CLIENT_SECRET=WELCOMEME_GOOGLE_CLIENT_SECRET:latest,RAZORPAY_KEY_SECRET=WELCOMEME_RAZORPAY_KEY_SECRET:latest,RAZORPAY_WEBHOOK_SECRET=WELCOMEME_RAZORPAY_WEBHOOK_SECRET:latest,RESEND_API_KEY=WELCOMEME_RESEND_API_KEY:latest,MSG91_AUTH_KEY=WELCOMEME_MSG91_AUTH_KEY:latest"
 ```
 
 Then set the URL-shaped variables once the domain is known (Phase 10–11) — see [03-secrets-and-env.md](03-secrets-and-env.md) for the full list (`APP_URL`, `PUBLISHED_SITE_URL_PATTERN`, `GOOGLE_CALLBACK_URL`, `OAUTH_ALLOWED_REDIRECTS`, `MAIL_FROM`, `APP_PUBLIC_URL`, `CORS_ORIGINS`).
 
-Leave out `--add-cloudsql-instances` if using Neon. `--no-allow-unauthenticated` is what makes it private: only identities granted `roles/run.invoker` get past Cloud Run.
+Production refuses to boot with the development drivers (`log` mail, `stub` payments, `local` storage) or the placeholder `MAIL_FROM` / `MAIL_REPLY_TO`, so a misconfigured revision fails to start and the previous one keeps serving. `--no-allow-unauthenticated` is what makes it private: only identities granted `roles/run.invoker` get past Cloud Run.
 
 ## Phase 8 — First deploy: web
 
@@ -159,11 +182,23 @@ foreach ($svc in "backend","web") {
   gcloud builds triggers create github --name="welcomeme-$svc-deploy" --region=$REGION `
     --repo-owner=MilindVedi --repo-name=Invitations --branch-pattern='^main$' `
     --build-config="deploy/cloudbuild/$svc.cloudbuild.yaml" --included-files="$svc/**" `
-    --service-account="projects/$PROJECT_ID/serviceAccounts/$PROJECT_NUMBER-compute@developer.gserviceaccount.com"
+    --service-account="projects/$PROJECT_ID/serviceAccounts/$DEPLOYER_SA"
 }
 ```
 
-The build service account needs `roles/run.developer`, `roles/artifactregistry.writer`, and `roles/iam.serviceAccountUser` on `welcomeme-backend` and `welcomeme-web` (to deploy as them). The triggers only roll out images — env vars and secrets stay as set in Phases 7–8.
+The triggers run as `welcomeme-deployer`, not the default Compute Engine account JSMF uses (which a new project creates with project-wide Editor). Its grants — already made:
+
+```powershell
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:$DEPLOYER_SA" --role=roles/run.developer
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:$DEPLOYER_SA" --role=roles/logging.logWriter
+gcloud artifacts repositories add-iam-policy-binding cloud-run-source-deploy --location=$REGION `
+  --member="serviceAccount:$DEPLOYER_SA" --role=roles/artifactregistry.writer
+foreach ($sa in $BACKEND_SA,$WEB_SA) {   # to roll out revisions that run as them
+  gcloud iam service-accounts add-iam-policy-binding $sa --member="serviceAccount:$DEPLOYER_SA" --role=roles/iam.serviceAccountUser
+}
+```
+
+The triggers only roll out images — env vars and secrets stay as set in Phases 7–8.
 
 ## Phase 10 — Seed, scheduler, external services
 
@@ -188,12 +223,14 @@ gcloud scheduler jobs create http welcomeme-sweeps --location=$REGION --schedule
 
 It answers 200 even when a sweep is skipped; judge health from the logs (`Reconciliation:` lines, `notify.*` activities).
 
-**Google OAuth client** (Console → APIs & Services → Credentials → Web application):
-- Authorised JavaScript origins: `https://welcomeme.com`
-- Authorised redirect URI: `https://welcomeme.com/api/auth/google/callback` (= `GOOGLE_CALLBACK_URL`)
-- Consent screen authorised domain: `welcomeme.com`
+**Google sign-in** — in the `welcomeme-prod` project (Console → Google Auth Platform), so the consent screen is WelcomeMe's:
+- Branding: app name "WelcomeMe", logo, support email; authorised domain `welcomeme.com`. Then **Publish** the app (Audience → In production) — in Testing mode only listed test users can sign in. Asking only for `openid email profile` needs no Google verification review.
+- Clients → Create → Web application:
+  - Authorised JavaScript origins: `https://welcomeme.com`
+  - Authorised redirect URI: `https://welcomeme.com/api/auth/google/callback` (= `GOOGLE_CALLBACK_URL`)
+- Client id → `GOOGLE_CLIENT_ID` (env); client secret → `WELCOMEME_GOOGLE_CLIENT_SECRET` (secret).
 
-**Razorpay** → Settings → Webhooks: URL `https://welcomeme.com/api/webhooks/razorpay`, events `payment.captured`, `payment.failed`, `refund.processed`; the secret you set here is `WELCOMEME_RAZORPAY_WEBHOOK_SECRET`. JSMF's `docs/pdf-platform/03-razorpay-testing-and-go-live.md` checklist applies unchanged.
+**Razorpay** → Settings → Webhooks: URL `https://welcomeme.com/api/webhooks/razorpay`, events `payment.captured`, `payment.failed`, `refund.processed`; the secret you set here is `WELCOMEME_RAZORPAY_WEBHOOK_SECRET`. JSMF's `docs/pdf-platform/03-razorpay-testing-and-go-live.md` checklist applies unchanged — test keys work before the website is approved, so the whole flow can be tried on test mode first. If WelcomeMe ends up on the **same Razorpay account** as JSMF, each app's webhook also receives the other's events; both apps recognise and ignore orders that aren't theirs (see [../02-architecture.md](../02-architecture.md#activation-payment)), so this is safe.
 
 **Email — Resend and/or MSG91, switchable as in JSMF.** Set up both so you can flip between them:
 - Resend: verify `welcomeme.com` (SPF + DKIM records in GoDaddy DNS); secret `WELCOMEME_RESEND_API_KEY`.
@@ -213,6 +250,8 @@ The env validation refuses to boot if the selected driver's keys are missing, so
 Why a load balancer and not Firebase Hosting: [../02-architecture.md](../02-architecture.md#wildcard-subdomains--the-one-hosting-difference-from-jsmf).
 
 ```powershell
+gcloud services enable compute.googleapis.com certificatemanager.googleapis.com
+
 # 1. A global IP
 gcloud compute addresses create welcomeme-ip --global
 $IP = (gcloud compute addresses describe welcomeme-ip --global --format="value(address)")
@@ -251,7 +290,7 @@ gcloud compute forwarding-rules create welcomeme-https --global --load-balancing
 gcloud run services update welcomeme-web --region=$REGION --ingress=internal-and-cloud-load-balancing
 
 gcloud run services update welcomeme-backend --region=$REGION --update-env-vars=`
-"APP_URL=https://welcomeme.com,PUBLISHED_SITE_URL_PATTERN=https://{slug}.welcomeme.com,GOOGLE_CALLBACK_URL=https://welcomeme.com/api/auth/google/callback,OAUTH_ALLOWED_REDIRECTS=https://welcomeme.com/auth/callback,CORS_ORIGINS=https://welcomeme.com,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>"
+"APP_URL=https://welcomeme.com,PUBLISHED_SITE_URL_PATTERN=https://{slug}.welcomeme.com,GOOGLE_CALLBACK_URL=https://welcomeme.com/api/auth/google/callback,OAUTH_ALLOWED_REDIRECTS=https://welcomeme.com/auth/callback,CORS_ORIGINS=https://welcomeme.com,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=support@welcomeme.com"
 ```
 
 **Cloud CDN.** Published pages and `/api/public/sites/:slug` are sent `no-store` (a site can lock, activate or be republished at any second), so the CDN only caches what is safe: `_next/static/*` (immutable, a year) and photos in the public bucket. If page load ever needs caching, add a short CDN TTL with on-publish invalidation rather than a blind TTL.
@@ -266,3 +305,14 @@ gcloud run services update welcomeme-backend --region=$REGION --update-env-vars=
 4. Sign up with email (code arrives), sign in with Google, create a site, upload a photo, publish, open `https://<slug>.welcomeme.com`, share the link in WhatsApp (preview shows title/photo).
 5. Activate with Razorpay **test** keys; confirm the receipt email and that the site stays visible after the trial.
 6. Set `TRIAL_DURATION_MINUTES=2` on a test deployment to watch a site lock and the locked-visit email arrive.
+
+## Phase 13 — Payment alerts (as JSMF)
+
+The backend logs the same activity names JSMF alerts on, so JSMF's approach (`scripts/gcp/setup-monitoring.ps1` + `scripts/gcp/monitoring/policies/*.json` in the JSMF repo: one email channel, one log-match policy per activity) carries over with `service_name="welcomeme-backend"`:
+
+| Activity | Means | Severity |
+| :-- | :-- | :-- |
+| `checkout.provider_error` | Razorpay refused to create an order — usually wrong or rotated keys. Nobody can pay. | critical |
+| `webhook.failed` | A verified webhook threw; Razorpay will redeliver, reconciliation will retry, but a repeat means something is broken. Check `payment_webhook_events.error`. | critical |
+| `payment.amount_mismatch` | A capture didn't match the order's amount — nothing was activated. | critical |
+| `payment.duplicate_activation` | A site was paid for twice (two tabs). Refund the later order from the Razorpay dashboard. | warning |

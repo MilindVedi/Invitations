@@ -140,7 +140,8 @@ const schema = z
      */
     MAIL_DRIVER: z.enum(['log', 'smtp', 'resend', 'msg91']).default('log'),
     MAIL_FROM: z.string().default('WelcomeMe <no-reply@welcomeme.local>'),
-    MAIL_REPLY_TO: z.string().email().default('support@welcomeme.com'),
+    /** Where replies to our no-reply mail go. Must be set in production (a placeholder is refused). */
+    MAIL_REPLY_TO: z.string().email().default('support@welcomeme.local'),
     RESEND_API_KEY: z.string().optional(),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_EMAIL_TEMPLATE_ID: z.string().optional(),
@@ -253,6 +254,14 @@ const schema = z
       }
       if (env.MAIL_DRIVER === 'log') {
         refuse('MAIL_DRIVER', 'MAIL_DRIVER=log only writes emails to the log and must not be used in production');
+      }
+      // The defaults are placeholders: mail "from" an unverified domain is
+      // rejected or spam-foldered, and replies would go nowhere.
+      if (/\.local>?\s*$/i.test(env.MAIL_FROM)) {
+        refuse('MAIL_FROM', 'Set MAIL_FROM to an address on your verified sending domain, e.g. "WelcomeMe <no-reply@yourdomain>"');
+      }
+      if (/\.local$/i.test(env.MAIL_REPLY_TO)) {
+        refuse('MAIL_REPLY_TO', 'Set MAIL_REPLY_TO to a mailbox someone reads, e.g. support@yourdomain');
       }
     }
   });

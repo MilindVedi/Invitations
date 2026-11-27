@@ -66,14 +66,22 @@ So a site locks at exactly the right second with no job to run. `content` is the
 
 ## Activation payment
 
-Modelled on JSMF's Razorpay integration (same adapter, same stub):
+Modelled on JSMF's Razorpay integration, which takes real payments: the same adapter and stub (byte-for-byte apart from names), and `ActivationService` follows JSMF's `PaymentService` rule for rule.
 
-1. `POST /sites/:id/activation/checkout` creates an `orders` row (price copied from the plan) and a Razorpay order.
-2. The browser opens Razorpay Checkout; on success `POST /activation/verify` checks the signature **and** asks Razorpay for the payment's real status.
-3. Razorpay's `payment.captured` webhook (via the web proxy, as in JSMF) is the authority — it works even if the buyer closed the tab. Events are stored with a unique `(provider, event_id)`, so redelivery is harmless.
+1. `POST /sites/:id/activation/checkout` creates an `orders` row (price copied from the plan), then a Razorpay order carrying our order id in its `notes`.
+2. The browser opens Razorpay Checkout (`web/src/lib/razorpay.ts`, after JSMF main-web's). A failed attempt doesn't end it — Razorpay lets the buyer retry in the same window — so a failure is only reported if they close the window without paying. On success `POST /activation/verify` checks the signature **and** asks Razorpay for the payment's real status; if it is not captured yet, the page polls the order.
+3. Razorpay's `payment.captured` webhook (via the web proxy, as in JSMF) is the authority — it works even if the buyer closed the tab.
 4. A reconciliation sweep asks Razorpay about pending orders no webhook settled.
 
-All three paths call one idempotent `settle()`: a conditional `PENDING → PAID` update decides who activates the site and sends the receipt; the amount must match what the order agreed to charge. A full refund revokes activation.
+All three paths call one idempotent `settle()`: a conditional update to `PAID` decides who activates the site and sends the receipt; the amount must match what the order agreed to charge; an order already refunded is never settled again.
+
+Webhook rules (all from JSMF):
+
+- **Bad signature → 400, not stored.** Storing a forged event id would make the genuine delivery look like a duplicate.
+- **Only a processed event is a duplicate.** One whose handling failed answers 5xx and is retried when Razorpay redelivers it.
+- **A missing `payments` row is rebuilt** from the order id in the Razorpay order's notes (a crash between creating the Razorpay order and writing the row).
+- **Other apps' events are ignored, not failed.** A Razorpay webhook receives every event on the account; if WelcomeMe and JSMF ever share one account, each sees the other's payments and refunds and acknowledges them without acting. (JSMF already ignores orders without its own `jsmf_order_id` note.)
+- **Refunds** are issued from the Razorpay dashboard (there is no admin screen yet) and arrive as `refund.processed`. Partial refunds leave the site active; when refunds add up to the whole payment, the order becomes `REFUNDED`, the activation is removed (unless another paid order covers the same site), and the owner is emailed.
 
 ## Background work
 

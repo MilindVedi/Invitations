@@ -369,6 +369,9 @@ enum OrderStatus {
   FAILED
   /// Abandoned: reconciliation gave up on it without finding a capture.
   EXPIRED
+  /// Part of the money went back (a goodwill discount); the site stays active.
+  PARTIALLY_REFUNDED
+  /// All of it went back; the site's activation was removed with it.
   REFUNDED
 }
 
@@ -394,6 +397,7 @@ model Order {
   site     Site?     @relation(fields: [siteId], references: [id], onDelete: SetNull)
   plan     Plan      @relation(fields: [planId], references: [id], onDelete: Restrict)
   payments Payment[]
+  refunds  Refund[]
 
   @@index([userId, createdAt])
   @@index([siteId])
@@ -431,15 +435,41 @@ model Payment {
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds Refund[]
 
   @@index([orderId])
   @@map("payments")
 }
 
-/// Every webhook delivery, verbatim. The unique (provider, event_id) pair is
-/// the whole idempotency mechanism: a redelivered event fails to insert and is
-/// acknowledged without being processed twice.
+/// A refund Razorpay processed. WelcomeMe has no refund screen yet, so these
+/// come from refunds issued in the Razorpay dashboard, via `refund.processed`.
+/// `provider_refund_id` is UNIQUE, so a redelivered event records nothing twice;
+/// the sum of a payment's rows decides whether it was refunded in full (as in
+/// JSMF, two partial refunds that add up to the whole count as a full refund).
+model Refund {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  paymentId        String   @map("payment_id") @db.Uuid
+  orderId          String   @map("order_id") @db.Uuid
+  providerRefundId String   @unique @map("provider_refund_id") @db.VarChar(120)
+  /// This refund's own amount — not the payment's.
+  amountMinor      BigInt   @map("amount_minor")
+  payload          Json?
+  processedAt      DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([orderId])
+  @@map("refunds")
+}
+
+/// Every verified webhook delivery, verbatim. The unique (provider, event_id)
+/// pair is the idempotency mechanism — but only a *processed* event (processed_at
+/// set) is a duplicate: one that failed is retried when Razorpay redelivers it,
+/// exactly as in JSMF. Unverified deliveries are never stored, so a forged event
+/// id cannot make the genuine delivery look like a duplicate.
 model PaymentWebhookEvent {
   id             String          @id @default(uuid(7)) @db.Uuid
   provider       PaymentProvider
