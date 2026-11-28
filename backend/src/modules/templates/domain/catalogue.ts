@@ -65,6 +65,61 @@ export function templateCatalogue(): TemplateSeed[] {
       },
     },
     {
+      key: 'engagement-royal',
+      occasion: 'ENGAGEMENT',
+      name: 'Jharokha',
+      description:
+        'A royal invitation that arrives sealed in a velvet envelope — palace-window frames, inlaid florals and a shower of petals when it opens.',
+      sections: ALL_SECTIONS,
+      sortOrder: 5,
+      defaultContent: {
+        schemaVersion: 1,
+        hero: {
+          title: 'Aditya & Meera',
+          subtitle: 'are getting engaged',
+          invocation: '॥ श्री गणेशाय नमः ॥',
+          coverMediaId: null,
+        },
+        hosts: [
+          { name: 'Aditya', role: 'Groom-to-be', photoMediaId: null },
+          { name: 'Meera', role: 'Bride-to-be', photoMediaId: null },
+          { name: 'Mr Rajesh & Mrs Sunita Malhotra', role: 'Parents of the groom', photoMediaId: null },
+          { name: 'Mr Vikram & Mrs Anjali Rathore', role: 'Parents of the bride', photoMediaId: null },
+        ],
+        message:
+          'With the blessings of our elders, our families invite you to the engagement of their children. The day would not be complete without you.',
+        events: [
+          {
+            id: 'ring-ceremony',
+            name: 'Ring Ceremony',
+            startsAt: sampleDate(60, '17:00'),
+            endsAt: sampleDate(60, '19:30'),
+            venueName: 'Sheesh Mahal Lawns',
+            address: 'Amer Road, Jaipur, Rajasthan',
+            dressCode: 'Traditional — jewel tones',
+          },
+          {
+            id: 'dinner',
+            name: 'Dinner & Sangeet',
+            startsAt: sampleDate(60, '20:00'),
+            venueName: 'The Durbar Hall',
+            address: 'Amer Road, Jaipur, Rajasthan',
+            notes: 'Bring your dancing shoes.',
+          },
+        ],
+        story: [
+          { title: 'The first hello', date: 'Diwali, 2019', text: 'A friend’s rooftop party, a plate of kaju katli, and a conversation that did not end.' },
+          { title: 'The long way home', date: 'Winter, 2022', text: 'A road trip to Jaisalmer that was meant to take two days. It took five.' },
+          { title: 'The question', date: 'Spring, 2026', text: 'At sunset on Lake Pichola, with both families hiding behind a pillar.' },
+        ],
+        gallery: [],
+        rsvp: { enabled: true, note: 'It helps us save a place for everyone.' },
+        contacts: [],
+        theme: { palette: 'burgundy' },
+        hiddenSections: [],
+      },
+    },
+    {
       key: 'wedding-classic',
       occasion: 'WEDDING',
       name: 'Classic Wedding',

@@ -8,6 +8,23 @@
 @theme inline {
   --color-brand: #be185d;
   --color-brand-soft: #fdf2f8;
+
+  /* Jharokha template (web/src/templates/royal-engagement): utilities such as
+     bg-rv-velvet resolve to the palette variables the template root sets, so
+     one class follows whichever palette the site chose. */
+  --color-rv-velvet: var(--rv-velvet);
+  --color-rv-velvet-lit: var(--rv-velvet-lit);
+  --color-rv-velvet-deep: var(--rv-velvet-deep);
+  --color-rv-garnet: var(--rv-garnet);
+  --color-rv-zari: var(--rv-zari);
+  --color-rv-zari-light: var(--rv-zari-light);
+  --color-rv-zari-deep: var(--rv-zari-deep);
+  --color-rv-khadi: var(--rv-khadi);
+  --color-rv-khadi-shade: var(--rv-khadi-shade);
+  --color-rv-ink: var(--rv-ink);
+  --color-rv-ink-soft: var(--rv-ink-soft);
+  --font-rv-display: var(--rv-font-display);
+  --font-rv-text: var(--rv-font-text);
 }
 
 body {

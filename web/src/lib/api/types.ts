@@ -48,7 +48,7 @@ export interface InvitationEvent {
 /** backend/src/modules/sites/domain/content.ts — schemaVersion 1. */
 export interface InvitationContent {
   schemaVersion: 1;
-  hero: { title: string; subtitle?: string; coverMediaId?: string | null };
+  hero: { title: string; subtitle?: string; invocation?: string; coverMediaId?: string | null };
   hosts: { name: string; role?: string; photoMediaId?: string | null }[];
   message?: string;
   events: InvitationEvent[];

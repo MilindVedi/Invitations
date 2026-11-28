@@ -1,0 +1,582 @@
+/*
+ * Jharokha template. Layout and type sizes are Tailwind utilities in the
+ * components; this file holds what utilities cannot express well: textures,
+ * the card frame, masks, the opening choreography and the petals.
+ * Every class is prefixed rv- (the template's namespace).
+ */
+
+.rv-root {
+  --rv-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --rv-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  font-family: var(--rv-font-text);
+  color: var(--rv-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.rv-display {
+  font-family: var(--rv-font-display);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: 0.004em;
+}
+
+.rv-root :focus-visible {
+  outline: 2px solid var(--rv-zari);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ------------------------------------------------------------ materials */
+
+.rv-velvet {
+  background-color: var(--rv-velvet);
+  background-image:
+    var(--rv-buti),
+    radial-gradient(110% 70% at 50% 0%, color-mix(in oklab, var(--rv-velvet-lit) 85%, transparent) 0%, transparent 62%),
+    radial-gradient(90% 60% at 50% 110%, color-mix(in oklab, var(--rv-velvet-deep) 90%, transparent) 0%, transparent 70%);
+}
+
+.rv-paper {
+  background-color: var(--rv-khadi);
+  background-image: var(--rv-grain), radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 70%);
+}
+
+/* ------------------------------------------------------------ stage + card */
+
+.rv-stage {
+  min-height: 100svh;
+  background-color: var(--rv-velvet-deep);
+  background-image: var(--rv-buti), radial-gradient(80% 50% at 50% 0%, var(--rv-velvet) 0%, transparent 75%);
+}
+
+@media (min-width: 640px) {
+  .rv-stage {
+    padding: 3.5rem 1.5rem 2rem;
+  }
+}
+
+.rv-card {
+  position: relative;
+  max-width: 34rem;
+  margin: 0 auto;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+@media (min-width: 640px) {
+  .rv-card {
+    border-radius: 3px;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.4) inset,
+      0 40px 90px -30px color-mix(in oklab, var(--rv-velvet-deep) 90%, black),
+      0 12px 30px -12px color-mix(in oklab, var(--rv-velvet-deep) 80%, black);
+  }
+}
+
+/* The printed frame: a zari hairline and a row of sequins just inside the edge. */
+.rv-card::before,
+.rv-card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+}
+.rv-card::before {
+  inset: 9px;
+  border: 1px solid color-mix(in oklab, var(--rv-zari-deep) 50%, transparent);
+}
+.rv-card::after {
+  inset: 14px;
+  border: 1.5px dotted color-mix(in oklab, var(--rv-zari) 75%, transparent);
+}
+
+/* The page under the envelope: hidden while sealed, crossfaded in (with a
+   little blur to bridge the two states) as the card leaves the envelope. */
+.rv-page {
+  transition:
+    opacity 1000ms var(--rv-ease-out),
+    transform 1000ms var(--rv-ease-out),
+    filter 1000ms var(--rv-ease-out);
+}
+[data-rv-stage="sealed"] .rv-page,
+[data-rv-stage="opening"] .rv-page {
+  opacity: 0;
+  transform: scale(0.985);
+  filter: blur(6px);
+}
+
+/* ------------------------------------------------------------ the opening sequence on the hero */
+
+.rv-enter {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.rv-name {
+  opacity: 0;
+  transform: scale(1.06);
+  filter: blur(8px);
+}
+.rv-shutters {
+  clip-path: inset(0 50% 0 50%);
+}
+.rv-hero .rv-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.rv-hero .rv-fill {
+  opacity: 0;
+}
+
+:is([data-rv-stage="revealing"], [data-rv-stage="open"]) .rv-enter {
+  animation: rv-rise 900ms var(--rv-ease-out) var(--d, 0ms) forwards;
+}
+:is([data-rv-stage="revealing"], [data-rv-stage="open"]) .rv-name {
+  animation: rv-focus 1300ms var(--rv-ease-out) var(--d, 0ms) forwards;
+}
+:is([data-rv-stage="revealing"], [data-rv-stage="open"]) .rv-shutters {
+  animation: rv-shutters 1400ms var(--rv-ease-in-out) var(--d, 0ms) forwards;
+}
+:is([data-rv-stage="revealing"], [data-rv-stage="open"]) .rv-hero .rv-draw {
+  animation: rv-draw 2200ms var(--rv-ease-out) var(--d, 600ms) forwards;
+}
+:is([data-rv-stage="revealing"], [data-rv-stage="open"]) .rv-hero .rv-fill {
+  animation: rv-fade 900ms ease var(--d-fill, 1700ms) forwards;
+}
+
+@keyframes rv-rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rv-focus {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes rv-shutters {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rv-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rv-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+/* A slow drift inside photographs (Ken Burns), alternating so it never jumps. */
+.rv-kenburns {
+  animation: rv-kenburns 18s ease-in-out infinite alternate;
+  transform-origin: 50% 40%;
+}
+@keyframes rv-kenburns {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(-1.5%, -2%, 0);
+  }
+}
+
+/* ------------------------------------------------------------ palace window */
+
+.rv-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.rv-window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Story photographs: the window's shutters part from the centre, the photo settles. */
+.rv-reveal .rv-reveal-window {
+  clip-path: inset(0 50% 0 50%);
+  transition: clip-path 1300ms var(--rv-ease-in-out);
+}
+.rv-reveal .rv-reveal-window img {
+  transform: scale(1.12);
+  transition: transform 1800ms var(--rv-ease-out);
+}
+.rv-reveal[data-shown="true"] .rv-reveal-window {
+  clip-path: inset(0 0 0 0);
+}
+.rv-reveal[data-shown="true"] .rv-reveal-window img {
+  transform: none;
+}
+
+/* ------------------------------------------------------------ velvet band with a carved fringe */
+
+.rv-band {
+  position: relative;
+  --scallop: 22px;
+  -webkit-mask:
+    radial-gradient(circle at 50% 100%, #000 calc(var(--scallop) / 2 - 0.5px), transparent calc(var(--scallop) / 2)) top / var(--scallop) calc(var(--scallop) / 2) repeat-x,
+    linear-gradient(#000, #000) 0 calc(var(--scallop) / 2 - 1px) / 100% calc(100% - var(--scallop) + 2px) no-repeat,
+    radial-gradient(circle at 50% 0%, #000 calc(var(--scallop) / 2 - 0.5px), transparent calc(var(--scallop) / 2)) bottom / var(--scallop) calc(var(--scallop) / 2) repeat-x;
+  mask:
+    radial-gradient(circle at 50% 100%, #000 calc(var(--scallop) / 2 - 0.5px), transparent calc(var(--scallop) / 2)) top / var(--scallop) calc(var(--scallop) / 2) repeat-x,
+    linear-gradient(#000, #000) 0 calc(var(--scallop) / 2 - 1px) / 100% calc(100% - var(--scallop) + 2px) no-repeat,
+    radial-gradient(circle at 50% 0%, #000 calc(var(--scallop) / 2 - 0.5px), transparent calc(var(--scallop) / 2)) bottom / var(--scallop) calc(var(--scallop) / 2) repeat-x;
+}
+
+/* ------------------------------------------------------------ place cards (events) */
+
+.rv-place {
+  position: relative;
+  background: color-mix(in oklab, var(--rv-khadi) 55%, white);
+  border: 1px solid color-mix(in oklab, var(--rv-zari-deep) 45%, transparent);
+  box-shadow: 0 18px 40px -28px color-mix(in oklab, var(--rv-velvet) 70%, transparent);
+}
+.rv-place::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dotted color-mix(in oklab, var(--rv-zari) 70%, transparent);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ buttons and fields */
+
+.rv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid color-mix(in oklab, var(--rv-zari-deep) 60%, transparent);
+  border-radius: 2px;
+  color: var(--rv-ink);
+  font-size: 0.95rem;
+  line-height: 1.2;
+  background: transparent;
+  transition:
+    transform 160ms var(--rv-ease-out),
+    background-color 200ms ease,
+    color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rv-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rv-btn:hover {
+    background-color: color-mix(in oklab, var(--rv-khadi-shade) 70%, transparent);
+  }
+}
+
+.rv-btn-primary {
+  border-color: var(--rv-garnet);
+  background: var(--rv-garnet);
+  color: var(--rv-khadi);
+  box-shadow:
+    inset 0 0 0 3px var(--rv-garnet),
+    inset 0 0 0 4px color-mix(in oklab, var(--rv-zari) 75%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rv-btn-primary:hover {
+    background: color-mix(in oklab, var(--rv-garnet) 88%, black);
+  }
+}
+.rv-btn-primary:disabled {
+  opacity: 0.6;
+}
+
+.rv-field {
+  width: 100%;
+  padding: 0.55rem 0.1rem;
+  border: 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--rv-zari-deep) 45%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--rv-ink);
+  font-size: 1.05rem;
+  transition: border-color 200ms ease;
+}
+.rv-field::placeholder {
+  color: color-mix(in oklab, var(--rv-ink-soft) 55%, transparent);
+  font-style: italic;
+}
+.rv-field:focus {
+  outline: none;
+  border-bottom-color: var(--rv-zari-deep);
+  box-shadow: 0 1px 0 0 var(--rv-zari-deep);
+}
+
+/* RSVP choice: the selected answer fills with garnet; the change animates only the colours. */
+.rv-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--rv-zari-deep) 40%, transparent);
+  border-radius: 2px;
+  text-align: left;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    transform 160ms var(--rv-ease-out);
+}
+.rv-choice:active {
+  transform: scale(0.985);
+}
+.rv-choice[aria-checked="true"] {
+  background: var(--rv-garnet);
+  border-color: var(--rv-garnet);
+  color: var(--rv-khadi);
+}
+.rv-choice-bead {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex: none;
+  rotate: 45deg;
+  border: 1px solid currentColor;
+  transition: background-color 220ms ease;
+}
+.rv-choice[aria-checked="true"] .rv-choice-bead {
+  background: var(--rv-zari);
+  border-color: var(--rv-zari);
+}
+
+/* ------------------------------------------------------------ envelope */
+
+.rv-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.rv-gate-backdrop {
+  position: absolute;
+  inset: 0;
+}
+.rv-gate-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 55% at 50% 45%, transparent 40%, color-mix(in oklab, var(--rv-velvet-deep) 85%, black) 100%);
+}
+
+.rv-envelope {
+  position: relative;
+  width: min(80vw, 22rem, calc(62svh * 5 / 7));
+  aspect-ratio: 5 / 7;
+}
+.rv-env-shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -5%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  filter: blur(6px);
+}
+.rv-env-lining {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background-color: var(--rv-garnet);
+  background-image: var(--rv-buti-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rv-zari) 40%, transparent);
+}
+.rv-env-card {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 5%;
+  height: 90%;
+  z-index: 3;
+  border-radius: 2px;
+  box-shadow: 0 -6px 20px -10px rgba(0, 0, 0, 0.45);
+}
+.rv-env-pocket {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  -webkit-mask: var(--rv-pocket-mask) center / 100% 100% no-repeat;
+  mask: var(--rv-pocket-mask) center / 100% 100% no-repeat;
+  border-radius: 6px;
+}
+.rv-env-flap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 48%;
+  z-index: 5;
+  transform-style: preserve-3d;
+  transform-origin: 50% 0%;
+}
+.rv-flap-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rv-flap-shape {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--rv-flap-mask) center / 100% 100% no-repeat;
+  mask: var(--rv-flap-mask) center / 100% 100% no-repeat;
+}
+.rv-flap-front .rv-flap-shape {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+}
+.rv-flap-back {
+  transform: rotateX(180deg);
+}
+.rv-flap-back .rv-flap-shape {
+  background-color: var(--rv-garnet);
+  background-image: var(--rv-buti-strong);
+}
+
+.rv-seal {
+  position: absolute;
+  left: 50%;
+  width: 27%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.rv-seal-button {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  z-index: 6;
+  width: 34%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rv-seal-press {
+  transition: transform 140ms var(--rv-ease-out);
+}
+.rv-seal-button:active ~ .rv-env-flap .rv-seal-press,
+.rv-seal-button:active ~ .rv-env-pocket .rv-seal-press {
+  transform: scale(0.96);
+}
+/* A slow ring calls attention to the seal — the one thing to press. */
+.rv-seal-ring {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px solid var(--rv-zari-light);
+  animation: rv-ring 2600ms var(--rv-ease-out) 2200ms infinite;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes rv-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* Envelope trims fade in rather than draw: the envelope's SVG is stretched
+   (preserveAspectRatio="none") and keeps 1px lines with non-scaling-stroke,
+   which does not combine reliably with pathLength-based dash drawing. */
+.rv-trim {
+  opacity: 0;
+  animation: rv-fade 1200ms ease var(--d, 500ms) forwards;
+}
+
+/* ------------------------------------------------------------ petals */
+
+.rv-petals {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rv-petal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  animation: rv-fall var(--dur) linear var(--delay) var(--iter) both;
+  will-change: transform;
+}
+.rv-petal-sway {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: rv-sway var(--sway) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes rv-fall {
+  from {
+    transform: translate3d(var(--x0), -12vh, 0) rotate(var(--r0));
+  }
+  to {
+    transform: translate3d(var(--x1), 112vh, 0) rotate(var(--r1));
+  }
+}
+@keyframes rv-sway {
+  from {
+    transform: translateX(calc(var(--amp) * -1)) rotate3d(1, 0.4, 0, 0deg);
+  }
+  to {
+    transform: translateX(var(--amp)) rotate3d(1, 0.4, 0, 70deg);
+  }
+}
+
+/* ------------------------------------------------------------ reduced motion: still beautiful, nothing moves */
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-root *,
+  .rv-root *::before,
+  .rv-root *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .rv-seal-ring,
+  .rv-petals {
+    display: none !important;
+  }
+  .rv-kenburns {
+    animation: none !important;
+    transform: none !important;
+  }
+  .rv-reveal .rv-reveal-window,
+  .rv-reveal .rv-reveal-window img {
+    transition: none !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+  .rv-page {
+    transition: opacity 300ms ease !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}

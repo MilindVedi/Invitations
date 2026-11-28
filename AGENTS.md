@@ -11,4 +11,5 @@
 * Backend: NestJS modules under `backend/src/modules/<area>/{domain,application,http,infrastructure}`. Pure business rules live in `domain/` and are unit-tested without a database.
 * Every new env var is validated in `backend/src/config/env.ts` and documented in `backend/.env.example` and `docs/gcp/03-secrets-and-env.md`.
 * Schema changes: edit `backend/prisma/schema.prisma`, then `npx prisma migrate dev --name <change>` (needs the local Postgres from `docker compose up -d postgres`).
-* The web UI is a placeholder until the real designs arrive — do not invest in styling; keep pages functional.
+* The app UI (landing, sign-in, dashboard, editor) is a placeholder until its designs arrive — do not invest in styling there; keep pages functional.
+* Invitation templates are real designs: one folder per template in `web/src/templates/<name>/` with a `DESIGN.md` (concept, tokens, rejected defaults), registered in `web/src/templates/registry.tsx` with demo data for `/templates/<key>/preview`, and a matching `key` in `backend/src/modules/templates/domain/catalogue.ts`. Templates read only `InvitationContent` (through a model function) and keep their own palettes and copy in a config file. Use the `frontend-design` and `emil-design-eng` skills for template work.

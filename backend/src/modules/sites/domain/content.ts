@@ -68,6 +68,12 @@ export const contentSchemaV1 = z
         title: text(120),
         /** "are getting engaged", "turns 30!" */
         subtitle: text(200).optional(),
+        /**
+         * The line many Indian invitations open with, above everything else —
+         * "॥ श्री गणेशाय नमः ॥", "Bismillah", "With God's grace". Optional:
+         * not every family wants one, so templates show it only when set.
+         */
+        invocation: text(120).optional(),
         coverMediaId: mediaId.nullable().optional(),
       })
       .strict(),

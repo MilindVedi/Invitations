@@ -29,7 +29,8 @@ docs/      Product, architecture, data model, GCP deployment runbook
 ## Status
 
 - **Backend: complete for V1.** Sign-in (email/password + Google), templates, site CRUD, slugs, publish/unpublish, photos, the 2-hour trial and lock, visit counting, aggregated "someone tried to view" emails, RSVP, Razorpay activation with webhook and reconciliation.
-- **Web: functional placeholder.** Every flow works end to end with plain pages (the editor edits content as JSON). The real UI comes with the designs: templates go in `web/src/templates/`, and pages are replaced one by one against the same API calls.
+- **Web: app screens are functional placeholders** — every flow works end to end with plain pages (the editor edits content as JSON); they are replaced one by one when their designs arrive.
+- **First real template: Jharokha** (`engagement-royal`) — a royal Indian engagement invitation that opens from a velvet envelope with a wax seal. See it with sample content at `http://localhost:3100/templates/engagement-royal/preview`; design notes in [`web/src/templates/royal-engagement/DESIGN.md`](web/src/templates/royal-engagement/DESIGN.md).
 
 ## Run it locally
 
