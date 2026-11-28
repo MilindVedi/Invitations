@@ -74,6 +74,11 @@ export const contentSchemaV1 = z
          * not every family wants one, so templates show it only when set.
          */
         invocation: text(120).optional(),
+        /**
+         * A figure the design can feature large — an age ("30"), years
+         * together ("25"). Optional; templates fall back to a number in the title.
+         */
+        milestone: text(24).optional(),
         coverMediaId: mediaId.nullable().optional(),
       })
       .strict(),

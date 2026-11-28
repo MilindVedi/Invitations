@@ -1,0 +1,715 @@
+/*
+ * Lullaby template. Layout and type sizes are Tailwind utilities in the
+ * components; this file holds the sky, the mobile's mechanics, felt patches,
+ * stitches and the opening states. Every class is prefixed lb-. Layered so
+ * Tailwind utilities on the same element still win.
+ */
+@layer components {
+  .lb-root {
+    --lb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --lb-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    font-family: var(--lb-font-text), ui-rounded, sans-serif;
+    color: var(--lb-ink);
+    background: var(--lb-night-deep);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .lb-display {
+    font-family: var(--lb-font-display), var(--lb-font-text), cursive;
+    font-weight: 400;
+    letter-spacing: 0.005em;
+  }
+
+  .lb-root :focus-visible {
+    outline: 2.5px solid var(--lb-moon);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .lb-hero :focus-visible {
+    outline-color: var(--lb-ink);
+  }
+
+  /* ------------------------------------------------------------ hero sky */
+
+  .lb-hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--lb-sky-top) 0%, var(--lb-sky-mid) 42%, var(--lb-sky-glow) 74%, var(--lb-evening) 100%);
+  }
+
+  /* The lights dim once the moon is on: a shade of night over the top of the sky, and its first stars. */
+  .lb-dusk {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      var(--lb-stars) top center / 360px 520px,
+      linear-gradient(180deg, color-mix(in oklab, var(--lb-night) 52%, transparent) 0%, color-mix(in oklab, var(--lb-night) 14%, transparent) 34%, transparent 58%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 30%, transparent 60%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 30%, transparent 60%);
+    opacity: 0;
+    transition: opacity 1400ms ease;
+  }
+
+  .lb-stage:not([data-lb-stage="closed"]) .lb-dusk {
+    opacity: 1;
+  }
+
+  .lb-hero-words {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0 3.5rem;
+  }
+
+  .lb-names {
+    font-size: clamp(2.6rem, 12.5vw, 4.6rem);
+    line-height: 1.04;
+    color: var(--lb-ink);
+    text-wrap: balance;
+    max-width: 13ch;
+  }
+
+  .lb-names-long {
+    font-size: clamp(2.1rem, 9.6vw, 3.6rem);
+    max-width: 16ch;
+  }
+
+  .lb-gate-hint {
+    position: absolute;
+    inset: 0 1.5rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition:
+      opacity 400ms ease,
+      transform 500ms var(--lb-ease-out);
+  }
+
+  .lb-stage[data-lb-ready][data-lb-stage="closed"] .lb-gate-hint {
+    opacity: 1;
+    transform: none;
+    transition-delay: 1.5s;
+    transition-duration: 900ms, 1000ms;
+  }
+
+  .lb-rise {
+    transition:
+      opacity 900ms ease var(--d, 0ms),
+      transform 1000ms var(--lb-ease-out) var(--d, 0ms),
+      filter 900ms ease var(--d, 0ms);
+  }
+
+  .lb-stage[data-lb-stage="closed"] .lb-rise {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(4px);
+  }
+
+  /* ------------------------------------------------------------ the mobile */
+
+  .lb-mobile-stage {
+    position: relative;
+    flex: none;
+    width: min(100vw, 27rem, 46svh);
+    aspect-ratio: 100 / 121;
+    container-type: inline-size;
+  }
+
+  .lb-drop,
+  .lb-hoop {
+    position: absolute;
+    inset: 0;
+  }
+
+  .lb-hoop {
+    transform-origin: 50cqw 18cqw;
+  }
+
+  .lb-hoop-svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 118cqw;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .lb-anchor,
+  .lb-swing,
+  .lb-drift {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+  }
+
+  .lb-anchor {
+    left: auto;
+    top: auto;
+  }
+
+  .lb-drift {
+    animation: lb-drift var(--lb-drift-dur, 8s) ease-in-out var(--lb-drift-delay, 0s) infinite alternate;
+  }
+
+  @keyframes lb-drift {
+    from {
+      transform: rotate(-1deg);
+    }
+    to {
+      transform: rotate(1deg);
+    }
+  }
+
+  .lb-thread {
+    position: absolute;
+    left: -0.5px;
+    top: 0;
+    width: 1px;
+    background: var(--lb-thread);
+    transform-origin: 50% 0;
+  }
+
+  .lb-thread[data-bead]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: var(--lb-bead);
+    width: 1.7cqw;
+    height: 1.7cqw;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--lb-wood) 60%, white), var(--lb-wood) 45%, var(--lb-wood-dark));
+    transform: translate(-50%, -50%);
+  }
+
+  .lb-body {
+    position: absolute;
+    display: block;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    perspective: 500px;
+    filter: drop-shadow(0 7px 6px color-mix(in oklab, var(--lb-ink) 20%, transparent));
+  }
+
+  .lb-body:active {
+    cursor: grabbing;
+  }
+
+  /* Once open, a vertical swipe on a piece scrolls the page; sideways still swings it. */
+  .lb-stage[data-lb-stage="open"] .lb-body {
+    touch-action: pan-y;
+  }
+
+  /* Each piece slowly turns on its thread, the way felt does in still air. */
+  .lb-body > svg {
+    animation: lb-twist calc(var(--lb-drift-dur, 8s) * 1.7) ease-in-out var(--lb-drift-delay, 0s) infinite alternate;
+  }
+
+  @keyframes lb-twist {
+    from {
+      transform: rotateY(-14deg);
+    }
+    to {
+      transform: rotateY(14deg);
+    }
+  }
+
+  .lb-back .lb-body {
+    filter: saturate(0.82) brightness(1.03) drop-shadow(0 4px 4px color-mix(in oklab, var(--lb-ink) 14%, transparent));
+  }
+
+  .lb-moon {
+    border-radius: 45%;
+  }
+
+  .lb-moon:focus-visible {
+    outline-offset: 6px;
+  }
+
+  .lb-moon-glow {
+    position: absolute;
+    left: 42%;
+    top: 50%;
+    z-index: -1;
+    width: 220%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--lb-glow) 90%, transparent), color-mix(in oklab, var(--lb-glow) 35%, transparent) 50%, transparent);
+    opacity: 0.3;
+    pointer-events: none;
+    animation: lb-breathe 2.8s ease-in-out infinite alternate;
+    transition: opacity 700ms ease;
+  }
+
+  @keyframes lb-breathe {
+    to {
+      opacity: 0.6;
+    }
+  }
+
+  .lb-stage:not([data-lb-stage="closed"]) .lb-moon-glow {
+    animation: none;
+    opacity: 0.95;
+  }
+
+  /* ------------------------------------------------------------ evening → night */
+
+  .lb-evening {
+    background: linear-gradient(180deg, var(--lb-evening), var(--lb-evening-low));
+  }
+
+  .lb-frame {
+    position: relative;
+    width: min(66vw, 17rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 7px var(--lb-wood),
+      0 0 0 8.5px var(--lb-wood-dark),
+      0 0 0 12px var(--lb-wood),
+      0 0 0 13.5px var(--lb-wood-dark),
+      0 22px 34px -14px color-mix(in oklab, var(--lb-ink) 45%, transparent);
+  }
+
+  .lb-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  /* The hoop's brass screw clasp. */
+  .lb-frame::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -27px;
+    width: 26px;
+    height: 18px;
+    border-radius: 5px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, var(--lb-wood), var(--lb-wood-dark));
+    box-shadow: inset 0 0 0 1.5px var(--lb-wood-dark);
+  }
+
+  .lb-frame::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -33px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 35% 35%, #f3e3b5, #b8954d);
+  }
+
+  .lb-host-photo {
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 4px var(--lb-wood);
+  }
+
+  .lb-dusk-to-night {
+    background: var(--lb-evening-low);
+    line-height: 0;
+  }
+
+  .lb-cloudbank {
+    display: block;
+    width: 100%;
+    height: 130px;
+  }
+
+  .lb-night {
+    display: block;
+    margin-top: -1px;
+    color: var(--lb-cream);
+    background:
+      var(--lb-stars) top center / 360px 520px repeat,
+      linear-gradient(180deg, var(--lb-night) 0%, color-mix(in oklab, var(--lb-night) 55%, var(--lb-night-deep)) 45%, var(--lb-night-deep) 90%);
+  }
+
+  /* ------------------------------------------------------------ felt patches + buttons */
+
+  .lb-patch {
+    position: relative;
+    border-radius: 24px;
+    background: var(--lb-fibre) 0 0 / 160px 160px, color-mix(in oklab, var(--lb-cream) 9%, transparent);
+  }
+
+  .lb-patch::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1.5px dashed color-mix(in oklab, var(--lb-cream) 42%, transparent);
+    border-radius: 18px;
+    pointer-events: none;
+  }
+
+  .lb-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 1.4rem;
+    border-radius: 999px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--lb-ease-out),
+      background-color 200ms ease;
+  }
+
+  .lb-btn::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: inherit;
+    border: 1.4px dashed var(--lb-btn-stitch);
+    pointer-events: none;
+  }
+
+  .lb-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .lb-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .lb-btn-moon {
+    --lb-btn-stitch: color-mix(in oklab, var(--lb-ink) 38%, transparent);
+    color: var(--lb-ink);
+    background: var(--lb-fibre) 0 0 / 160px 160px, var(--lb-moon);
+  }
+
+  .lb-btn-thread {
+    --lb-btn-stitch: color-mix(in oklab, var(--lb-cream) 45%, transparent);
+    color: var(--lb-cream);
+    background-color: color-mix(in oklab, var(--lb-cream) 10%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lb-btn-thread:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--lb-cream) 17%, transparent);
+    }
+    .lb-btn-moon:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--lb-moon) 88%, white);
+    }
+    .lb-made:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  .lb-step {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 1.4rem;
+  }
+
+  /* ------------------------------------------------------------ RSVP */
+
+  .lb-label {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--lb-cream-soft);
+  }
+
+  .lb-field {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.75rem 1rem;
+    font: inherit;
+    font-size: 1.0625rem;
+    color: var(--lb-cream);
+    background: color-mix(in oklab, var(--lb-night-deep) 55%, transparent);
+    border: 1.5px solid color-mix(in oklab, var(--lb-cream) 26%, transparent);
+    border-radius: 14px;
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .lb-field:focus-visible {
+    outline: none;
+    border-color: var(--lb-moon);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--lb-moon) 35%, transparent);
+  }
+
+  .lb-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 52px;
+    padding: 0.5rem 0.9rem;
+    border-radius: 16px;
+    border: 1.5px solid transparent;
+    background: color-mix(in oklab, var(--lb-cream) 6%, transparent);
+    color: var(--lb-cream);
+    font-size: 1.0625rem;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      transform 160ms var(--lb-ease-out);
+  }
+
+  .lb-choice:active {
+    transform: scale(0.98);
+  }
+
+  .lb-choice[aria-checked="true"] {
+    background: color-mix(in oklab, var(--lb-moon) 15%, transparent);
+    border-color: color-mix(in oklab, var(--lb-moon) 60%, transparent);
+  }
+
+  .lb-sew-face {
+    fill: transparent;
+    stroke: var(--lb-cream-soft);
+    stroke-width: 1.5;
+    transition: fill 200ms ease;
+  }
+  .lb-sew-rim {
+    stroke: color-mix(in oklab, var(--lb-cream-soft) 50%, transparent);
+  }
+  .lb-sew-hole {
+    fill: var(--lb-cream-soft);
+  }
+  .lb-sew-thread {
+    stroke: var(--lb-ink);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  [aria-checked="true"] .lb-sew-face {
+    fill: var(--lb-moon);
+    stroke: var(--lb-moon-edge);
+  }
+  [aria-checked="true"] .lb-sew-rim {
+    stroke: var(--lb-moon-edge);
+  }
+  [aria-checked="true"] .lb-sew-hole {
+    fill: var(--lb-moon-edge);
+  }
+  [aria-checked="true"] .lb-sew-thread {
+    opacity: 1;
+  }
+
+  /* ------------------------------------------------------------ countdown, story, garland */
+
+  .lb-figure {
+    font-size: clamp(5rem, 26vw, 7.5rem);
+    line-height: 0.95;
+    color: var(--lb-moon);
+  }
+
+  .lb-sleeps {
+    transition: opacity 500ms ease;
+  }
+
+  .lb-sleeps[data-waiting] {
+    opacity: 0;
+  }
+
+  .lb-story-item {
+    position: relative;
+  }
+
+  .lb-story-item:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0.7rem;
+    height: 2.2rem;
+    border-left: 1.5px dashed color-mix(in oklab, var(--lb-cream) 40%, transparent);
+  }
+
+  .lb-story-photo {
+    width: min(72vw, 17rem);
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 18px;
+    border: 6px solid var(--lb-cream);
+  }
+
+  .lb-garland {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 1.5rem;
+    border-radius: 12px;
+  }
+
+  .lb-garland::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lb-garland-row {
+    display: flex;
+    width: max-content;
+    margin-inline: auto;
+  }
+
+  /* The thread runs on past the first and last photo, off towards the walls. */
+  .lb-garland-end {
+    position: relative;
+    flex: none;
+    width: 19vw;
+  }
+
+  .lb-garland-item {
+    position: relative;
+    flex: none;
+    width: min(62vw, 15rem);
+    scroll-snap-align: center;
+  }
+
+  .lb-garland-thread {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 30px;
+    overflow: visible;
+  }
+
+  .lb-garland-hang {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 9px;
+    transform: rotate(var(--tilt, 0deg));
+    transform-origin: 50% 20px;
+  }
+
+  .lb-peg {
+    position: relative;
+    z-index: 1;
+    width: 12px;
+    height: 26px;
+    margin-bottom: -13px;
+  }
+
+  .lb-photo {
+    width: 84%;
+    padding: 7px;
+    border-radius: 4px;
+    background: var(--lb-cream);
+    box-shadow: 0 16px 26px -14px rgba(0, 0, 0, 0.55);
+  }
+
+  .lb-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+
+  .lb-closing-moon {
+    position: relative;
+  }
+
+  .lb-closing-moon::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 220%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--lb-glow) 40%, transparent), transparent);
+  }
+
+  .lb-closing-moon svg {
+    position: relative;
+  }
+
+  /* ------------------------------------------------------------ larger screens */
+
+  @media (min-width: 768px) {
+    .lb-mobile-stage {
+      width: min(34rem, 52svh);
+    }
+    .lb-cloudbank {
+      height: 170px;
+    }
+    .lb-garland-end {
+      width: 4rem;
+    }
+    .lb-garland-item {
+      width: 15rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ reduced motion */
+
+  @media (prefers-reduced-motion: reduce) {
+    .lb-drop {
+      transform: none !important;
+      animation: lb-fade 600ms ease both;
+    }
+    .lb-drift,
+    .lb-body > svg,
+    .lb-moon-glow {
+      animation: none !important;
+    }
+    .lb-body {
+      touch-action: auto;
+      cursor: default;
+    }
+    .lb-rise,
+    .lb-gate-hint {
+      transform: none !important;
+      filter: none !important;
+      transition: opacity 400ms ease !important;
+    }
+  }
+
+  @keyframes lb-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

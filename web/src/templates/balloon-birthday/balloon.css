@@ -1,0 +1,1149 @@
+/*
+ * Balloon Pop. Layout and type sizes are mostly Tailwind utilities in the
+ * components; this file holds the paper: grounds, shadows, shapes, the
+ * opening's mechanics and every keyframe. Every class is prefixed bp-.
+ */
+
+.bp-root {
+  --bp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --bp-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --bp-shade: color-mix(in srgb, var(--bp-ink) 18%, transparent);
+  --bp-shade-soft: color-mix(in srgb, var(--bp-ink) 11%, transparent);
+  --bp-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.075'/%3E%3C/svg%3E");
+  font-family: var(--bp-font-text), ui-rounded, sans-serif;
+  font-size: 1.0625rem;
+  font-variation-settings: "wdth" 100;
+  color: var(--bp-ink);
+  background-color: var(--bp-paper);
+  background-image: var(--bp-grain);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.bp-display {
+  font-family: var(--bp-font-display), var(--bp-font-text), sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* Stacked paper letters: ink on an offset candy layer, a soft shadow under both. */
+.bp-letters {
+  color: var(--bp-ink);
+  text-shadow:
+    0 0.06em 0 var(--bp-letter),
+    0 0.1em 0.12em var(--bp-shade-soft);
+}
+
+.bp-root :focus-visible {
+  outline: 3px solid var(--bp-ink);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+/* ------------------------------------------------------------ grounds and lifts */
+
+.bp-sky {
+  background-color: var(--bp-sky);
+  background-image: var(--bp-grain);
+}
+
+/* Paper on foam tape: a crisp contact shadow and a soft one under it. */
+.bp-lift {
+  filter: drop-shadow(0 2px 0 var(--bp-shade-soft)) drop-shadow(0 7px 9px var(--bp-shade-soft));
+}
+.bp-lift-sm {
+  filter: drop-shadow(0 2px 2px var(--bp-shade-soft));
+}
+
+/* ------------------------------------------------------------ hills */
+
+.bp-hills {
+  position: relative;
+  width: 100%;
+  pointer-events: none;
+}
+.bp-hill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bp-hill-near,
+.bp-hill-front {
+  filter: drop-shadow(0 -2px 4px var(--bp-shade-soft));
+}
+
+/* ------------------------------------------------------------ the gate */
+
+.bp-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.bp-gate-sky {
+  position: absolute;
+  inset: 0;
+}
+.bp-gate-sun {
+  position: absolute;
+  top: -2rem;
+  right: -2rem;
+  width: 8.5rem;
+  height: 8.5rem;
+}
+.bp-gate-cloud {
+  position: absolute;
+  width: 9.5rem;
+}
+.bp-gate-cloud-l {
+  left: -2.6rem;
+  top: 30%;
+}
+.bp-gate-cloud-r {
+  right: -2.8rem;
+  top: 60%;
+  width: 8rem;
+}
+.bp-gate-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 19svh;
+}
+@media (min-width: 640px) {
+  .bp-gate-cloud {
+    width: 14rem;
+  }
+  .bp-gate-cloud-l {
+    left: 8%;
+    top: 26%;
+  }
+  .bp-gate-cloud-r {
+    right: 9%;
+    width: 12rem;
+  }
+  .bp-gate-sun {
+    top: 2.5rem;
+    right: 12%;
+  }
+}
+
+.bp-gate-inner {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  gap: 0.5rem;
+  padding: max(2rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.bp-gate-copy {
+  text-align: center;
+  max-width: 22rem;
+}
+.bp-gate-lead {
+  font-size: 1.12rem;
+  font-weight: 500;
+  color: var(--bp-ink-soft);
+}
+.bp-gate-name {
+  margin-top: 0.3rem;
+  font-size: clamp(2.3rem, 11vw, 3.4rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.bp-gate-foot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  text-align: center;
+}
+.bp-gate-hint {
+  font-size: 1.22rem;
+  font-weight: 600;
+}
+.bp-skip {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--bp-ink-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* The bunch: each balloon and its string is one layer that sways like a
+   pendulum about the knot every string meets, so strings never come apart. */
+.bp-bunch {
+  position: relative;
+  width: min(94vw, 25rem, 52svh);
+  flex: none;
+}
+.bp-slot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* A revealed tag comes forward, in front of the big balloon. */
+.bp-slot[data-release="down"] {
+  z-index: 3;
+}
+.bp-sway {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--ox) var(--oy);
+  animation: bp-sway var(--bob-dur, 4s) ease-in-out var(--bob-delay, 0s) infinite alternate;
+}
+@keyframes bp-sway {
+  from {
+    transform: rotate(calc(var(--bob-amp, 2deg) * -1));
+  }
+  to {
+    transform: rotate(var(--bob-amp, 2deg));
+  }
+}
+.bp-strings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bp-strings path {
+  fill: none;
+  stroke: var(--bp-ink-soft);
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+.bp-balloon-box {
+  position: absolute;
+  container-type: inline-size;
+}
+.bp-balloon {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 50% 50% 48% 48% / 46% 46% 54% 54%;
+  transform-origin: 50% 93%;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 3px 0 var(--bp-shade-soft)) drop-shadow(0 10px 12px var(--bp-shade));
+}
+.bp-balloon:disabled {
+  cursor: default;
+}
+.bp-balloon:focus-visible {
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+.bp-big-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 41%;
+  translate: 0 -50%;
+  text-align: center;
+  font-size: 50cqi;
+  line-height: 1;
+  color: var(--bp-on-c1);
+  text-shadow: 0 0.05em 0 var(--bp-c1-deep);
+  pointer-events: none;
+}
+.bp-big-label-long {
+  font-size: 32cqi;
+}
+
+/* A popped balloon leaves a paper tag on its string. */
+.bp-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 6.9%;
+  translate: -50% 0;
+  width: 124%;
+  min-height: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.55rem;
+  border-radius: 16px;
+  background: var(--bp-paper);
+  text-align: center;
+  transform-origin: 50% 100%;
+  pointer-events: auto;
+  filter: drop-shadow(0 2px 0 var(--bp-shade-soft)) drop-shadow(0 8px 10px var(--bp-shade));
+}
+.bp-tag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--bp-ink-soft);
+}
+.bp-tag-label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-variation-settings: "wdth" 88;
+  color: var(--bp-ink-soft);
+  line-height: 1.15;
+}
+.bp-tag-value {
+  font-size: 1.4rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.bp-tag-value-long {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.bp-bow {
+  position: absolute;
+  width: 13%;
+  aspect-ratio: 4 / 3;
+  translate: -50% -38%;
+  filter: drop-shadow(0 2px 2px var(--bp-shade-soft));
+}
+
+/* ------------------------------------------------------------ pop + confetti */
+
+.bp-pop-burst {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.bp-screen-burst {
+  position: fixed;
+  z-index: 70;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.bp-burst {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.bp-thanks-burst {
+  left: 50%;
+  top: 30%;
+}
+.bp-popstar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7rem;
+  translate: -50% -50%;
+  animation: bp-popstar 300ms var(--bp-ease-out) both;
+}
+.bp-popstar-big {
+  width: 60vmin;
+  animation-duration: 420ms;
+}
+@keyframes bp-popstar {
+  from {
+    transform: scale(0.45);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+.bp-confetti {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: var(--h);
+  background: var(--c);
+  animation:
+    bp-confetti var(--dur) linear var(--delay) both,
+    bp-confetti-fade var(--dur) linear var(--delay) both;
+  will-change: transform;
+}
+.bp-confetti-dot {
+  border-radius: 50%;
+}
+.bp-confetti-strip {
+  border-radius: 1.5px;
+}
+.bp-confetti-tri {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+@keyframes bp-confetti {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  32% {
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(1) rotate(calc(var(--rot) * 0.35));
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.7, 0.6);
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(calc(var(--dx) * 1.25), calc(var(--dy) + var(--fall))) scale(1) rotate(var(--rot));
+  }
+}
+@keyframes bp-confetti-fade {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------ page under the gate */
+
+.bp-page {
+  transition: opacity 400ms ease;
+}
+[data-bp-stage="closed"] .bp-page {
+  opacity: 0;
+}
+
+/* The hero pops up layer by layer — the way a pop-up book page stands up. */
+.bp-pop {
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+.bp-rise {
+  transform: translateY(70%);
+}
+:is([data-bp-stage="opening"], [data-bp-stage="open"]) .bp-pop {
+  animation: bp-popup 900ms var(--bp-ease-out) calc(380ms + var(--d, 0ms)) both;
+}
+:is([data-bp-stage="opening"], [data-bp-stage="open"]) .bp-rise {
+  animation: bp-rise 1000ms var(--bp-ease-out) calc(300ms + var(--d, 0ms)) both;
+}
+@keyframes bp-popup {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(-78deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  62% {
+    transform: perspective(700px) rotateX(10deg);
+  }
+  82% {
+    transform: perspective(700px) rotateX(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bp-rise {
+  from {
+    transform: translateY(70%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes bp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The editor's live preview: already open, nothing animates in. */
+[data-bp-instant] .bp-page {
+  transition: none;
+}
+[data-bp-instant] .bp-pop,
+[data-bp-instant] .bp-rise {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------ hero */
+
+.bp-hero {
+  position: relative;
+  overflow: hidden;
+  padding-top: 5.25rem;
+  padding-bottom: clamp(7.5rem, 30vw, 11rem);
+}
+.bp-hero-bunting {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 0;
+}
+.bp-hero-sun {
+  position: absolute;
+  top: 3.6rem;
+  right: -2.4rem;
+  width: 7.5rem;
+  aspect-ratio: 1;
+}
+.bp-hero-cloud {
+  position: absolute;
+}
+.bp-hero-cloud-a {
+  top: 9.5rem;
+  left: -3.2rem;
+  width: 8.5rem;
+}
+.bp-hero-cloud-b {
+  top: 23rem;
+  right: -3.4rem;
+  width: 8rem;
+}
+.bp-hero-balloon {
+  position: absolute;
+  top: 25rem;
+  left: 0.9rem;
+  width: 2.9rem;
+  z-index: 1;
+}
+.bp-hero-balloon-sway {
+  transform-origin: 50% 100%;
+  animation: bp-sway 5.5s ease-in-out -1s infinite alternate;
+  --bob-amp: 3.5deg;
+  filter: drop-shadow(0 6px 8px var(--bp-shade-soft));
+}
+@media (min-width: 640px) {
+  .bp-hero-sun {
+    top: 5rem;
+    right: 10%;
+    width: 9rem;
+  }
+  .bp-hero-cloud-a {
+    top: 8rem;
+    left: 7%;
+    width: 13rem;
+  }
+  .bp-hero-cloud-b {
+    top: 20rem;
+    right: 6%;
+    width: 12rem;
+  }
+  .bp-hero-balloon {
+    top: 22rem;
+    left: 18%;
+    width: 4rem;
+  }
+}
+.bp-drift {
+  animation: bp-drift 22s ease-in-out infinite alternate;
+}
+.bp-drift-slow {
+  animation-duration: 28s;
+  animation-direction: alternate-reverse;
+}
+@keyframes bp-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(16px);
+  }
+}
+
+.bp-hero-body {
+  position: relative;
+  z-index: 2;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.bp-hero-name {
+  display: block;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+.bp-turning {
+  margin-top: 0.5rem;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+.bp-badge-wrap {
+  position: relative;
+  width: min(64vw, 17.5rem);
+  margin-top: 1.4rem;
+}
+.bp-badge {
+  position: relative;
+  aspect-ratio: 1;
+}
+.bp-badge-scallop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bp-badge-photo,
+.bp-badge-fill {
+  position: absolute;
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  border-radius: 50%;
+}
+.bp-badge-photo {
+  object-fit: cover;
+}
+.bp-badge-fill {
+  display: grid;
+  place-items: center;
+  background: var(--bp-tint2);
+}
+.bp-badge-initial {
+  font-size: clamp(5rem, 26vw, 7rem);
+  line-height: 1;
+}
+.bp-badge-numeral {
+  position: absolute;
+  right: -11%;
+  bottom: -14%;
+  font-size: clamp(6rem, 30vw, 8.4rem);
+}
+
+/* The age, cut from c1 paper with a round white border and a foam-tape shadow. */
+.bp-numeral {
+  display: inline-block;
+  font-family: var(--bp-font-display), sans-serif;
+  line-height: 1;
+  color: var(--bp-c1);
+  --r: 0.065em;
+  --rd: 0.046em;
+  text-shadow:
+    var(--r) 0 0 var(--bp-paper),
+    calc(var(--r) * -1) 0 0 var(--bp-paper),
+    0 var(--r) 0 var(--bp-paper),
+    0 calc(var(--r) * -1) 0 var(--bp-paper),
+    var(--rd) var(--rd) 0 var(--bp-paper),
+    calc(var(--rd) * -1) var(--rd) 0 var(--bp-paper),
+    var(--rd) calc(var(--rd) * -1) 0 var(--bp-paper),
+    calc(var(--rd) * -1) calc(var(--rd) * -1) 0 var(--bp-paper),
+    0.06em 0.025em 0 var(--bp-paper),
+    -0.06em 0.025em 0 var(--bp-paper),
+    0.06em -0.025em 0 var(--bp-paper),
+    -0.06em -0.025em 0 var(--bp-paper),
+    0.025em 0.06em 0 var(--bp-paper),
+    -0.025em 0.06em 0 var(--bp-paper),
+    0.025em -0.06em 0 var(--bp-paper),
+    -0.025em -0.06em 0 var(--bp-paper);
+  filter: drop-shadow(0 0.035em 0 var(--bp-shade)) drop-shadow(0 0.08em 0.08em var(--bp-shade-soft));
+}
+.bp-numeral-solo {
+  font-size: clamp(7.5rem, 40vw, 11rem);
+  translate: 0 0.04em;
+}
+.bp-numeral-long.bp-numeral-solo {
+  font-size: clamp(5rem, 26vw, 7rem);
+}
+.bp-badge-numeral .bp-numeral-long {
+  font-size: 0.7em;
+}
+
+.bp-hero-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: clamp(6.5rem, 30vw, 12rem);
+}
+.bp-hero-foot {
+  position: relative;
+  z-index: 1;
+  padding: 0.25rem 1.5rem 0;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------ sections */
+
+.bp-section {
+  position: relative;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem;
+  text-align: center;
+}
+.bp-heading {
+  font-size: clamp(2.1rem, 9.4vw, 2.7rem);
+  line-height: 1;
+}
+.bp-message {
+  max-width: 27ch;
+  margin: 0 auto;
+  font-size: 1.28rem;
+  line-height: 1.6;
+  font-weight: 450;
+}
+
+/* Sky bands meet the paper page through rows of cloud bumps. */
+.bp-band {
+  position: relative;
+  padding: 5.25rem 1.25rem;
+}
+.bp-band-body {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+.bp-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22px;
+  z-index: 2;
+  filter: drop-shadow(0 3px 3px var(--bp-shade-soft));
+  pointer-events: none;
+}
+.bp-edge-top {
+  top: -1px;
+}
+.bp-edge-bottom {
+  bottom: -1px;
+  transform: scaleY(-1);
+}
+.bp-edge-shape {
+  height: 100%;
+  background: var(--bp-paper);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22'%3E%3Cpath d='M0 0H120V8C114 18 100 20 92 12C86 22 66 22 60 12C52 20 36 20 30 10C24 18 8 18 0 8Z'/%3E%3C/svg%3E") 0 0 / 120px 22px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22'%3E%3Cpath d='M0 0H120V8C114 18 100 20 92 12C86 22 66 22 60 12C52 20 36 20 30 10C24 18 8 18 0 8Z'/%3E%3C/svg%3E") 0 0 / 120px 22px repeat-x;
+}
+
+/* ------------------------------------------------------------ countdown balloons */
+
+.bp-count {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(0.4rem, 2.5vw, 1.1rem);
+  transition: opacity 600ms ease;
+}
+.bp-count-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(4.3rem, 19.5vw, 5.8rem);
+}
+.bp-count-balloon {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 130;
+  rotate: var(--tilt);
+  filter: drop-shadow(0 2px 0 var(--bp-shade-soft)) drop-shadow(0 8px 10px var(--bp-shade-soft));
+}
+.bp-count-digits {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 41%;
+  translate: 0 -50%;
+  font-size: clamp(1.65rem, 7.6vw, 2.3rem);
+  line-height: 1;
+}
+.bp-count-digits-3 {
+  font-size: clamp(1.2rem, 5.6vw, 1.7rem);
+}
+.bp-count-value {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.05em;
+  vertical-align: top;
+}
+.bp-count-string {
+  width: 0.8rem;
+  margin-top: -0.25rem;
+}
+.bp-count-string path {
+  fill: none;
+  stroke: var(--bp-ink-soft);
+  stroke-width: 1.4;
+}
+.bp-count-label {
+  margin-top: 0.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ gift tags (events) */
+
+.bp-gift {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  rotate: var(--tilt);
+  text-align: left;
+  filter: drop-shadow(0 2px 0 var(--bp-shade-soft)) drop-shadow(0 14px 18px var(--bp-shade-soft));
+}
+.bp-gift-card {
+  position: relative;
+  padding: 2.4rem 1.4rem 1.5rem;
+  background-color: var(--tint);
+  background-image: var(--bp-grain);
+  clip-path: polygon(3.2rem 0, calc(100% - 3.2rem) 0, 100% 3.2rem, 100% 100%, 0 100%, 0 3.2rem);
+}
+.bp-gift-hole {
+  position: absolute;
+  top: 1.15rem;
+  left: 50%;
+  width: 1.1rem;
+  height: 1.1rem;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--bp-paper);
+  box-shadow:
+    inset 0 2px 3px var(--bp-shade),
+    0 0 0 5px color-mix(in srgb, var(--tint) 55%, white);
+}
+.bp-gift-twine {
+  position: absolute;
+  top: -1.4rem;
+  left: 50%;
+  width: 2.6rem;
+  translate: -50% 0;
+  z-index: 2;
+  overflow: visible;
+}
+.bp-gift-twine path {
+  fill: none;
+  stroke: var(--bp-c1-deep);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.bp-calendar {
+  flex: none;
+  width: 4.3rem;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bp-paper);
+  text-align: center;
+  box-shadow: 0 2px 0 var(--bp-shade-soft), 0 6px 10px -4px var(--bp-shade);
+}
+.bp-calendar-month {
+  display: block;
+  padding: 0.18rem 0 0.12rem;
+  background: var(--bp-ink);
+  color: var(--bp-paper);
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-top: 4px solid var(--bp-c1);
+}
+.bp-calendar-day {
+  display: block;
+  padding: 0.3rem 0 0.4rem;
+  font-size: 2.05rem;
+  line-height: 1;
+}
+.bp-notes {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bp-paper) 70%, transparent);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ scrapbook mounts */
+
+.bp-mount {
+  margin: 0;
+  padding: 0.55rem;
+  border-radius: 3px;
+  background-color: var(--mat);
+  background-image: var(--bp-grain);
+  rotate: var(--tilt);
+  box-shadow:
+    0 2px 0 var(--bp-shade-soft),
+    0 12px 18px -8px var(--bp-shade);
+}
+.bp-mount-photo {
+  position: relative;
+}
+.bp-mount-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.bp-corner {
+  position: absolute;
+  width: 1.45rem;
+  height: 1.45rem;
+  background: color-mix(in srgb, var(--bp-paper) 90%, transparent);
+}
+.bp-corner-tl {
+  top: -0.3rem;
+  left: -0.3rem;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.bp-corner-tr {
+  top: -0.3rem;
+  right: -0.3rem;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.bp-corner-bl {
+  bottom: -0.3rem;
+  left: -0.3rem;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.bp-corner-br {
+  bottom: -0.3rem;
+  right: -0.3rem;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* ------------------------------------------------------------ RSVP: a sheet cut with pinking shears */
+
+.bp-sheet-wrap {
+  filter: drop-shadow(0 2px 0 var(--bp-shade-soft)) drop-shadow(0 14px 20px var(--bp-shade-soft));
+}
+.bp-sheet {
+  padding: 3.1rem 1.3rem 2.9rem;
+  background-color: var(--bp-tint3);
+  background-image: var(--bp-grain);
+  --zz-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 7' preserveAspectRatio='none'%3E%3Cpath d='M0 7L7 0L14 7Z'/%3E%3C/svg%3E");
+  --zz-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 7' preserveAspectRatio='none'%3E%3Cpath d='M0 0L7 7L14 0Z'/%3E%3C/svg%3E");
+  -webkit-mask:
+    var(--zz-up) 0 0 / 14px 7px repeat-x,
+    linear-gradient(#000 0 0) 0 6px / 100% calc(100% - 12px) no-repeat,
+    var(--zz-down) 0 100% / 14px 7px repeat-x;
+  mask:
+    var(--zz-up) 0 0 / 14px 7px repeat-x,
+    linear-gradient(#000 0 0) 0 6px / 100% calc(100% - 12px) no-repeat,
+    var(--zz-down) 0 100% / 14px 7px repeat-x;
+}
+@media (min-width: 640px) {
+  .bp-sheet {
+    padding-inline: 2.5rem;
+  }
+}
+
+.bp-label {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.bp-field {
+  width: 100%;
+  padding: 0.7rem 0.95rem;
+  border: 2px solid color-mix(in srgb, var(--bp-ink) 58%, transparent);
+  border-radius: 14px;
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  transition: border-color 200ms ease;
+}
+.bp-field:focus {
+  outline: 3px solid var(--bp-ink);
+  outline-offset: 2px;
+  border-color: var(--bp-ink);
+}
+.bp-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0.5rem 1rem 0.5rem 0.65rem;
+  border: 2px solid color-mix(in srgb, var(--bp-ink) 58%, transparent);
+  border-radius: 999px;
+  background: var(--bp-paper);
+  font-size: 1.08rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 160ms var(--bp-ease-out);
+}
+.bp-choice:active {
+  transform: scale(0.97);
+}
+.bp-choice[aria-checked="true"] {
+  background: var(--bp-btn);
+  border-color: var(--bp-ink);
+}
+.bp-choice-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--bp-ink);
+  border-radius: 50%;
+  background: var(--bp-paper);
+  font-size: 0.95rem;
+}
+.bp-error {
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: var(--bp-tint1);
+  font-weight: 600;
+}
+
+/* Paper buttons: a card with a thick edge that presses down. */
+.bp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 1.05rem;
+  border: 2px solid var(--bp-ink);
+  border-radius: 999px;
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--bp-ink);
+  transition:
+    transform 160ms var(--bp-ease-out),
+    box-shadow 160ms var(--bp-ease-out),
+    background-color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.bp-btn:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: 0 1px 0 var(--bp-ink);
+}
+.bp-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.bp-btn-primary {
+  min-height: 3.3rem;
+  background: var(--bp-btn);
+  font-size: 1.12rem;
+}
+.bp-btn-round {
+  width: 2.9rem;
+  padding: 0;
+  font-size: 1.45rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bp-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--bp-ink);
+  }
+  .bp-balloon:not(:disabled):hover {
+    translate: 0 -3px;
+  }
+  .bp-skip:hover {
+    color: var(--bp-ink);
+  }
+}
+
+/* ------------------------------------------------------------ closing */
+
+.bp-closing {
+  position: relative;
+  overflow: hidden;
+  padding-top: 4.5rem;
+  text-align: center;
+}
+.bp-closing-body {
+  position: relative;
+  z-index: 2;
+  padding: 0 1.5rem;
+}
+.bp-closing-scene {
+  position: relative;
+  height: clamp(16rem, 74vw, 23rem);
+  margin-top: 0.5rem;
+}
+.bp-closing-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52%;
+}
+.bp-cake {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: clamp(14rem, 68vw, 19rem);
+  translate: -50% 0;
+}
+.bp-cake-topper {
+  font-family: var(--bp-font-display), sans-serif;
+}
+.bp-footer {
+  padding: 0.5rem 1rem 2.25rem;
+  background: var(--bp-paper);
+}
+.bp-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--bp-ink-soft);
+  text-underline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bp-footer a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ------------------------------------------------------------ reduced motion: everything visible, nothing moves */
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-sway,
+  .bp-drift,
+  .bp-hero-balloon-sway {
+    animation: none !important;
+  }
+  .bp-burst,
+  .bp-popstar,
+  .bp-screen-burst {
+    display: none !important;
+  }
+  :is([data-bp-stage="opening"], [data-bp-stage="open"]) .bp-pop,
+  :is([data-bp-stage="opening"], [data-bp-stage="open"]) .bp-rise {
+    animation: bp-fade 300ms ease both !important;
+    transform: none !important;
+  }
+  .bp-rise {
+    transform: none;
+  }
+}

@@ -9,7 +9,7 @@ import { demoSiteFor, renderTemplate } from "@/templates/registry";
  */
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ key: string }> };
+type Props = { params: Promise<{ key: string }>; searchParams: Promise<{ still?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { key } = await params;
@@ -20,9 +20,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function TemplatePreviewPage({ params }: Props) {
-  const { key } = await params;
+export default async function TemplatePreviewPage({ params, searchParams }: Props) {
+  const [{ key }, { still }] = await Promise.all([params, searchParams]);
   const site = demoSiteFor(key);
   if (!site) notFound();
-  return renderTemplate(site, { preview: true });
+  // ?still=1 (the template picker's small previews): already open, so each card shows the design rather than its opening.
+  return renderTemplate(site, { preview: true, skipIntro: still === "1" });
 }

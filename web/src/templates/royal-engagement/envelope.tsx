@@ -57,6 +57,8 @@ export interface EnvelopeProps {
   openLabel: string;
   /** sessionStorage key: once opened, a reload in the same session goes straight to the page. Null = always show. */
   rememberKey: string | null;
+  /** Start open (the editor's live preview) — same path as a guest who opened it before. */
+  skipIntro?: boolean;
   children: ReactNode;
 }
 
@@ -65,7 +67,7 @@ export function EnvelopeGate(props: EnvelopeProps) {
   const openedBefore = useOpenedBefore(rememberKey);
   const [stage, setStage] = useState<Stage>("sealed");
   const [burst, setBurst] = useState(false);
-  const current: Stage = openedBefore && stage === "sealed" ? "open" : stage;
+  const current: Stage = (openedBefore || props.skipIntro) && stage === "sealed" ? "open" : stage;
 
   // The page must not scroll behind the envelope.
   useEffect(() => {
@@ -183,7 +185,7 @@ function Envelope({
           transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.15 }}
         >
           <div data-body className="rv-env-shadow" />
-          <button type="button" className="rv-seal-button" onClick={open} aria-label={openLabel} disabled={stage !== "sealed" && stage !== "opening"}>
+          <button type="button" className="rv-seal-button" data-wm-open onClick={open} aria-label={openLabel} disabled={stage !== "sealed" && stage !== "opening"}>
             <span className="rv-seal-ring" />
           </button>
           <div data-body className="rv-env-lining" />

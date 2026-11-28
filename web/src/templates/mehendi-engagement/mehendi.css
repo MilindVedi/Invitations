@@ -1,0 +1,1067 @@
+/*
+ * Mehendi template. Every class is prefixed mh-. Layout spacing that is
+ * simple stays in Tailwind utilities; the paper, the linework, the cone
+ * choreography and the stage classes live here.
+ */
+
+.mh-root {
+  --mh-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mh-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  font-family: var(--mh-font-text), serif;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--mh-ink);
+  background-color: var(--mh-paper);
+  background-image:
+    var(--mh-grain),
+    radial-gradient(90% 55% at 50% 22%, color-mix(in oklab, var(--mh-paper-light) 70%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 70% at 50% 110%, color-mix(in oklab, var(--mh-paper-deep) 55%, transparent) 0%, transparent 70%);
+  min-height: 100svh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+.mh-display {
+  font-family: var(--mh-font-display), serif;
+  font-weight: 400;
+  line-height: 1.12;
+}
+
+.mh-root :focus-visible {
+  outline: 2px solid var(--mh-line);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ------------------------------------------------------------ layout: palm, wrist, forearm */
+
+.mh-palm {
+  position: relative;
+}
+
+.mh-forearm {
+  position: relative;
+}
+
+.mh-wrist {
+  height: 46px;
+  background: var(--mh-kangan) left center / 24px 46px repeat-x;
+  opacity: 0.9;
+}
+
+.mh-arm {
+  position: relative;
+  padding: 0.5rem 1.25rem 0 3.6rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+/* The bel: one vine down the whole forearm. */
+.mh-arm::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.55rem;
+  width: 40px;
+  background: var(--mh-vine) center top / 40px 112px repeat-y;
+  opacity: 0.75;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(to bottom, transparent 0, #000 3rem, #000 calc(100% - 9rem), transparent calc(100% - 4rem));
+  mask: linear-gradient(to bottom, transparent 0, #000 3rem, #000 calc(100% - 9rem), transparent calc(100% - 4rem));
+}
+
+@media (min-width: 640px) {
+  .mh-arm {
+    padding-left: 5rem;
+    padding-right: 2rem;
+  }
+  .mh-arm::before {
+    left: 1.6rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mh-layout.mh-has-palm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .mh-has-palm .mh-palm {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow-y: auto;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .mh-has-palm .mh-palm > .mh-hero {
+    margin-block: auto;
+    padding-block: 2rem;
+  }
+  .mh-has-palm .mh-forearm {
+    padding-left: 46px;
+  }
+  .mh-has-palm .mh-wrist {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 46px;
+    height: auto;
+    background: var(--mh-kangan-v) center top / 46px 24px repeat-y;
+  }
+  .mh-has-palm .mh-arm {
+    margin: 0;
+    max-width: 38rem;
+    padding: 4rem 3rem 0 6rem;
+  }
+  .mh-has-palm .mh-arm::before {
+    left: 2.6rem;
+  }
+}
+
+.mh-arm-title {
+  padding-top: 3rem;
+  font-size: clamp(2.4rem, 10vw, 3.6rem);
+  color: var(--mh-ink);
+}
+
+.mh-section {
+  position: relative;
+  padding: 3.25rem 0;
+}
+
+.mh-section-center {
+  display: flex;
+  justify-content: center;
+  padding-top: 2rem;
+}
+
+/* Headings hang off the vine: the keri sits on the stem, the words beside it. */
+.mh-head {
+  position: relative;
+}
+.mh-head-keri {
+  position: absolute;
+  left: -2.95rem;
+  top: 50%;
+  width: 26px;
+  height: 34px;
+  translate: 0 -55%;
+}
+@media (min-width: 640px) {
+  .mh-head-keri {
+    left: -3.2rem;
+  }
+}
+@media (min-width: 1024px) {
+  .mh-has-palm .mh-head-keri {
+    left: -3.2rem;
+  }
+}
+
+.mh-h2 {
+  font-size: clamp(1.9rem, 8vw, 2.4rem);
+  font-weight: 700;
+  color: var(--mh-ink);
+}
+.mh-h3 {
+  font-size: 1.6rem;
+  font-weight: 400;
+  color: var(--mh-ink);
+}
+
+.mh-family {
+  font-family: var(--mh-font-display), serif;
+  font-size: 1.4rem;
+  line-height: 1.25;
+  color: var(--mh-ink);
+}
+
+.mh-message {
+  font-size: 1.15rem;
+  font-weight: 300;
+  line-height: 1.8;
+  max-width: 34ch;
+}
+
+.mh-time {
+  color: var(--mh-line);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+/* ------------------------------------------------------------ the palm (hero) */
+
+.mh-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2rem 1rem 2.75rem;
+}
+
+.mh-invocation {
+  font-size: 1.05rem;
+  color: var(--mh-line);
+  letter-spacing: 0.02em;
+  margin-bottom: 0.75rem;
+  animation: mh-fade 900ms ease 150ms both;
+}
+
+.mh-palm-art {
+  width: min(92vw, 27rem);
+}
+@media (min-width: 1024px) {
+  .mh-palm-art {
+    width: min(34vw, 46svh, 30rem);
+  }
+}
+
+.mh-mandala {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.mh-mandala:focus-visible {
+  outline-offset: 6px;
+  border-radius: 50%;
+}
+
+.mh-ink,
+.mh-cone-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Paste while the cone pipes; it warms into stain once the cone lifts. */
+.mh-ink {
+  filter: var(--mh-paste-filter);
+  transition: filter 1700ms ease;
+}
+.mh-s5 .mh-ink {
+  filter: none;
+}
+
+.mh-ink path,
+.mh-ink circle {
+  fill: none;
+  stroke: var(--mh-line);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mh-ink .mh-dot {
+  fill: var(--mh-line);
+  stroke: none;
+}
+.mh-ink .mh-fill-paper {
+  fill: var(--mh-paper);
+}
+.mh-ink .mh-curl {
+  stroke-width: 1.4;
+}
+.mh-ink .mh-lead {
+  stroke-width: 1.7;
+}
+.mh-ink .mh-mesh {
+  stroke-width: 0.6;
+}
+
+/* The photograph is a tikki at the centre of the palm; it opens when the inner ring is piped. */
+.mh-photo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 35.6%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  overflow: hidden;
+  clip-path: circle(0% at 50% 50%);
+  transition:
+    clip-path 1100ms var(--mh-ease-out),
+    opacity 600ms ease;
+  background: var(--mh-paper-deep);
+}
+.mh-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mh-s1 .mh-photo {
+  clip-path: circle(50% at 50% 50%);
+}
+
+/* ---- the drawing: lead strokes are hidden until the cone pipes them (inline styles from hero.tsx) */
+.mh-hero:not(.mh-s5) .mh-lead {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.mh-s5 .mh-lead {
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+  opacity: 1 !important;
+}
+
+/* Details bloom by stage: dots pop, curls settle, the mesh turns into place. */
+.mh-ink .mh-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mh-hero .mh-b1 .mh-pop,
+.mh-hero .mh-b2 .mh-pop,
+.mh-hero .mh-b4 .mh-pop,
+.mh-hero .mh-initials,
+.mh-hero .mh-b4 .mh-turn {
+  opacity: 0;
+}
+.mh-s1 .mh-b1 .mh-pop {
+  animation: mh-pop 520ms var(--mh-ease-out) calc(var(--i, 0) * 14ms) both;
+}
+.mh-s2 .mh-b2 .mh-pop {
+  animation: mh-pop 620ms var(--mh-ease-out) calc(var(--i, 0) * 40ms) both;
+}
+.mh-s2 .mh-initials {
+  animation: mh-fade 620ms ease 200ms both;
+}
+.mh-s4 .mh-b4 .mh-pop {
+  animation: mh-pop 520ms var(--mh-ease-out) calc(var(--i, 0) * 18ms) both;
+}
+.mh-ink .mh-turn {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.mh-s4 .mh-b4 .mh-turn {
+  animation: mh-turn 1100ms var(--mh-ease-out) both;
+}
+
+@keyframes mh-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mh-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mh-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- the cone */
+.mh-cone {
+  opacity: 0;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+.mh-s5 .mh-cone {
+  opacity: 0 !important;
+}
+.mh-cone-body {
+  fill: color-mix(in oklab, var(--mh-paper-light) 82%, white);
+  stroke: color-mix(in oklab, var(--mh-ink) 70%, transparent);
+  stroke-width: 0.9;
+}
+.mh-cone-paste {
+  fill: #3a2414;
+}
+.mh-cone-seam {
+  fill: none;
+  stroke: color-mix(in oklab, var(--mh-ink) 35%, transparent);
+  stroke-width: 0.7;
+}
+.mh-cone-tail {
+  fill: color-mix(in oklab, var(--mh-paper-deep) 70%, white);
+  stroke: color-mix(in oklab, var(--mh-ink) 60%, transparent);
+  stroke-width: 0.8;
+}
+.mh-cone-shadow {
+  fill: rgba(40, 18, 6, 0.18);
+}
+
+/* ---- names, then the late lines */
+.mh-hero .mh-wait {
+  opacity: 0;
+}
+.mh-s3 .mh-names .mh-wait {
+  animation: mh-surface 1200ms var(--mh-ease-out) var(--d, 0ms) both;
+}
+.mh-s5 .mh-late {
+  animation: mh-rise 800ms var(--mh-ease-out) var(--d, 0ms) both;
+}
+.mh-s5 .mh-subtitle {
+  --d: 80ms;
+}
+.mh-s5 .mh-dateline {
+  --d: 220ms;
+}
+.mh-s5 .mh-find {
+  --d: 900ms;
+}
+
+@keyframes mh-surface {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+@keyframes mh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* If the script never runs, nothing stays hidden for long. */
+.mh-hero:not(.mh-s1) :is(.mh-lead, .mh-wait, .mh-initials, .mh-pop, .mh-turn) {
+  animation: mh-failsafe 600ms ease 6s both;
+}
+.mh-hero:not(.mh-s1) .mh-photo {
+  animation: mh-failsafe-clip 600ms ease 6s both;
+}
+@keyframes mh-failsafe {
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes mh-failsafe-clip {
+  to {
+    clip-path: circle(50% at 50% 50%);
+  }
+}
+
+.mh-names {
+  margin-top: 1.4rem;
+  color: var(--mh-ink);
+  font-family: var(--mh-font-display), serif;
+  font-weight: 400;
+  line-height: 1;
+  font-size: calc(var(--mh-name-k, 1) * clamp(3.1rem, 15vw, 5.4rem));
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.mh-name {
+  display: block;
+}
+.mh-names-pair {
+  display: grid;
+  width: min(100%, 22rem);
+  grid-template-columns: 1fr;
+}
+.mh-names-pair .mh-name-a {
+  justify-self: start;
+  text-align: left;
+}
+.mh-names-pair .mh-amp {
+  justify-self: center;
+  font-size: 0.5em;
+  color: var(--mh-line);
+  margin: -0.12em 0 -0.06em;
+  --d: 160ms;
+}
+.mh-names-pair .mh-name-b {
+  justify-self: end;
+  text-align: right;
+  --d: 280ms;
+}
+@media (min-width: 1024px) {
+  .mh-names {
+    font-size: calc(var(--mh-name-k, 1) * clamp(2.6rem, 4.2vw, 4.1rem));
+    margin-top: 1rem;
+  }
+}
+
+.mh-subtitle {
+  margin-top: 1.1rem;
+  font-size: 1.2rem;
+  font-weight: 300;
+  color: var(--mh-ink-soft);
+}
+
+.mh-dateline {
+  margin-top: 1rem;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.mh-find {
+  margin-top: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 22rem;
+}
+.mh-find-line {
+  font-size: 0.95rem;
+  color: var(--mh-ink-soft);
+  min-height: 1.6em;
+}
+
+/* ---- finding the initials */
+.mh-art {
+  transition: opacity 700ms ease;
+}
+.mh-found .mh-art {
+  opacity: 0.22;
+}
+.mh-found .mh-photo {
+  opacity: 0.45;
+}
+.mh-letter {
+  font-family: var(--mh-font-display), serif;
+  font-size: 25px;
+  text-anchor: middle;
+  stroke: none;
+}
+.mh-ink .mh-letter-base {
+  fill: var(--mh-line);
+}
+.mh-ink .mh-letter-glow,
+.mh-ink .mh-letter-lit {
+  fill: var(--mh-glow);
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.mh-found .mh-letter-glow {
+  opacity: 0.85;
+}
+.mh-found .mh-letter-lit {
+  opacity: 1;
+}
+.mh-initial {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 700ms var(--mh-ease-out);
+}
+.mh-found .mh-initial {
+  transform: scale(1.3);
+}
+.mh-ink .mh-ripple {
+  fill: none;
+  stroke: var(--mh-glow);
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mh-found .mh-ripple {
+  animation: mh-ripple 1300ms var(--mh-ease-out) 120ms both;
+}
+@keyframes mh-ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* ------------------------------------------------------------ tikki */
+
+.mh-tikki {
+  position: relative;
+  aspect-ratio: 1;
+  flex: none;
+}
+.mh-tikki > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mh-tikki-face {
+  position: absolute;
+  inset: 18%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1;
+}
+.mh-tikki-sm {
+  width: 4.75rem;
+}
+.mh-tikki-day {
+  font-size: 1.65rem;
+  color: var(--mh-ink);
+}
+.mh-tikki-mon {
+  font-size: 0.8rem;
+  color: var(--mh-line);
+  font-weight: 700;
+  margin-top: 0.1rem;
+}
+.mh-tikki-xl {
+  width: min(64vw, 15rem);
+}
+.mh-count-days {
+  font-size: clamp(3.4rem, 17vw, 4.6rem);
+  line-height: 1;
+  color: var(--mh-ink);
+  transition: opacity 600ms ease;
+}
+.mh-count-label {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--mh-line);
+  font-weight: 700;
+}
+.mh-count-word {
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--mh-ink);
+}
+.mh-count-line {
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.mh-num {
+  display: inline-block;
+  min-width: 1.35em;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ events */
+
+.mh-event {
+  padding: 1.75rem 0;
+}
+.mh-event + .mh-event {
+  background: radial-gradient(circle, var(--mh-line) 1.1px, transparent 1.6px) left top / 9px 4px repeat-x;
+}
+.mh-event:first-child {
+  padding-top: 0;
+}
+.mh-event-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+.mh-event-body {
+  margin-top: 1rem;
+}
+.mh-venue {
+  font-weight: 700;
+  color: var(--mh-ink);
+}
+.mh-note {
+  margin-top: 0.6rem;
+  font-weight: 300;
+  font-size: 0.98rem;
+}
+
+/* ------------------------------------------------------------ story: keri windows on the vine */
+
+.mh-moment {
+  position: relative;
+}
+.mh-moment-text {
+  position: relative;
+}
+.mh-moment-flower {
+  position: absolute;
+  left: -2.75rem;
+  top: 0.15rem;
+  width: 22px;
+  height: 22px;
+}
+@media (min-width: 640px) {
+  .mh-moment-flower {
+    left: -3rem;
+  }
+}
+.mh-keri {
+  position: relative;
+  width: min(58vw, 13.5rem);
+  aspect-ratio: 100 / 130;
+  margin: 0.4rem 0 1.4rem 0.5rem;
+}
+.mh-keri-right {
+  margin-left: auto;
+  margin-right: 0.5rem;
+}
+.mh-keri-right .mh-keri-window,
+.mh-keri-right .mh-keri-line {
+  transform: scaleX(-1);
+}
+.mh-keri-right .mh-keri-window img {
+  transform: scaleX(-1);
+}
+.mh-keri-window {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--mh-keri-mask) center / 100% 100% no-repeat;
+  mask: var(--mh-keri-mask) center / 100% 100% no-repeat;
+  background: var(--mh-paper-deep);
+}
+.mh-keri-window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mh-keri-line {
+  position: absolute;
+  top: -4.615%;
+  bottom: -4.615%;
+  left: -6%;
+  right: -6%;
+  width: 112%;
+  height: 109.23%;
+  overflow: visible;
+  pointer-events: none;
+}
+.mh-moment-date {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--mh-line);
+}
+
+/* ------------------------------------------------------------ gallery: fingertip frames */
+
+.mh-strip {
+  display: flex;
+  gap: 1.1rem;
+  margin: 1.75rem -1.25rem 0 0;
+  padding: 0.8rem 1.25rem 0.8rem 0.6rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 0.6rem;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.mh-strip::-webkit-scrollbar {
+  display: none;
+}
+.mh-strip-single {
+  justify-content: center;
+}
+.mh-finger {
+  position: relative;
+  flex: none;
+  width: min(60vw, 14rem);
+  aspect-ratio: 3 / 4.3;
+  border-radius: 999px 999px 1.4rem 1.4rem;
+  padding: 5px;
+  border: 1.2px solid var(--mh-line);
+  scroll-snap-align: start;
+}
+.mh-finger::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px 999px 1.8rem 1.8rem;
+  border: 2px dotted color-mix(in oklab, var(--mh-line) 80%, transparent);
+  pointer-events: none;
+}
+.mh-finger img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 999px 999px 1rem 1rem;
+  background: var(--mh-paper-deep);
+}
+.mh-strip-hint {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--mh-ink-soft);
+}
+
+/* ------------------------------------------------------------ buttons and fields */
+
+.mh-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border: 1.2px solid var(--mh-line);
+  border-radius: 999px;
+  color: var(--mh-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--mh-ease-out),
+    background-color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.mh-btn:active {
+  transform: scale(0.97);
+}
+.mh-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mh-btn:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--mh-line) 9%, transparent);
+  }
+}
+.mh-btn-quiet {
+  min-height: 2.75rem;
+  padding: 0.4rem 1.2rem;
+  border-style: dashed;
+  font-weight: 400;
+}
+.mh-btn-round {
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.25rem;
+}
+.mh-btn-primary {
+  min-height: 3.25rem;
+  background: var(--mh-line);
+  color: var(--mh-paper-light);
+  font-size: 1.05rem;
+}
+.mh-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  border: 1.5px dotted color-mix(in oklab, var(--mh-paper-light) 75%, transparent);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mh-btn-primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--mh-line) 88%, black);
+  }
+}
+
+.mh-label,
+.mh-field label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--mh-ink-soft);
+}
+.mh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.mh-field input,
+.mh-field textarea {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.9rem;
+  border: 1.2px solid color-mix(in oklab, var(--mh-line) 55%, transparent);
+  border-radius: 0.9rem;
+  background: color-mix(in oklab, var(--mh-paper-light) 80%, transparent);
+  color: var(--mh-ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  resize: none;
+  transition: border-color 200ms ease;
+}
+.mh-field input:focus,
+.mh-field textarea:focus {
+  outline: 2px solid var(--mh-line);
+  outline-offset: 1px;
+  border-color: var(--mh-line);
+}
+
+.mh-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.35rem 0.25rem;
+  text-align: left;
+  font-size: 1.05rem;
+  color: var(--mh-ink);
+  border-radius: 0.8rem;
+  cursor: pointer;
+  transition: transform 160ms var(--mh-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.mh-choice:active {
+  transform: scale(0.985);
+}
+.mh-choice-keri {
+  width: 20px;
+  height: 27px;
+  flex: none;
+  transition: transform 260ms var(--mh-ease-out);
+}
+.mh-choice[aria-checked="true"] .mh-choice-keri {
+  transform: rotate(-12deg) scale(1.08);
+}
+.mh-choice[aria-checked="true"] {
+  font-weight: 700;
+}
+
+.mh-error {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--mh-line);
+}
+.mh-closed {
+  font-weight: 300;
+  font-size: 1.1rem;
+  max-width: 30ch;
+}
+
+.mh-thanks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.mh-thanks-lotus {
+  width: 6.5rem;
+}
+.mh-thanks-lotus .mh-draw {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: mh-pipe 1300ms var(--mh-ease-in-out) 150ms forwards;
+}
+@keyframes mh-pipe {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ------------------------------------------------------------ closing + footer */
+
+.mh-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 3.5rem 0 3rem;
+  margin-left: -2.35rem;
+}
+@media (min-width: 640px) {
+  .mh-closing {
+    margin-left: -2.5rem;
+  }
+}
+.mh-peacocks {
+  width: min(84vw, 21rem);
+}
+.mh-closing-line {
+  margin-top: 1.6rem;
+  max-width: 15ch;
+  font-size: clamp(1.8rem, 8vw, 2.3rem);
+  line-height: 1.2;
+  color: var(--mh-ink);
+}
+
+.mh-footer {
+  padding: 1.5rem 1rem 2.5rem;
+  text-align: center;
+}
+.mh-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.85rem;
+  color: var(--mh-ink-soft);
+  text-underline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mh-footer a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ------------------------------------------------------------ reduced motion: drawn already, nothing moves */
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-cone-layer {
+    display: none;
+  }
+  .mh-hero .mh-lead {
+    opacity: 1 !important;
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .mh-hero .mh-b1 .mh-pop,
+  .mh-hero .mh-b2 .mh-pop,
+  .mh-hero .mh-b4 .mh-pop,
+  .mh-hero .mh-initials,
+  .mh-hero .mh-b4 .mh-turn {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .mh-ink {
+    filter: none !important;
+    transition: none !important;
+  }
+  .mh-photo {
+    clip-path: none !important;
+    transition: opacity 300ms ease !important;
+  }
+  .mh-s3 .mh-names .mh-wait,
+  .mh-s5 .mh-late {
+    animation: mh-fade 350ms ease both !important;
+  }
+  .mh-found .mh-initial {
+    transform: none;
+  }
+  .mh-found .mh-ripple {
+    animation: none;
+  }
+  .mh-thanks-lotus .mh-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .mh-btn,
+  .mh-choice,
+  .mh-choice-keri {
+    transition: none;
+  }
+}

@@ -1,0 +1,852 @@
+/*
+ * Kolam template. Spacing and simple sizes are Tailwind utilities in the
+ * components; this file holds the materials (floor, silk, korvai, pallu), the
+ * kolam's choreography and the form controls. Every class is prefixed kl-.
+ */
+
+.kl-root {
+  --kl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --kl-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --kl-edge-w: 12px;
+  font-family: var(--kl-font-text);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--kl-thread);
+  background: var(--kl-silk);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@media (min-width: 640px) {
+  .kl-root {
+    --kl-edge-w: 26px;
+  }
+}
+@media (min-width: 1024px) {
+  .kl-root {
+    --kl-edge-w: 40px;
+  }
+}
+
+.kl-display {
+  font-family: var(--kl-font-display);
+  line-height: 1.08;
+}
+
+.kl-thread {
+  color: var(--kl-thread);
+}
+.kl-thread-soft {
+  color: var(--kl-thread-soft);
+}
+.kl-zari-text {
+  color: var(--kl-zari-text);
+}
+.kl-on-korvai-soft {
+  color: var(--kl-on-korvai-soft);
+}
+
+.kl-root :focus-visible {
+  outline: 2px solid var(--kl-zari);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.kl-pallu :focus-visible {
+  outline-color: var(--kl-on-korvai);
+}
+
+/* ------------------------------------------------------------ the threshold (hero) */
+
+.kl-threshold {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 28px 16px 84px;
+  overflow: hidden;
+  color: var(--kl-on-floor);
+  background-color: var(--kl-floor);
+  /* A polished oxide floor: one soft pool of light where the kolam is drawn. */
+  background-image:
+    radial-gradient(70% 48% at 50% 42%, color-mix(in oklab, var(--kl-floor-lit) 55%, transparent) 0%, transparent 100%),
+    radial-gradient(140% 60% at 50% 120%, color-mix(in oklab, black 35%, transparent), transparent 70%);
+}
+
+/* Dawn: when the loop closes, warm light rises over the floor. */
+.kl-threshold-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(90% 55% at 50% 108%, color-mix(in oklab, var(--kl-kanakambaram) 26%, transparent), transparent 72%);
+  transition: opacity 2200ms var(--kl-ease-out);
+}
+:is([data-kl-stage="closed"], [data-kl-stage="open"]) .kl-threshold-glow {
+  opacity: 1;
+}
+
+.kl-hero-grid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  text-align: center;
+}
+
+.kl-invocation {
+  font-size: 1.18rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--kl-on-floor-soft);
+}
+
+.kl-gateway {
+  position: relative;
+  width: min(80vw, 21rem, calc((100svh - 400px) * 0.6875));
+  min-width: 15.5rem;
+  aspect-ratio: 22 / 32;
+  touch-action: manipulation;
+}
+
+.kl-kolam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* Rice flour is a powder: a fixed speckle mask over the whole drawing. */
+  -webkit-mask-image: var(--kl-grain);
+  mask-image: var(--kl-grain);
+  -webkit-mask-size: 160px 160px;
+  mask-size: 160px 160px;
+}
+
+.kl-skip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kl-dot {
+  fill: var(--kl-flour);
+  opacity: 0;
+  transform: scale(0.25);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-kl-stage="drawing"] .kl-dot {
+  animation: kl-dot 300ms var(--kl-ease-out) calc(350ms + var(--i) * 10.5ms) forwards;
+}
+:is([data-kl-stage="closed"], [data-kl-stage="open"]) .kl-dot {
+  opacity: 0.92;
+  transform: none;
+}
+@keyframes kl-dot {
+  to {
+    opacity: 0.92;
+    transform: none;
+  }
+}
+
+.kl-line path {
+  fill: none;
+  stroke: var(--kl-flour);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Hidden until the pour begins; scripts draw it with real-length dashes (hero.tsx). */
+.kl-line {
+  opacity: 0;
+}
+.kl-line-dust {
+  stroke-width: 0.46;
+  opacity: 0.2;
+  transition: opacity 1400ms ease;
+}
+.kl-line-core {
+  stroke-width: 0.17;
+}
+:is([data-kl-stage="closed"], [data-kl-stage="open"]) .kl-line {
+  opacity: 1;
+}
+/* The flour settles once the loop is closed. */
+:is([data-kl-stage="closed"], [data-kl-stage="open"]) .kl-line-dust {
+  opacity: 0.12;
+}
+
+/* The fingertip pouring the flour. */
+.kl-head {
+  fill: var(--kl-flour);
+  stroke: var(--kl-flour);
+  stroke-opacity: 0.28;
+  stroke-width: 0.7;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+[data-kl-stage="drawing"] .kl-head {
+  animation: kl-fade-in 240ms linear 1200ms forwards;
+}
+
+/* The window inside the gateway blooms open from its centre when the loop closes. */
+.kl-window {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--kl-floor-lit) 70%, var(--kl-floor));
+  clip-path: inset(50% 50% 50% 50% round 3px);
+}
+.kl-window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.1);
+}
+[data-kl-stage="closed"] .kl-window {
+  animation: kl-bloom 1300ms var(--kl-ease-in-out) 120ms forwards;
+}
+[data-kl-stage="closed"] .kl-window img {
+  animation: kl-settle 1900ms var(--kl-ease-out) 120ms forwards;
+}
+[data-kl-stage="open"] .kl-window {
+  clip-path: none;
+}
+[data-kl-stage="open"] .kl-window img {
+  transform: none;
+}
+@keyframes kl-bloom {
+  to {
+    clip-path: inset(0 0 0 0 round 3px);
+  }
+}
+@keyframes kl-settle {
+  to {
+    transform: none;
+  }
+}
+
+.kl-window-empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(80% 60% at 50% 38%, color-mix(in oklab, #ffb347 18%, transparent), transparent 75%);
+}
+
+/* Words: the invocation comes first, the names when the loop has closed. */
+.kl-early,
+.kl-after {
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(6px);
+}
+:is([data-kl-stage="drawing"], [data-kl-stage="closed"]) .kl-early {
+  animation: kl-arrive 900ms var(--kl-ease-out) 150ms forwards;
+}
+[data-kl-stage="closed"] .kl-after {
+  animation: kl-arrive 1000ms var(--kl-ease-out) calc(520ms + var(--d, 0ms)) forwards;
+}
+[data-kl-stage="open"] :is(.kl-early, .kl-after) {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+@keyframes kl-arrive {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes kl-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Scripts never ran (blocked, failed): show the finished threshold after a moment. */
+[data-kl-stage="idle"] :is(.kl-early, .kl-after, .kl-dot) {
+  animation: kl-arrive 700ms ease 5s forwards;
+}
+[data-kl-stage="idle"] .kl-window {
+  animation: kl-bloom 700ms ease 5s forwards;
+}
+[data-kl-stage="idle"] .kl-window img {
+  animation: kl-settle 700ms ease 5s forwards;
+}
+[data-kl-stage="idle"] .kl-line {
+  animation: kl-fade-in 700ms ease 5s forwards;
+}
+
+.kl-names {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1em;
+  margin: 6px 0 0;
+}
+.kl-name {
+  display: block;
+  font-family: var(--kl-font-display);
+  font-size: clamp(2.7rem, 12.5vw, 4.4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  color: var(--kl-on-floor);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.kl-name-single {
+  font-size: min(clamp(2.4rem, 11vw, 4rem), calc(188cqi / var(--kl-fit, 8)));
+  line-height: 1.04;
+}
+.kl-amp {
+  display: block;
+  font-family: var(--kl-font-text);
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--kl-on-floor-soft);
+}
+.kl-subtitle {
+  font-family: var(--kl-font-display);
+  font-size: 1.32rem;
+  font-weight: 300;
+  color: var(--kl-on-floor);
+}
+.kl-hero-when {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  font-size: 1rem;
+  color: var(--kl-on-floor-soft);
+}
+.kl-hero-when-name {
+  font-family: var(--kl-font-display);
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--kl-on-floor);
+}
+.kl-hero-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  container-type: inline-size;
+}
+.kl-names .kl-name:not(.kl-name-single) {
+  font-size: min(clamp(2.7rem, 12.5vw, 4.4rem), calc(188cqi / var(--kl-fit, 8)));
+}
+
+@media (min-width: 1024px) {
+  .kl-threshold {
+    padding: 48px 48px 96px;
+  }
+  .kl-hero-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 27rem);
+    grid-template-areas:
+      "gate inv"
+      "gate words";
+    grid-template-rows: 1fr 1fr;
+    column-gap: 5rem;
+    row-gap: 0;
+    width: auto;
+    text-align: left;
+  }
+  .kl-gateway {
+    grid-area: gate;
+    width: min(25rem, calc((100svh - 120px) * 0.6875));
+  }
+  .kl-hero-invocation {
+    grid-area: inv;
+    align-self: end;
+    margin-bottom: 28px;
+  }
+  .kl-hero-words {
+    grid-area: words;
+    align-self: start;
+    align-items: flex-start;
+  }
+  .kl-names,
+  .kl-hero-when {
+    align-items: flex-start;
+  }
+  .kl-names .kl-name:not(.kl-name-single) {
+    font-size: min(4.6rem, calc(188cqi / var(--kl-fit, 8)));
+  }
+}
+
+/* ------------------------------------------------------------ silk body */
+
+.kl-silk {
+  position: relative;
+  padding: 0 var(--kl-edge-w) 40px;
+  background-color: var(--kl-silk);
+  /* Pulli buttas over a slow sheen, the way silk catches light. */
+  background-image:
+    var(--kl-butta),
+    linear-gradient(118deg, transparent 22%, color-mix(in oklab, var(--kl-silk-lit) 70%, transparent) 48%, transparent 74%);
+  background-size:
+    64px 64px,
+    100% 100%;
+}
+
+.kl-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--kl-edge-w);
+  background-image: var(--kl-korvai-v);
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+  pointer-events: none;
+}
+.kl-edge-left {
+  left: 0;
+}
+.kl-edge-right {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+/* The thoranam hangs at the top of the house, across the whole width. */
+.kl-thoranam {
+  position: relative;
+  z-index: 1;
+  height: 54px;
+  margin: 0 calc(var(--kl-edge-w) * -1);
+  background-image: var(--kl-thoranam);
+  background-size: auto 54px;
+  background-repeat: repeat-x;
+  background-position: center top;
+}
+
+.kl-column {
+  position: relative;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+.kl-section {
+  padding: 52px 0;
+  text-align: center;
+}
+
+.kl-heading {
+  font-size: clamp(2rem, 8.6vw, 2.5rem);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.kl-lead {
+  font-size: 1.3rem;
+  font-weight: 300;
+  color: var(--kl-zari-text);
+}
+
+.kl-side-name {
+  font-size: clamp(2rem, 9vw, 2.5rem);
+  font-weight: 600;
+}
+.kl-weds {
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: var(--kl-zari-text);
+}
+
+.kl-message {
+  font-size: 1.12rem;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.kl-jasmine {
+  height: auto;
+  overflow: visible;
+}
+
+.kl-count[data-ready="false"] {
+  opacity: 0;
+}
+.kl-count {
+  transition: opacity 600ms ease;
+}
+
+/* Events: silk swatches with the korvai woven across the top. */
+.kl-event {
+  position: relative;
+  padding: 36px 22px 24px;
+  text-align: left;
+  background: color-mix(in oklab, var(--kl-silk-deep) 62%, var(--kl-silk));
+  border-radius: 2px 2px 14px 14px;
+}
+.kl-event::before,
+.kl-event-featured::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background-image: var(--kl-korvai-h);
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+.kl-event::before {
+  top: 0;
+}
+.kl-event-featured {
+  padding-bottom: 40px;
+  border-radius: 2px;
+}
+.kl-event-featured::after {
+  bottom: 0;
+  transform: scaleY(-1);
+}
+.kl-event-name {
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+.kl-event-window {
+  margin-top: 6px;
+  font-size: clamp(2rem, 9.5vw, 2.6rem);
+  font-weight: 300;
+  color: var(--kl-zari-text);
+  font-variant-numeric: tabular-nums;
+}
+.kl-event-facts {
+  display: grid;
+  grid-template-columns: 4.1rem 1fr;
+  gap: 12px 14px;
+  margin-top: 20px;
+  font-size: 1.04rem;
+  line-height: 1.45;
+}
+.kl-event-facts dt {
+  color: var(--kl-thread-soft);
+  font-size: 0.95rem;
+  padding-top: 1px;
+}
+
+/* Story: each moment is a pulli circled by its loop, joined by a row of dots. */
+.kl-story {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.kl-story::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 30px;
+  bottom: 30px;
+  width: 2px;
+  background-image: radial-gradient(circle, var(--kl-zari) 1px, transparent 1.4px);
+  background-size: 2px 10px;
+  opacity: 0.7;
+}
+.kl-story-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 16px;
+}
+.kl-story-pulli {
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  color: var(--kl-zari);
+  background: var(--kl-silk);
+  border-radius: 50%;
+}
+.kl-story-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: 10px;
+  border-radius: 2px 2px 14px 14px;
+}
+
+/* Gallery strip */
+.kl-strip {
+  display: flex;
+  gap: 12px;
+  width: calc(100% + 28px);
+  margin: 0 -14px;
+  padding: 4px 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 14px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.kl-strip::-webkit-scrollbar {
+  display: none;
+}
+.kl-strip-item {
+  flex: 0 0 78%;
+  margin: 0;
+  scroll-snap-align: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 2px 2px 14px 14px;
+  background: var(--kl-silk-deep);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--kl-zari) 45%, transparent);
+}
+.kl-strip-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+@media (min-width: 640px) {
+  .kl-strip-item {
+    flex-basis: 46%;
+  }
+}
+.kl-pager {
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: 0 5px;
+  border-radius: 50%;
+  border: 1px solid var(--kl-zari);
+  transition:
+    background-color 200ms ease,
+    transform 200ms var(--kl-ease-out);
+}
+.kl-pager[data-on="true"] {
+  background: var(--kl-zari);
+  transform: scale(1.3);
+}
+
+/* ------------------------------------------------------------ buttons and fields */
+
+.kl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border: 1px solid color-mix(in oklab, var(--kl-zari-text) 70%, transparent);
+  border-radius: 999px;
+  color: var(--kl-thread);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--kl-ease-out),
+    background-color 200ms ease,
+    opacity 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.kl-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.kl-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kl-btn:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--kl-zari) 16%, transparent);
+  }
+}
+.kl-btn-round {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+}
+.kl-btn-primary {
+  border-color: var(--kl-button);
+  background: var(--kl-button);
+  color: var(--kl-button-ink);
+  font-weight: 600;
+  min-height: 3.1rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kl-btn-primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--kl-button) 88%, white);
+  }
+}
+.kl-btn-on-korvai {
+  color: var(--kl-on-korvai);
+  border-color: color-mix(in oklab, var(--kl-on-korvai) 55%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .kl-btn-on-korvai:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--kl-on-korvai) 12%, transparent);
+  }
+}
+
+.kl-label {
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--kl-on-korvai-soft);
+}
+
+/* Fields are paper slips on the pallu: light, with dark ink, legible on every palette. */
+.kl-field {
+  width: 100%;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--kl-jasmine) 94%, var(--kl-korvai));
+  color: var(--kl-ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.kl-field:focus {
+  outline: none;
+  border-color: var(--kl-korvai-zari);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--kl-korvai-zari) 45%, transparent);
+}
+
+.kl-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1.1rem 0.5rem 0.8rem;
+  border: 1px solid color-mix(in oklab, var(--kl-on-korvai) 35%, transparent);
+  border-radius: 999px;
+  color: var(--kl-on-korvai);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    transform 160ms var(--kl-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.kl-choice:active {
+  transform: scale(0.985);
+}
+.kl-choice[aria-checked="true"] {
+  background: var(--kl-on-korvai);
+  border-color: var(--kl-on-korvai);
+  color: var(--kl-korvai);
+  font-weight: 600;
+}
+.kl-choice-loop {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 420ms var(--kl-ease-out);
+}
+.kl-choice[aria-checked="true"] .kl-choice-loop {
+  stroke-dashoffset: 0;
+}
+
+.kl-error {
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  background: var(--kl-jasmine);
+  color: #8a1020;
+  font-size: 0.98rem;
+}
+
+/* ------------------------------------------------------------ the pallu */
+
+.kl-pallu {
+  position: relative;
+  color: var(--kl-on-korvai);
+  background-color: var(--kl-korvai);
+  background-image: radial-gradient(120% 40% at 50% 0%, color-mix(in oklab, var(--kl-korvai-deep) 60%, transparent), transparent 70%);
+}
+/* Where the body meets the pallu, the border's temple teeth point up into the silk. */
+.kl-pallu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -11px;
+  height: 12px;
+  background-image: var(--kl-korvai-h);
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  transform: scaleY(-1);
+}
+/* Rettai pettu: the zari stripes that open a pallu. */
+.kl-pallu-bands {
+  height: 46px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0 9px,
+    var(--kl-korvai-zari) 9px 11px,
+    transparent 11px 14px,
+    var(--kl-korvai-zari) 14px 15px,
+    transparent 15px 19px,
+    var(--kl-silk) 19px 28px,
+    transparent 28px 32px,
+    var(--kl-korvai-zari) 32px 33px,
+    transparent 33px 36px,
+    var(--kl-korvai-zari) 36px 38px,
+    transparent 38px
+  );
+}
+.kl-pallu .kl-section {
+  padding: 40px 0;
+}
+.kl-pallu .kl-lead {
+  color: var(--kl-on-korvai-soft);
+}
+.kl-closing-mark,
+.kl-thanks-mark {
+  color: var(--kl-korvai-zari);
+}
+.kl-made-with {
+  font-size: 0.86rem;
+  color: var(--kl-on-korvai-soft);
+  text-underline-offset: 4px;
+}
+.kl-made-with:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------ reduced motion: nothing draws, all is there */
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-root *,
+  .kl-root *::before,
+  .kl-root *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .kl-head {
+    display: none;
+  }
+  [data-kl-stage] :is(.kl-early, .kl-after, .kl-window) {
+    animation: kl-fade-in 400ms ease both !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+  [data-kl-stage] .kl-window img {
+    transform: none !important;
+  }
+  .kl-choice-loop {
+    transition: none !important;
+  }
+}

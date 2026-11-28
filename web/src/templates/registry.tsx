@@ -1,30 +1,56 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
-import type { PublicSite } from "@/lib/api/types";
+import { catalogEntry } from "./catalog";
+import type { TemplateProps, ViewableSite } from "./kit/types";
 import { PlaceholderTemplate } from "./placeholder";
-import { royalDemoSite } from "./royal-engagement/demo";
+import { BalloonPop } from "./balloon-birthday";
+import { CinemaAnniversary } from "./cinema-anniversary";
+import { DiyaCelebration } from "./diya-celebration";
+import { KolamWedding } from "./kolam-wedding";
+import { LullabyBabyShower } from "./lullaby-babyshower";
+import { MehendiEngagement } from "./mehendi-engagement";
+import { NeonBirthday } from "./neon-birthday";
+import { PhulkariWedding } from "./phulkari-wedding";
+import { ToranHousewarming } from "./toran-housewarming";
 import { RoyalEngagement } from "./royal-engagement";
 
-export type ViewableSite = Extract<PublicSite, { state: "ACTIVE" | "TRIAL" }>;
-export type TemplateComponent = ComponentType<{ site: ViewableSite; preview?: boolean }>;
-
-interface TemplateEntry {
-  component: TemplateComponent;
-  /** Sample data for /templates/<key>/preview — the "see it before you choose it" page. */
-  demo?: () => ViewableSite;
-}
+export type { TemplateProps, ViewableSite } from "./kit/types";
+export type TemplateComponent = ComponentType<TemplateProps>;
 
 /**
- * templateKey (backend `templates.key`) → design. Keys without an entry render
- * the placeholder until their design exists.
+ * templateKey (backend `templates.key`) → design. Each template folder
+ * exports meta (meta.ts) and demo (demo.ts), listed in catalog.ts, and its
+ * component (index.tsx), listed here. Keys without a component render the
+ * placeholder.
  */
-const TEMPLATES: Record<string, TemplateEntry> = {
-  "engagement-royal": { component: RoyalEngagement, demo: royalDemoSite },
+const COMPONENTS: Record<string, TemplateComponent> = {
+  "engagement-royal": RoyalEngagement,
+  "engagement-mehendi": MehendiEngagement,
+  "wedding-kolam": KolamWedding,
+  "wedding-phulkari": PhulkariWedding,
+  "birthday-neon": NeonBirthday,
+  "birthday-balloons": BalloonPop,
+  "anniversary-cinema": CinemaAnniversary,
+  "housewarming-toran": ToranHousewarming,
+  "babyshower-lullaby": LullabyBabyShower,
+  "other-diya": DiyaCelebration,
 };
 
-export function renderTemplate(site: ViewableSite, options: { preview?: boolean } = {}): ReactElement {
-  return createElement(TEMPLATES[site.templateKey]?.component ?? PlaceholderTemplate, { site, preview: options.preview });
+/** Retired catalogue keys still render a real design, so no site is ever left on the placeholder. */
+const ALIASES: Record<string, string> = {
+  "engagement-classic": "engagement-royal",
+  "wedding-classic": "wedding-phulkari",
+  "birthday-classic": "birthday-balloons",
+};
+
+export function templateComponentFor(templateKey: string): TemplateComponent {
+  return COMPONENTS[templateKey] ?? COMPONENTS[ALIASES[templateKey] ?? ""] ?? PlaceholderTemplate;
 }
 
+export function renderTemplate(site: ViewableSite, options: { preview?: boolean; skipIntro?: boolean } = {}): ReactElement {
+  return createElement(templateComponentFor(site.templateKey), { site, preview: options.preview, skipIntro: options.skipIntro });
+}
+
+/** Sample site for /templates/<key>/preview — the "see it before you choose it" page. */
 export function demoSiteFor(templateKey: string): ViewableSite | null {
-  return TEMPLATES[templateKey]?.demo?.() ?? null;
+  return COMPONENTS[templateKey] ? (catalogEntry(templateKey)?.demo() ?? null) : null;
 }

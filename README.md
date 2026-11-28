@@ -29,8 +29,23 @@ docs/      Product, architecture, data model, GCP deployment runbook
 ## Status
 
 - **Backend: complete for V1.** Sign-in (email/password + Google), templates, site CRUD, slugs, publish/unpublish, photos, the 2-hour trial and lock, visit counting, aggregated "someone tried to view" emails, RSVP, Razorpay activation with webhook and reconciliation.
-- **Web: app screens are functional placeholders** — every flow works end to end with plain pages (the editor edits content as JSON); they are replaced one by one when their designs arrive.
-- **First real template: Jharokha** (`engagement-royal`) — a royal Indian engagement invitation that opens from a velvet envelope with a wax seal. See it with sample content at `http://localhost:3100/templates/engagement-royal/preview`; design notes in [`web/src/templates/royal-engagement/DESIGN.md`](web/src/templates/royal-engagement/DESIGN.md).
+- **The studio** — `http://localhost:3100/create`: choose the occasion, choose a design (each shown live), answer five short questions while the real invitation updates beside them, then sign up right there and land in the editor. No account is needed until saving; the draft and photos wait in the browser. The editor (`/dashboard/sites/<id>`) has every section as plain fields, saves automatically, and keeps the live preview alongside; publishing, activation, sharing and replies live there too. Design notes: [`web/src/studio/DESIGN.md`](web/src/studio/DESIGN.md).
+- **Templates** — each is a real design with its own concept, opening moment and palettes, in `web/src/templates/<name>/` (see its `DESIGN.md`). Preview any of them with sample content at `/templates/<key>/preview`:
+
+  | Occasion | Template | Key |
+  | :-- | :-- | :-- |
+  | Engagement | Jharokha — velvet envelope and wax seal | `engagement-royal` |
+  | Engagement | Mehendi — a henna mandala that hides the couple's initials | `engagement-mehendi` |
+  | Wedding | Kolam — a rice-flour kolam in one continuous line, Kanjeevaram silk | `wedding-kolam` |
+  | Wedding | Phulkari — a bagh that stitches itself, names embroidered | `wedding-phulkari` |
+  | Birthday | Neon Night — a neon sign that flickers on | `birthday-neon` |
+  | Birthday | Balloon Pop — pop the balloons to reveal the party | `birthday-balloons` |
+  | Anniversary | Silver Screen — curtains part on a 70s title card | `anniversary-cinema` |
+  | Baby shower | Lullaby — a felt crib mobile you can swing | `babyshower-lullaby` |
+  | Housewarming | Toran — the front door swings open on griha pravesh | `housewarming-toran` |
+  | Something else | Diya — light the first lamp and the courtyard follows | `other-diya` |
+
+- **Sign-in and forgot-password pages** are still functional placeholders until their designs arrive.
 
 ## Run it locally
 

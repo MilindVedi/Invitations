@@ -1,4 +1,4 @@
-import type { ViewableSite } from "../registry";
+import type { ViewableSite } from "../kit/types";
 
 /**
  * Sample data for /templates/engagement-royal/preview — the same shape a real

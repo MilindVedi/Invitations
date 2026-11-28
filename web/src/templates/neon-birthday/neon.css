@@ -1,0 +1,1108 @@
+/*
+ * Neon Night. Layout and type sizes are mostly Tailwind utilities in the
+ * components; this file holds the materials (brick, glass, paper), the sign
+ * and its strike, and the objects on the wall. Every class is prefixed nn-.
+ */
+
+.nn-root {
+  --nn-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --nn-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --nn-gutter: 1.5rem;
+  position: relative;
+  overflow-x: clip;
+  min-height: 100svh;
+  font-family: var(--nn-font-text), sans-serif;
+  font-size: 1.0625rem;
+  color: var(--nn-text);
+  background-color: var(--nn-wall-dim);
+  background-image: var(--nn-brick);
+  background-size: 165px 120px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.nn-display {
+  font-family: var(--nn-font-neon), sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+.nn-root :focus-visible {
+  outline: 2.5px solid var(--nn-tube-b);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ------------------------------------------------------------ hero: the wall */
+
+.nn-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 3.5rem var(--nn-gutter) 4rem;
+  overflow: hidden;
+}
+/* Edges of the wall fall into shadow; the bottom eases into the ambient wall. */
+.nn-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 42%, transparent 45%, color-mix(in oklab, var(--nn-wall-deep) 70%, transparent) 100%),
+    linear-gradient(to bottom, transparent 82%, color-mix(in oklab, var(--nn-wall-dim) 60%, transparent));
+}
+
+.nn-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.nn-wall-lit {
+  background-color: var(--nn-wall);
+  background-image: var(--nn-brick-lit);
+  background-size: 165px 120px;
+  -webkit-mask-image: radial-gradient(62% 46% at 50% 40%, #000 0%, rgba(0, 0, 0, 0.7) 38%, transparent 100%);
+  mask-image: radial-gradient(62% 46% at 50% 40%, #000 0%, rgba(0, 0, 0, 0.7) 38%, transparent 100%);
+}
+.nn-glow {
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(50% 24% at 50% 30%, color-mix(in oklab, var(--nn-tube-a) 46%, transparent), transparent 100%),
+    radial-gradient(62% 36% at 50% 46%, color-mix(in oklab, var(--nn-tube-b) 38%, transparent), transparent 100%);
+}
+
+.nn-hero-inner {
+  position: relative;
+  width: min(100%, 36rem);
+  margin: 0 auto;
+}
+@media (min-width: 1024px) {
+  .nn-hero-inner {
+    width: min(100%, 44rem);
+  }
+}
+
+/* ------------------------------------------------------------ the sign */
+
+.nn-board-wrap {
+  position: relative;
+}
+.nn-board {
+  margin: 0;
+  font-weight: 400;
+}
+.nn-sign {
+  --nn-so: 13px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  container-type: inline-size;
+  padding: 8% 6% 7.5%;
+  border-radius: 16px;
+  font-family: var(--nn-font-neon), sans-serif;
+  /* Clear acrylic: barely there, an edge that catches light, a soft shadow on the wall behind. */
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 38%, rgba(255, 255, 255, 0.045));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 26px 40px -24px rgba(0, 0, 0, 0.55);
+}
+.nn-sign::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--nn-tube-a) 55%, transparent),
+    inset 0 0 26px color-mix(in oklab, var(--nn-tube-b) 16%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nn-standoff {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #d8d3da 22%, #8b848e 62%, #423b45 100%);
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.nn-tube {
+  position: relative;
+  display: grid;
+  line-height: 1;
+}
+.nn-tube > * {
+  grid-area: 1 / 1;
+}
+.nn-tube-a {
+  --tube: var(--nn-tube-a);
+  --core: var(--nn-core-a);
+  --strike: nn-strike-a;
+}
+.nn-tube-b {
+  --tube: var(--nn-tube-b);
+  --core: var(--nn-core-b);
+  --strike: nn-strike-b;
+}
+
+/* Unlit: milky glass with a little colour, casting a faint shadow. */
+.nn-glass {
+  color: color-mix(in oklab, var(--nn-glass) 78%, var(--tube));
+  opacity: 0.6;
+  text-shadow: 0 0.04em 0.03em rgba(0, 0, 0, 0.35);
+}
+/* Lit: a white-hot core inside the coloured tube, then the halo. */
+.nn-light {
+  color: var(--core);
+  text-shadow:
+    0 0 0.015em var(--tube),
+    0 0 0.05em var(--tube),
+    0 0 0.13em var(--tube),
+    0 0 0.32em color-mix(in oklab, var(--tube) 62%, transparent),
+    0 0 0.7em color-mix(in oklab, var(--tube) 36%, transparent);
+  will-change: opacity;
+}
+
+.nn-name {
+  text-align: center;
+  line-height: 1.04;
+}
+
+/* Big numerals are double-line: two parallel tubes tracing each digit's outline. */
+.nn-number {
+  margin-top: 0.04em;
+  line-height: 0.86;
+  letter-spacing: 0.02em;
+}
+.nn-outline {
+  color: transparent;
+  text-shadow: none;
+}
+.nn-glass.nn-outline {
+  -webkit-text-stroke: 0.024em color-mix(in oklab, var(--nn-glass) 75%, var(--tube));
+  filter: drop-shadow(0 0.012em 0.01em rgba(0, 0, 0, 0.35));
+}
+.nn-light.nn-outline {
+  -webkit-text-stroke: 0.017em var(--core);
+  filter: drop-shadow(0 0 0.008em var(--tube)) drop-shadow(0 0 0.03em var(--tube)) drop-shadow(0 0 0.09em color-mix(in oklab, var(--tube) 75%, transparent));
+}
+
+.nn-swash {
+  width: 62cqi;
+  margin-top: 4cqi;
+}
+.nn-swash svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.nn-swash .nn-glass path {
+  stroke: color-mix(in oklab, var(--nn-glass) 75%, var(--tube));
+}
+.nn-swash .nn-light path {
+  stroke: var(--core);
+}
+.nn-swash .nn-light,
+.nn-spark-light {
+  filter: drop-shadow(0 0 1px var(--tube)) drop-shadow(0 0 4px var(--tube)) drop-shadow(0 0 12px color-mix(in oklab, var(--tube) 70%, transparent));
+}
+
+.nn-spark {
+  --strike: nn-strike-c;
+  position: absolute;
+  display: grid;
+  width: 9cqi;
+  aspect-ratio: 1;
+}
+.nn-spark > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nn-spark-glass {
+  opacity: 0.6;
+}
+.nn-spark-glass path {
+  stroke: color-mix(in oklab, var(--nn-glass) 75%, var(--tube));
+}
+.nn-spark-light path {
+  stroke: var(--core);
+}
+.nn-spark-1 {
+  left: 9%;
+  top: 14%;
+}
+.nn-spark-2 {
+  right: 9%;
+  bottom: 15%;
+  width: 6.5cqi;
+}
+
+/* ------------------------------------------------------------ the strike */
+
+.nn-hero[data-nn-power="dark"] .nn-light,
+.nn-hero[data-nn-power="dark"] .nn-wash,
+.nn-hero[data-nn-power="dark"] .nn-sign::after {
+  opacity: 0;
+}
+.nn-hero[data-nn-power="on"] .nn-light {
+  animation: var(--strike) var(--nn-strike-dur, 3000ms) linear both;
+}
+.nn-hero[data-nn-power="on"] .nn-wash,
+.nn-hero[data-nn-power="on"] .nn-sign::after {
+  animation: nn-strike-wall var(--nn-strike-dur, 3000ms) linear both;
+}
+.nn-hero[data-nn-power="lit"] .nn-sign::after {
+  opacity: 1;
+}
+.nn-hero[data-nn-power="off"] .nn-light,
+.nn-hero[data-nn-power="off"] .nn-wash,
+.nn-hero[data-nn-power="off"] .nn-sign::after {
+  animation: nn-die 320ms var(--nn-ease-out) both;
+}
+
+/* The name catches first, with a stutter. */
+@keyframes nn-strike-a {
+  0%, 5% { opacity: 0; }
+  6% { opacity: 0.9; }
+  8% { opacity: 0.05; }
+  14% { opacity: 0; }
+  15% { opacity: 0.7; }
+  16% { opacity: 0.15; }
+  18% { opacity: 1; }
+  26% { opacity: 1; }
+  27% { opacity: 0.4; }
+  28%, 100% { opacity: 1; }
+}
+/* The number struggles: a spark, a half-lit hum, then it holds. */
+@keyframes nn-strike-b {
+  0%, 20% { opacity: 0; }
+  21% { opacity: 0.8; }
+  22% { opacity: 0; }
+  30% { opacity: 0; }
+  31% { opacity: 0.45; }
+  33% { opacity: 0.1; }
+  34% { opacity: 0.5; }
+  35% { opacity: 0.18; }
+  44% { opacity: 0.22; }
+  45% { opacity: 0.9; }
+  47% { opacity: 0.3; }
+  49% { opacity: 1; }
+  57% { opacity: 1; }
+  58% { opacity: 0.6; }
+  59%, 100% { opacity: 1; }
+}
+/* The sparkles ping on last. */
+@keyframes nn-strike-c {
+  0%, 58% { opacity: 0; }
+  59% { opacity: 1; }
+  61% { opacity: 0.2; }
+  63%, 100% { opacity: 1; }
+}
+/* The wall follows the sum of the tubes. */
+@keyframes nn-strike-wall {
+  0%, 5% { opacity: 0; }
+  6% { opacity: 0.35; }
+  8% { opacity: 0; }
+  15% { opacity: 0.3; }
+  16% { opacity: 0.05; }
+  18% { opacity: 0.4; }
+  21% { opacity: 0.7; }
+  22% { opacity: 0.4; }
+  27% { opacity: 0.25; }
+  28% { opacity: 0.4; }
+  31% { opacity: 0.55; }
+  33% { opacity: 0.45; }
+  35% { opacity: 0.5; }
+  44% { opacity: 0.52; }
+  45% { opacity: 0.88; }
+  47% { opacity: 0.6; }
+  49% { opacity: 1; }
+  57% { opacity: 1; }
+  58% { opacity: 0.8; }
+  59%, 100% { opacity: 1; }
+}
+@keyframes nn-die {
+  from { opacity: 1; }
+  12% { opacity: 0.35; }
+  to { opacity: 0; }
+}
+@keyframes nn-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ------------------------------------------------------------ cable + switch */
+
+.nn-cable {
+  position: absolute;
+  top: calc(100% - 2px);
+  right: calc(8% + 9px);
+  width: 30px;
+  height: 46px;
+  overflow: visible;
+}
+.nn-switch-wrap {
+  position: absolute;
+  top: calc(100% + 42px);
+  right: 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 64px;
+}
+.nn-switch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 7px;
+  cursor: pointer;
+  /* An Indian modular switch plate: off-white plastic, bevelled. */
+  background: linear-gradient(160deg, #f6f1ec, #ddd5cf);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 0 rgba(0, 0, 0, 0.12),
+    0 6px 10px -4px rgba(0, 0, 0, 0.55);
+  transition: transform 160ms var(--nn-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.nn-switch:active {
+  transform: scale(0.97);
+}
+.nn-rocker {
+  position: relative;
+  width: 24px;
+  height: 36px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  /* Off: the top is pressed in, the bottom stands proud. */
+  background: linear-gradient(to bottom, #d9d1cb 0%, #ece6e1 46%, #fbf8f5 54%, #e6dfda 100%);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.18);
+  transition: background 140ms ease;
+}
+/* India: down is on. */
+.nn-rocker[data-on="true"] {
+  background: linear-gradient(to bottom, #e6dfda 0%, #fbf8f5 46%, #ece6e1 54%, #d9d1cb 100%);
+  box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.14);
+}
+.nn-pilot {
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 6px;
+  height: 3px;
+  margin-left: -3px;
+  border-radius: 2px;
+  background: #8a3a2c;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+.nn-rocker[data-on="true"] .nn-pilot {
+  background: #ff5a2e;
+  box-shadow: 0 0 6px #ff5a2e;
+}
+.nn-switch-tape {
+  padding: 1px 9px 2px;
+  rotate: -3deg;
+  font-family: var(--nn-font-neon), sans-serif;
+  font-size: 0.95rem;
+  color: #3a2a2a;
+  background: rgba(236, 222, 190, 0.92);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.nn-hint {
+  width: max-content;
+  font-size: 0.85rem;
+  color: var(--nn-text-soft);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.nn-hero[data-nn-power="dark"] .nn-hint {
+  animation: nn-fade 600ms ease 500ms both;
+}
+
+.nn-hero-info {
+  margin-top: 2.6rem;
+  padding-right: 6.5rem;
+}
+@media (min-width: 640px) {
+  .nn-hero-info {
+    padding-right: 9rem;
+  }
+}
+
+/* ------------------------------------------------------------ flyer: page rhythm */
+
+.nn-flyer {
+  position: relative;
+  padding-bottom: 2rem;
+}
+.nn-section {
+  position: relative;
+  padding-top: 5rem;
+  padding-bottom: 1rem;
+}
+@media (min-width: 768px) {
+  .nn-section {
+    padding-top: 7rem;
+  }
+}
+.nn-column {
+  width: 100%;
+  max-width: calc(40rem + 2 * var(--nn-gutter));
+  margin: 0 auto;
+  padding-left: var(--nn-gutter);
+  padding-right: var(--nn-gutter);
+}
+.nn-column-wide {
+  width: 100%;
+  max-width: calc(40rem + 2 * var(--nn-gutter));
+  margin: 0 auto;
+  padding-left: var(--nn-gutter);
+  padding-right: var(--nn-gutter);
+}
+@media (min-width: 1024px) {
+  .nn-column-wide:has(.nn-posters-many) {
+    max-width: calc(66rem + 2 * var(--nn-gutter));
+  }
+  .nn-column-wide:has(.nn-posters-many) > .nn-column {
+    max-width: none;
+  }
+}
+
+/* Intro: the cover as a taped print, the message beside it. */
+.nn-intro {
+  display: grid;
+  gap: 3rem;
+}
+.nn-intro-print {
+  width: min(82%, 21rem);
+}
+@media (min-width: 768px) {
+  .nn-intro:has(.nn-intro-print) {
+    max-width: calc(58rem + 2 * var(--nn-gutter));
+    grid-template-columns: 0.9fr 1fr;
+    align-items: center;
+    gap: 4rem;
+  }
+  .nn-intro-print {
+    width: 100%;
+  }
+}
+
+/* A print: white border, tape at the top corners. */
+.nn-print {
+  position: relative;
+  margin: 0;
+  padding: 8px 8px 30px;
+  background: #fbf8f4;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.2),
+    0 14px 24px -12px rgba(0, 0, 0, 0.6);
+}
+.nn-print img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: color-mix(in oklab, var(--nn-wall-deep) 60%, #777);
+}
+.nn-intro-print img {
+  aspect-ratio: 4 / 5;
+}
+.nn-tape {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  width: 52px;
+  height: 18px;
+  background: color-mix(in oklab, var(--nn-tube-a) 35%, rgba(255, 255, 255, 0.6));
+  opacity: 0.78;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+.nn-tape-l {
+  left: -12px;
+  rotate: -32deg;
+}
+.nn-tape-r {
+  right: -12px;
+  rotate: 34deg;
+}
+
+/* ------------------------------------------------------------ countdown readout */
+
+.nn-countdown {
+  padding-top: 6rem;
+  padding-left: var(--nn-gutter);
+  padding-right: var(--nn-gutter);
+}
+.nn-countdown::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: min(120%, 44rem);
+  aspect-ratio: 1.6;
+  translate: -50% -50%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--nn-tube-b) 16%, transparent), transparent),
+    radial-gradient(40% 30% at 50% 62%, color-mix(in oklab, var(--nn-tube-a) 14%, transparent), transparent);
+  mix-blend-mode: screen;
+}
+.nn-countdown > * {
+  position: relative;
+}
+.nn-readout {
+  --nn-so: 10px;
+  position: relative;
+  padding: 2.1rem 2.6rem 2rem;
+  border-radius: 14px;
+  font-family: var(--nn-font-neon), sans-serif;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 40%, rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 20px 30px -20px rgba(0, 0, 0, 0.55);
+}
+.nn-readout .nn-light {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.nn-readout[data-ready="true"] .nn-light {
+  opacity: 1;
+}
+.nn-readout-days {
+  font-size: clamp(3.6rem, 18vw, 5rem);
+  line-height: 0.95;
+}
+.nn-readout-clock {
+  font-size: clamp(1.8rem, 9vw, 2.4rem);
+  line-height: 1;
+}
+.nn-readout-words {
+  font-size: clamp(2rem, 9vw, 2.8rem);
+  line-height: 1.1;
+  max-width: 14ch;
+  text-align: center;
+}
+.nn-digit {
+  display: inline-block;
+  width: 0.6em;
+  text-align: center;
+}
+.nn-readout[data-ready="true"] .nn-light .nn-digit {
+  animation: nn-restrike 260ms linear both;
+}
+@keyframes nn-restrike {
+  0% { opacity: 0.35; }
+  30% { opacity: 1; }
+  45% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+.nn-unit {
+  margin-left: 0.18em;
+  font-size: 0.4em;
+}
+.nn-colon {
+  display: inline-block;
+  width: 0.36em;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------ flyers (events) */
+
+.nn-posters {
+  display: grid;
+  gap: 3.5rem;
+  margin-top: 2.75rem;
+}
+@media (min-width: 1024px) {
+  .nn-posters-many {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
+    align-items: start;
+  }
+}
+.nn-poster {
+  --paper: var(--nn-paper);
+  --sticker: var(--nn-tube-a);
+  position: relative;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.35));
+}
+.nn-poster-alt {
+  --paper: var(--nn-paper-alt);
+  --sticker: var(--nn-tube-b);
+}
+.nn-poster-sheet {
+  padding: 2rem 1.6rem 1.8rem;
+  background-color: var(--paper);
+  /* Wheat-paste: grain, and the soft creases of paper glued flat by hand. */
+  background-image:
+    var(--nn-grain),
+    linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.22) 39%, transparent 41%),
+    linear-gradient(78deg, transparent 66%, rgba(0, 0, 0, 0.05) 67%, transparent 69%),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.18), transparent 30%, rgba(0, 0, 0, 0.04));
+}
+@media (min-width: 640px) {
+  .nn-poster-sheet {
+    padding: 2.6rem 2.4rem 2.2rem;
+  }
+}
+.nn-poster:has(.nn-sticker) .nn-poster-sheet {
+  padding-top: 3.1rem;
+}
+/* The dress code, as a die-cut sticker slapped on at an angle. */
+.nn-sticker {
+  position: absolute;
+  right: -0.4rem;
+  top: -1.1rem;
+  max-width: 11rem;
+  padding: 0.55rem 0.85rem 0.6rem;
+  rotate: 5deg;
+  border-radius: 8px;
+  color: var(--nn-paper-ink);
+  background: var(--sticker);
+  box-shadow:
+    0 0 0 3px #fffaf6,
+    0 4px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ------------------------------------------------------------ story chapters */
+
+.nn-chapter {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+@media (min-width: 640px) {
+  .nn-chapter {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+.nn-chapter-body {
+  min-width: 0;
+}
+.nn-chapter-print {
+  width: min(100%, 20rem);
+  margin-bottom: 1.5rem;
+}
+@media (min-width: 768px) {
+  .nn-story {
+    max-width: calc(52rem + 2 * var(--nn-gutter));
+  }
+  .nn-chapter-body:has(.nn-chapter-print) {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+  }
+  .nn-chapter-print {
+    margin-bottom: 0;
+  }
+}
+/* Printed, not lit: the sign's double-line numeral as an outline. */
+.nn-chapter-number {
+  font-family: var(--nn-font-neon), sans-serif;
+  font-size: clamp(3.6rem, 16vw, 5rem);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--nn-tube-b);
+}
+
+/* ------------------------------------------------------------ photo string (gallery) */
+
+.nn-section-bleed {
+  overflow: hidden;
+}
+.nn-string {
+  --nn-string-pad: var(--nn-gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--nn-string-pad);
+  scrollbar-width: none;
+  padding-bottom: 2.5rem;
+}
+.nn-string::-webkit-scrollbar {
+  display: none;
+}
+.nn-string:focus-visible {
+  outline-offset: -3px;
+}
+.nn-string-list {
+  display: flex;
+  width: max-content;
+  padding: 0 var(--nn-string-pad);
+}
+@media (min-width: 768px) {
+  .nn-string {
+    --nn-string-pad: max(var(--nn-gutter), calc((100vw - 40rem) / 2));
+  }
+}
+.nn-string-item {
+  position: relative;
+  flex: none;
+  width: 12.5rem;
+  padding-top: 26px;
+  scroll-snap-align: start;
+}
+@media (min-width: 768px) {
+  .nn-string-item {
+    width: 15rem;
+  }
+}
+.nn-wire {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 40px;
+  overflow: visible;
+}
+.nn-bulb {
+  position: absolute;
+  left: -4px;
+  top: 3px;
+  width: 8px;
+  height: 11px;
+  border-radius: 50% 50% 46% 46%;
+  background: radial-gradient(circle at 50% 40%, #fffaf0, #ffd38a 60%, #f0a440);
+  box-shadow:
+    0 0 6px 2px rgba(255, 205, 120, 0.75),
+    0 0 22px 8px rgba(255, 190, 100, 0.28);
+}
+.nn-string-end {
+  position: relative;
+  width: 1px;
+}
+.nn-peg {
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  z-index: 2;
+  width: 7px;
+  height: 22px;
+  margin-left: -3.5px;
+  border-radius: 1.5px;
+  background: linear-gradient(to right, #c79a68, #e4bf8f 50%, #b58756);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35);
+}
+.nn-hang {
+  width: 82%;
+  margin: 0 auto;
+  rotate: var(--tilt);
+  transform-origin: 50% 0;
+}
+.nn-hang img {
+  aspect-ratio: 4 / 5;
+}
+.nn-string-nav {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nn-string-nav {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    width: 100%;
+    max-width: calc(40rem + 2 * var(--nn-gutter));
+    margin: -0.5rem auto 0;
+    padding: 0 var(--nn-gutter);
+  }
+}
+
+/* ------------------------------------------------------------ the door list (RSVP) */
+
+.nn-clipboard {
+  position: relative;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 3.4rem 0.7rem 0.7rem;
+  border-radius: 12px;
+  background: linear-gradient(170deg, #2a2328, #151114);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 40px -18px rgba(0, 0, 0, 0.7);
+}
+.nn-clip {
+  position: absolute;
+  left: 50%;
+  top: 0.4rem;
+  width: 8.5rem;
+  translate: -50% 0;
+  z-index: 2;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.45));
+}
+.nn-list {
+  --rule: 2.25rem;
+  position: relative;
+  padding: 2.4rem 1.4rem 2rem 2.6rem;
+  color: var(--nn-list-ink);
+  background-color: var(--nn-list);
+  /* A register page: a red margin, ruled lines. */
+  background-image:
+    var(--nn-grain),
+    linear-gradient(to right, transparent 1.55rem, var(--nn-list-margin) 1.55rem, var(--nn-list-margin) calc(1.55rem + 1.5px), transparent calc(1.55rem + 1.5px)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 1px), color-mix(in oklab, var(--nn-list-rule) 70%, var(--nn-list)) calc(var(--rule) - 1px), color-mix(in oklab, var(--nn-list-rule) 70%, var(--nn-list)) var(--rule));
+  background-position: 0 0, 0 0, 0 1.4rem;
+  border-radius: 2px;
+}
+@media (min-width: 640px) {
+  .nn-list {
+    padding: 2.8rem 2.2rem 2.4rem 3.4rem;
+  }
+}
+
+.nn-label {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--nn-list-soft);
+}
+.nn-field {
+  width: 100%;
+  padding: 0.45rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px solid color-mix(in oklab, var(--nn-list-ink) 40%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--nn-list-ink);
+  font: inherit;
+  font-size: 1.08rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.nn-field:focus {
+  outline: none;
+  border-bottom-color: var(--nn-list-ink);
+  box-shadow: 0 1.5px 0 0 var(--nn-list-ink);
+}
+.nn-root .nn-field:focus-visible {
+  outline: none;
+}
+
+.nn-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 2.9rem;
+  padding: 0.2rem 0.4rem 0.2rem 0;
+  text-align: left;
+  font-size: 1.12rem;
+  color: var(--nn-list-ink);
+  cursor: pointer;
+  transition: transform 160ms var(--nn-ease-out);
+}
+.nn-choice:active {
+  transform: scale(0.98);
+}
+.nn-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1.8px solid var(--nn-list-ink);
+  border-radius: 3px 4px 3px 5px;
+  rotate: -2deg;
+}
+.nn-box-tick {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.35rem -0.2rem 0 0;
+  color: var(--nn-list-ink);
+  overflow: visible;
+}
+.nn-box-tick path,
+.nn-thanks-tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 220ms var(--nn-ease-out);
+}
+.nn-choice[aria-checked="true"] .nn-box-tick path {
+  stroke-dashoffset: 0;
+}
+.nn-thanks-tick path {
+  animation: nn-draw 420ms var(--nn-ease-out) 150ms both;
+}
+@keyframes nn-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Highlighter: dragged through the chosen reply (and the guest's name on the list). */
+.nn-mark {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.3rem;
+}
+.nn-mark-ink {
+  position: absolute;
+  inset: 12% -0.1rem 6% -0.1rem;
+  border-radius: 3px 8px 4px 9px;
+  background: color-mix(in oklab, var(--nn-highlighter) 62%, transparent);
+  rotate: -1.2deg;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 260ms var(--nn-ease-out);
+}
+.nn-mark[data-on="true"] .nn-mark-ink {
+  clip-path: inset(0 0 0 0);
+}
+[role="status"] .nn-mark-ink {
+  animation: nn-sweep 650ms var(--nn-ease-out) 350ms both;
+}
+@keyframes nn-sweep {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.nn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 6px;
+  font-family: var(--nn-font-text), sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--nn-ease-out),
+    background-color 200ms ease,
+    color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.nn-btn:active {
+  transform: scale(0.97);
+}
+.nn-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.nn-btn-round {
+  width: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.3rem;
+}
+.nn-btn-paper {
+  border: 2px solid var(--nn-paper-ink);
+  color: var(--nn-paper-ink);
+}
+.nn-btn-wall,
+.nn-string-nav .nn-btn {
+  border: 1.5px solid color-mix(in oklab, var(--nn-text) 55%, transparent);
+  color: var(--nn-text);
+}
+.nn-btn-list {
+  border: 1.5px solid var(--nn-list-ink);
+  color: var(--nn-list-ink);
+}
+.nn-btn-submit {
+  min-height: 3.25rem;
+  margin-top: 0.4rem;
+  font-size: 1.08rem;
+  color: var(--nn-list-ink);
+  background: var(--nn-tube-a);
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--nn-list-ink) 70%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nn-btn-paper:hover {
+    background-color: color-mix(in oklab, var(--nn-paper-ink) 10%, transparent);
+  }
+  .nn-btn-wall:hover,
+  .nn-string-nav .nn-btn:hover {
+    background-color: color-mix(in oklab, var(--nn-text) 10%, transparent);
+  }
+  .nn-btn-list:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--nn-list-ink) 8%, transparent);
+  }
+  .nn-btn-submit:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--nn-tube-a) 88%, white);
+  }
+}
+
+/* ------------------------------------------------------------ closing + footer */
+
+.nn-closing {
+  padding: 7rem var(--nn-gutter) 3rem;
+  text-align: center;
+}
+.nn-closing-line {
+  max-width: 13ch;
+  margin: 0 auto;
+  font-size: clamp(2.3rem, 10vw, 3.4rem);
+  line-height: 1.04;
+  color: var(--nn-core-a);
+  text-shadow:
+    0 0 0.04em var(--nn-tube-a),
+    0 0 0.14em var(--nn-tube-a),
+    0 0 0.4em color-mix(in oklab, var(--nn-tube-a) 50%, transparent);
+}
+.nn-footer {
+  padding: 1rem var(--nn-gutter) 2.5rem;
+  text-align: center;
+}
+.nn-footer a {
+  display: inline-block;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.85rem;
+  color: var(--nn-text-soft);
+  text-underline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nn-footer a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ------------------------------------------------------------ reduced motion: lit, still, complete */
+
+@media (prefers-reduced-motion: reduce) {
+  .nn-root *,
+  .nn-root *::before,
+  .nn-root *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  /* No strike: the sign is lit from the first paint, and fades when switched. */
+  .nn-hero[data-nn-power="dark"] .nn-light,
+  .nn-hero[data-nn-power="dark"] .nn-wash,
+  .nn-hero[data-nn-power="dark"] .nn-sign::after {
+    opacity: 1;
+  }
+  .nn-hero[data-nn-power="on"] .nn-light,
+  .nn-hero[data-nn-power="on"] .nn-wash,
+  .nn-hero[data-nn-power="on"] .nn-sign::after {
+    animation: nn-fade 300ms ease both !important;
+  }
+  .nn-hero[data-nn-power="off"] .nn-light,
+  .nn-hero[data-nn-power="off"] .nn-wash,
+  .nn-hero[data-nn-power="off"] .nn-sign::after {
+    animation: nn-die 300ms ease both !important;
+  }
+  .nn-hint {
+    display: none;
+  }
+}

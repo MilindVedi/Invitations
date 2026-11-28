@@ -1,0 +1,55 @@
+import type { Occasion } from "@/lib/api/types";
+import type { TemplateMeta, ViewableSite } from "./kit/types";
+import { demo as balloonDemo } from "./balloon-birthday/demo";
+import { meta as balloonMeta } from "./balloon-birthday/meta";
+import { demo as cinemaDemo } from "./cinema-anniversary/demo";
+import { meta as cinemaMeta } from "./cinema-anniversary/meta";
+import { demo as diyaDemo } from "./diya-celebration/demo";
+import { meta as diyaMeta } from "./diya-celebration/meta";
+import { demo as kolamDemo } from "./kolam-wedding/demo";
+import { meta as kolamMeta } from "./kolam-wedding/meta";
+import { demo as lullabyDemo } from "./lullaby-babyshower/demo";
+import { meta as lullabyMeta } from "./lullaby-babyshower/meta";
+import { demo as mehendiDemo } from "./mehendi-engagement/demo";
+import { meta as mehendiMeta } from "./mehendi-engagement/meta";
+import { demo as neonDemo } from "./neon-birthday/demo";
+import { meta as neonMeta } from "./neon-birthday/meta";
+import { demo as phulkariDemo } from "./phulkari-wedding/demo";
+import { meta as phulkariMeta } from "./phulkari-wedding/meta";
+import { demo as toranDemo } from "./toran-housewarming/demo";
+import { meta as toranMeta } from "./toran-housewarming/meta";
+import { royalDemoSite } from "./royal-engagement/demo";
+import { meta as royalMeta } from "./royal-engagement/meta";
+
+/**
+ * Every template's metadata and sample site — without its component, so the
+ * template picker and the editor can list templates and build previews
+ * without loading every design. registry.tsx adds the components.
+ */
+export interface CatalogEntry {
+  meta: TemplateMeta;
+  demo: () => ViewableSite;
+}
+
+export const CATALOG: CatalogEntry[] = [
+  { meta: royalMeta, demo: royalDemoSite },
+  { meta: mehendiMeta, demo: mehendiDemo },
+  { meta: kolamMeta, demo: kolamDemo },
+  { meta: phulkariMeta, demo: phulkariDemo },
+  { meta: neonMeta, demo: neonDemo },
+  { meta: balloonMeta, demo: balloonDemo },
+  { meta: cinemaMeta, demo: cinemaDemo },
+  { meta: toranMeta, demo: toranDemo },
+  { meta: lullabyMeta, demo: lullabyDemo },
+  { meta: diyaMeta, demo: diyaDemo },
+];
+
+const BY_KEY = new Map(CATALOG.map((entry) => [entry.meta.key, entry]));
+
+export function catalogEntry(templateKey: string): CatalogEntry | undefined {
+  return BY_KEY.get(templateKey);
+}
+
+export function templatesFor(occasion: Occasion): CatalogEntry[] {
+  return CATALOG.filter((entry) => entry.meta.occasion === occasion).sort((a, b) => a.meta.sortOrder - b.meta.sortOrder);
+}

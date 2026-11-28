@@ -30,7 +30,8 @@ async function main(): Promise<void> {
   });
   console.log(`plan ${plan.key}: ${plan.amountMinor} ${plan.currency} (minor units)`);
 
-  for (const template of templateCatalogue()) {
+  const catalogue = templateCatalogue();
+  for (const template of catalogue) {
     const parsed = parseContent(template.defaultContent);
     if (!parsed.ok) throw new Error(`Template ${template.key} has invalid default content:\n${parsed.issues.join('\n')}`);
 
@@ -46,6 +47,14 @@ async function main(): Promise<void> {
     await prisma.template.upsert({ where: { key: template.key }, create: { key: template.key, ...data }, update: data });
     console.log(`template ${template.key}`);
   }
+
+  // Templates dropped from the catalogue stop being offered. Their rows stay, so
+  // existing sites keep their template (the web renders retired keys through an alias).
+  const retired = await prisma.template.updateMany({
+    where: { key: { notIn: catalogue.map((t) => t.key) }, isActive: true },
+    data: { isActive: false },
+  });
+  if (retired.count) console.log(`retired ${retired.count} template(s) no longer in the catalogue`);
 }
 
 main()

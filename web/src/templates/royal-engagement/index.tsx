@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { ViewableSite } from "../registry";
+import type { TemplateProps } from "../kit/types";
 import { COPY, paletteFor, paletteVars } from "./config";
 import { Countdown } from "./countdown";
 import { EnvelopeGate } from "./envelope";
@@ -17,7 +17,7 @@ import "./royal.css";
  * concept. All content comes from the site (model.ts); all template-level
  * choices from config.ts.
  */
-export function RoyalEngagement({ site, preview = false }: { site: ViewableSite; preview?: boolean }) {
+export function RoyalEngagement({ site, preview = false, skipIntro = false }: TemplateProps) {
   const model = toRoyalModel(site);
   const palette = paletteFor(site.content.theme.palette);
   const rootStyle = {
@@ -30,6 +30,7 @@ export function RoyalEngagement({ site, preview = false }: { site: ViewableSite;
   return (
     <div className={`rv-root ${displayFont.variable} ${textFont.variable}`} style={rootStyle}>
       <EnvelopeGate
+        skipIntro={skipIntro}
         couple={model.couple}
         title={model.title}
         initials={model.initials}

@@ -1,5 +1,5 @@
 import type { InvitationEvent } from "@/lib/api/types";
-import type { ViewableSite } from "../registry";
+import type { ViewableSite } from "../kit/types";
 import { TIME_ZONE } from "./config";
 
 /**

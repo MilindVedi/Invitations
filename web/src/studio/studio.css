@@ -1,0 +1,439 @@
+/* WelcomeMe Studio — /create and the editor. Every class is prefixed st-. See studio/DESIGN.md. */
+/* In the components layer, so Tailwind utilities on the same element (hidden, flex, lg:…) win. */
+@layer components {
+
+.st-root {
+  --st-night: #23122a;
+  --st-plum: #34193d;
+  --st-plum-lit: #432150;
+  --st-line: #4d2c55;
+  --st-lamp: #f6b04b;
+  --st-ivory: #faf3e8;
+  --st-ivory-deep: #f1e5d3;
+  --st-ink: #2b1830;
+  --st-ink-soft: #6a5670;
+  --st-marigold: #f2a33a;
+  --st-marigold-lit: #f7b95e;
+  --st-marigold-ink: #8a4b0b;
+  --st-mist: #cdb9d2;
+  --st-danger: #b3261e;
+  --st-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --st-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  min-height: 100dvh;
+  background: var(--st-night);
+  color: var(--st-ivory);
+  font-family: var(--st-font-text), ui-sans-serif, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.st-display {
+  font-family: var(--st-font-display), serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+}
+
+/* The lamp: one warm pool of light behind the invitation. */
+.st-lamp {
+  position: absolute;
+  inset: auto;
+  width: min(70rem, 160vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(246 176 75 / 0.22), rgb(246 176 75 / 0.07) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+/* ---------- surfaces ---------- */
+
+.st-card {
+  background: var(--st-ivory);
+  color: var(--st-ink);
+  border-radius: 1.5rem;
+  box-shadow:
+    0 40px 80px -40px rgb(8 2 12 / 0.85),
+    0 1px 0 rgb(255 255 255 / 0.7) inset;
+}
+
+.st-panel {
+  background: var(--st-plum);
+  border: 1px solid var(--st-line);
+  border-radius: 1.25rem;
+}
+
+/* ---------- type helpers ---------- */
+
+.st-question {
+  font-size: clamp(1.9rem, 6.4vw, 2.6rem);
+}
+
+.st-muted {
+  color: var(--st-ink-soft);
+}
+
+.st-mist {
+  color: var(--st-mist);
+}
+
+/* ---------- fields ---------- */
+
+.st-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--st-ink);
+  margin-bottom: 0.4rem;
+}
+
+.st-hint {
+  font-size: 0.85rem;
+  color: var(--st-ink-soft);
+  margin-top: 0.35rem;
+}
+
+.st-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 0.95rem;
+  font: inherit;
+  font-size: 1rem; /* 16px: no zoom on iOS */
+  color: var(--st-ink);
+  background: #fffaf2;
+  border: 1px solid #e2d2bf;
+  border-radius: 0.85rem;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.st-input::placeholder {
+  color: #ad9a8c;
+}
+
+.st-input:focus {
+  outline: none;
+  border-color: var(--st-marigold-ink);
+  box-shadow: 0 0 0 3px rgb(242 163 58 / 0.35);
+}
+
+textarea.st-input {
+  min-height: 7rem;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.st-input-big {
+  font-family: var(--st-font-display), serif;
+  font-size: 1.45rem;
+  min-height: 3.6rem;
+}
+
+.st-field-row {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+/* ---------- buttons ---------- */
+
+.st-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 1rem;
+  background: var(--st-marigold);
+  color: #2b1406;
+  transition:
+    transform 160ms var(--st-ease-out),
+    background-color 160ms ease,
+    opacity 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.st-btn:hover {
+  background: var(--st-marigold-lit);
+}
+
+.st-btn:active {
+  transform: scale(0.97);
+}
+
+.st-btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.st-btn:focus-visible,
+.st-ghost:focus-visible,
+.st-quiet:focus-visible,
+.st-tile:focus-visible,
+.st-chip:focus-visible,
+.st-swatch:focus-visible {
+  outline: 2px solid var(--st-lamp);
+  outline-offset: 3px;
+}
+
+.st-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--st-line);
+  color: var(--st-ivory);
+  font-weight: 600;
+  transition:
+    transform 160ms var(--st-ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.st-ghost:hover {
+  background: var(--st-plum-lit);
+}
+
+.st-ghost:active {
+  transform: scale(0.97);
+}
+
+.st-card .st-ghost {
+  border-color: #e2d2bf;
+  color: var(--st-ink);
+}
+
+.st-card .st-ghost:hover {
+  background: var(--st-ivory-deep);
+}
+
+.st-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font-weight: 600;
+  color: var(--st-marigold-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.st-root > * .st-quiet-night,
+.st-quiet-night {
+  color: var(--st-mist);
+}
+
+/* ---------- progress beads ---------- */
+
+.st-beads {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.st-bead {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--st-line);
+  transition:
+    background-color 240ms ease,
+    transform 240ms var(--st-ease-out);
+}
+
+.st-bead[data-state="done"] {
+  background: var(--st-mist);
+}
+
+.st-bead[data-state="current"] {
+  background: var(--st-lamp);
+  transform: scale(1.35);
+  box-shadow: 0 0 12px rgb(246 176 75 / 0.6);
+}
+
+/* ---------- chips & swatches ---------- */
+
+.st-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #e2d2bf;
+  background: #fffaf2;
+  color: var(--st-ink);
+  font-size: 0.95rem;
+  transition:
+    transform 160ms var(--st-ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.st-chip:active {
+  transform: scale(0.97);
+}
+
+.st-chip[aria-pressed="true"],
+.st-chip[aria-checked="true"] {
+  border-color: var(--st-marigold-ink);
+  background: #fde9c8;
+}
+
+.st-swatch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 1rem;
+  border: 1px solid #e2d2bf;
+  background: #fffaf2;
+  text-align: left;
+  transition:
+    transform 160ms var(--st-ease-out),
+    border-color 160ms ease;
+}
+
+.st-swatch:active {
+  transform: scale(0.98);
+}
+
+.st-swatch[aria-checked="true"] {
+  border-color: var(--st-marigold-ink);
+  box-shadow: 0 0 0 2px rgb(242 163 58 / 0.45);
+}
+
+.st-swatch-dots {
+  display: flex;
+}
+
+.st-swatch-dots span {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 2px solid #fffaf2;
+  margin-left: -0.45rem;
+}
+
+.st-swatch-dots span:first-child {
+  margin-left: 0;
+}
+
+/* ---------- occasion & template tiles ---------- */
+
+.st-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  text-align: left;
+  isolation: isolate;
+  transition: transform 200ms var(--st-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.st-tile:active {
+  transform: scale(0.98);
+}
+
+.st-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition:
+    transform 700ms var(--st-ease-out),
+    filter 400ms ease;
+}
+
+.st-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(35 18 42 / 0) 35%, rgb(35 18 42 / 0.88) 100%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .st-tile:hover img {
+    transform: scale(1.04);
+  }
+}
+
+/* ---------- the phone ---------- */
+
+.st-phone {
+  position: relative;
+  border-radius: 3.1rem;
+  padding: 0.7rem;
+  background: linear-gradient(160deg, #3a2240, #160a1a 60%);
+  box-shadow:
+    0 50px 90px -40px rgb(0 0 0 / 0.9),
+    0 0 0 1px rgb(255 255 255 / 0.06) inset,
+    0 0 0 1px #0d0510;
+}
+
+.st-phone-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2.45rem;
+  background: #fff;
+}
+
+.st-phone-screen iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 390px;
+  height: 844px;
+  border: 0;
+  transform-origin: 0 0;
+  background: #fff;
+}
+
+/* ---------- step transitions are Motion; the sheet ---------- */
+
+.st-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(20 8 24 / 0.6);
+  z-index: 60;
+}
+
+.st-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  background: var(--st-night);
+}
+
+.st-error {
+  color: var(--st-danger);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-tile img,
+  .st-btn,
+  .st-ghost,
+  .st-chip,
+  .st-swatch,
+  .st-bead {
+    transition: none;
+  }
+}
+}

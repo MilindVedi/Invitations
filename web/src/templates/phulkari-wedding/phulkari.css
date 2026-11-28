@@ -1,0 +1,708 @@
+/*
+ * Phulkari template. Layout and type sizes are mostly Tailwind utilities in
+ * the components; this file holds what utilities cannot express well: the
+ * cloth, the bagh's sizing and stitching, satin type, stitched frames and the
+ * reduced-motion rules. Every class is prefixed pk- (the template's namespace).
+ */
+
+.pk-root {
+  --pk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --pk-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* The stitching: start, per-row step, per-float step along a row. */
+  --pk-t0: 80ms;
+  --pk-row-ms: 52ms;
+  --pk-col-ms: 13ms;
+  --pk-gutter: 1.5rem;
+  min-height: 100svh;
+  overflow-x: clip;
+  background-color: var(--pk-cloth);
+  background-image: var(--pk-weave);
+  color: var(--pk-ink);
+  font-family: var(--pk-font-text);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pk-display {
+  font-family: var(--pk-font-display);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.pk-root :focus-visible {
+  outline: 2px solid var(--pk-gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ------------------------------------------------------------ layout */
+
+.pk-invocation {
+  padding: 1.35rem var(--pk-gutter) 1.1rem;
+  text-align: center;
+  font-family: var(--pk-font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--pk-gold);
+}
+
+.pk-section {
+  position: relative;
+  padding: 3.5rem var(--pk-gutter);
+}
+
+.pk-centre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.pk-h2 {
+  font-size: clamp(2rem, 8.6vw, 2.5rem);
+  line-height: 1.1;
+  color: var(--pk-ink);
+}
+
+.pk-message {
+  max-width: 32ch;
+  font-size: 1.15rem;
+  line-height: 1.7;
+  color: var(--pk-ink);
+}
+
+@media (min-width: 1024px) {
+  .pk-root {
+    --pk-row-ms: 22ms;
+    --pk-gutter: clamp(2.5rem, 5vw, 5.5rem);
+  }
+  .pk-layout {
+    display: grid;
+    grid-template-columns: minmax(22rem, 40vw) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .pk-aside {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .pk-invocation {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 44rem;
+    padding: 4.5rem var(--pk-gutter) 0;
+    text-align: left;
+  }
+  .pk-main {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: 44rem;
+    padding-inline: var(--pk-gutter);
+  }
+  .pk-section {
+    padding: 4.5rem 0;
+  }
+  .pk-centre {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+/* ------------------------------------------------------------ the bagh */
+
+.pk-field {
+  /* One stitch cell. A phone sees 45 columns × 33 rows of the 81 × 80 grid (edges through diamond centres). */
+  --cell: calc(100vw / 45);
+  position: relative;
+  height: calc(var(--cell) * 33);
+  overflow: hidden;
+}
+.pk-bagh {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--cell) * 40.5);
+  width: calc(var(--cell) * 81);
+  height: calc(var(--cell) * 80);
+  max-width: none;
+}
+@media (max-width: 639px) {
+  .pk-bagh .pk-wide {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .pk-field {
+    --cell: max(10px, calc(100vw / 81));
+  }
+}
+@media (min-width: 1024px) {
+  .pk-field {
+    --cell: max(12px, calc(100svh / 80));
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+}
+
+.pk-st {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: pk-stitch 240ms var(--pk-ease-out) both;
+  animation-delay: calc(var(--pk-t0) + var(--r) * var(--pk-row-ms) + var(--c) * var(--pk-col-ms));
+}
+.pk-rtl .pk-st {
+  transform-origin: 100% 50%;
+}
+@keyframes pk-stitch {
+  from {
+    opacity: 0;
+    transform: scaleX(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The hashiya: horizontal under the field on phones, vertical on the panel's edge on desktop. */
+.pk-hashiya {
+  display: block;
+}
+.pk-hashiya-h {
+  height: 34px;
+  background: var(--pk-hashiya) left center / 24px 22px repeat-x;
+}
+.pk-hashiya-v {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .pk-hashiya-h {
+    display: none;
+  }
+  .pk-hashiya-v {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 36px;
+    background:
+      var(--pk-hashiya-v) center top / 22px 24px repeat-y,
+      var(--pk-cloth);
+    box-shadow: -8px 0 18px -10px rgb(0 0 0 / 0.45);
+  }
+}
+.pk-hashiya-sew {
+  animation: pk-sew-ltr 900ms steps(16, end) var(--d, 0ms) both;
+}
+.pk-hashiya-v.pk-hashiya-sew {
+  animation-name: pk-sew-down;
+}
+
+/* ------------------------------------------------------------ hero: embroidered names */
+
+.pk-hero {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 2.4rem;
+  padding-bottom: 3rem;
+}
+.pk-names {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  width: 100%;
+  font-size: min(6.25rem, 17cqi, calc(175cqi / var(--len, 8)));
+}
+.pk-name {
+  display: block;
+  max-width: 100%;
+  padding: 0.04em 0.06em 0;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.pk-and {
+  display: block;
+  margin: -0.02em 0 0.06em;
+  line-height: 0;
+}
+.pk-subtitle {
+  margin-top: 1.1rem;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  color: var(--pk-ink);
+}
+@media (min-width: 1024px) {
+  .pk-hero {
+    align-items: flex-start;
+    text-align: left;
+    padding-top: 1.5rem;
+  }
+}
+
+/* Satin stitch: fine diagonal floats with a sheen across the letter, a couched edge. */
+.pk-satin {
+  font-family: var(--pk-font-display);
+  font-weight: 800;
+  line-height: 1.08;
+  color: var(--pk-gold);
+  background-image:
+    repeating-linear-gradient(
+      118deg,
+      transparent 0 1.3px,
+      rgb(255 255 255 / 0.34) 1.3px 2.1px,
+      transparent 2.1px 2.9px,
+      rgb(0 0 0 / 0.17) 2.9px 3.6px
+    ),
+    linear-gradient(180deg, var(--pk-gold-lit) 0%, var(--pk-gold) 46%, var(--pk-gold-deep) 100%);
+  /* The sheen repeats per line, so a wrapped name is lit the same on every line. */
+  background-size:
+    auto,
+    100% 1lh;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.035em 0 rgb(0 0 0 / 0.3));
+}
+
+/* Sewn in stitch-width by stitch-width: steps(), on purpose — a stitch is there or not. */
+.pk-sew-ltr {
+  animation: pk-sew-ltr 1000ms steps(14, end) var(--d, 0ms) both;
+}
+.pk-sew-rtl {
+  animation: pk-sew-rtl 1000ms steps(14, end) var(--d, 0ms) both;
+}
+@keyframes pk-sew-ltr {
+  from {
+    clip-path: inset(-30% 100% -30% -10%);
+  }
+  to {
+    clip-path: inset(-30% -10% -30% -10%);
+  }
+}
+@keyframes pk-sew-rtl {
+  from {
+    clip-path: inset(-30% -10% -30% 100%);
+  }
+  to {
+    clip-path: inset(-30% -10% -30% -10%);
+  }
+}
+@keyframes pk-sew-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* The dhol beats: a drop, a small thump past rest, settle. */
+.pk-beat {
+  animation: pk-beat 560ms var(--pk-ease-out) var(--d, 0ms) both;
+}
+@keyframes pk-beat {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pk-fade {
+  animation: pk-fade 800ms ease var(--d, 0ms) both;
+}
+@keyframes pk-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ patches (photos sewn on) */
+
+.pk-patch {
+  position: relative;
+  background-color: var(--pk-cloth-deep);
+}
+.pk-patch img {
+  display: block;
+}
+.pk-patch::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 4px solid transparent;
+  border-image: var(--pk-run-gold) 4 / 4px round;
+  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 0.55));
+  pointer-events: none;
+}
+.pk-cover {
+  width: min(100%, 22rem);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+}
+.pk-corner {
+  position: absolute;
+  z-index: 1;
+}
+.pk-corner-tl {
+  top: -12px;
+  left: -12px;
+}
+.pk-corner-br {
+  right: -12px;
+  bottom: -12px;
+}
+@media (min-width: 1024px) {
+  .pk-cover {
+    margin: 0;
+  }
+}
+
+/* ------------------------------------------------------------ countdown band */
+
+.pk-band {
+  position: relative;
+  margin: 1.5rem 0;
+  padding: 4.75rem var(--pk-gutter);
+  background-color: var(--pk-cloth-deep);
+  background-image: var(--pk-weave);
+}
+.pk-band::before,
+.pk-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22px;
+  background: var(--pk-hashiya) left center / 24px 22px repeat-x;
+}
+.pk-band::before {
+  top: 12px;
+}
+.pk-band::after {
+  bottom: 12px;
+  transform: scaleY(-1);
+}
+@media (min-width: 1024px) {
+  .pk-band {
+    margin-inline: calc(var(--pk-gutter) * -1);
+  }
+}
+.pk-count {
+  transition: opacity 600ms ease;
+}
+.pk-count[data-ready="false"] {
+  opacity: 0;
+}
+.pk-num {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ story: a running-stitch thread */
+
+.pk-story {
+  position: relative;
+  padding-left: 2.5rem;
+}
+.pk-story::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 1.6rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(180deg, var(--pk-gold) 0 9px, transparent 9px 15px);
+  opacity: 0.75;
+}
+.pk-moment {
+  position: relative;
+  padding-bottom: 3rem;
+}
+.pk-moment:last-child {
+  padding-bottom: 0;
+}
+.pk-moment-star {
+  position: absolute;
+  left: calc(-2.5rem + 0.5px);
+  top: 0.15rem;
+}
+.pk-story-photo {
+  width: min(100%, 24rem);
+  aspect-ratio: 3 / 2;
+}
+
+/* ------------------------------------------------------------ events: stitched patches */
+
+.pk-event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  column-gap: 1.2rem;
+  row-gap: 1.5rem;
+  padding: 1.7rem 1.4rem 1.6rem;
+  background-color: color-mix(in oklab, var(--pk-cloth-deep) 72%, var(--pk-cloth));
+}
+.pk-event::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 4px solid transparent;
+  border-image: var(--accent-run) 4 / 4px round;
+  pointer-events: none;
+}
+.pk-date-tag {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0 0.7rem;
+  background-color: var(--pk-cloth);
+  background-image: var(--pk-weave);
+  box-shadow: inset 0 3px 0 0 var(--accent);
+}
+.pk-event-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ------------------------------------------------------------ gallery: patchwork */
+
+.pk-gallery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.pk-tile-full {
+  grid-column: 1 / -1;
+  aspect-ratio: 3 / 2;
+}
+.pk-tile-half {
+  aspect-ratio: 4 / 5;
+}
+.pk-gallery .pk-patch::after {
+  inset: 5px;
+}
+
+/* ------------------------------------------------------------ buttons and fields */
+
+.pk-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.5rem 1.2rem;
+  border: 1.5px solid color-mix(in oklab, var(--pk-gold) 70%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pk-ink);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--pk-ease-out),
+    background-color 200ms ease;
+}
+.pk-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pk-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pk-btn:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--pk-gold) 14%, transparent);
+  }
+}
+.pk-round {
+  width: 2.875rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.35rem;
+}
+.pk-btn-primary {
+  min-height: 3.25rem;
+  border-color: var(--pk-gold);
+  background-color: var(--pk-gold);
+  color: var(--pk-cloth-deep);
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+.pk-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 4px solid transparent;
+  border-image: var(--pk-run-cloth) 4 / 4px round;
+  opacity: 0.55;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pk-btn-primary:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--pk-gold) 88%, white);
+  }
+}
+
+.pk-input {
+  display: block;
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 0;
+  border-bottom: 2px solid color-mix(in oklab, var(--pk-gold) 55%, transparent);
+  border-radius: 6px 6px 0 0;
+  background-color: color-mix(in oklab, var(--pk-cloth-deep) 65%, transparent);
+  color: var(--pk-ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  transition: border-color 200ms ease;
+}
+.pk-input:focus {
+  border-bottom-color: var(--pk-gold);
+}
+
+/* RSVP choice: the chosen answer is darned in, swept across like a row of stitches. */
+.pk-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.25rem;
+  padding: 0.7rem 1rem;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in oklab, var(--pk-ink) 30%, transparent);
+  border-radius: 6px;
+  color: var(--pk-ink);
+  cursor: pointer;
+  transition:
+    border-color 200ms ease,
+    transform 160ms var(--pk-ease-out);
+}
+.pk-choice:active {
+  transform: scale(0.98);
+}
+.pk-choice:has(.pk-choice-input:focus-visible) {
+  outline: 2px solid var(--pk-gold);
+  outline-offset: 3px;
+}
+.pk-choice-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pk-choice-fill {
+  position: absolute;
+  inset: 0;
+  background:
+    var(--pk-darn) 0 0 / 27px 12px,
+    var(--pk-cloth-deep);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--pk-ease-out);
+  pointer-events: none;
+}
+.pk-choice-mark {
+  position: relative;
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  rotate: 45deg;
+  border: 2px solid color-mix(in oklab, var(--pk-ink) 60%, transparent);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+  pointer-events: none;
+}
+.pk-choice[data-checked="true"] {
+  border-color: var(--pk-gold);
+}
+.pk-choice[data-checked="true"] .pk-choice-fill {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 480ms steps(12, end);
+}
+.pk-choice[data-checked="true"] .pk-choice-mark {
+  border-color: var(--pk-gold);
+  background-color: var(--pk-gold);
+}
+
+.pk-error {
+  padding: 0.65rem 0.9rem;
+  border-left: 3px solid var(--pk-magenta);
+  background-color: color-mix(in oklab, var(--pk-cloth-deep) 80%, var(--pk-magenta));
+  color: var(--pk-ink);
+}
+
+.pk-footer {
+  text-align: center;
+}
+@media (min-width: 1024px) {
+  .pk-footer {
+    text-align: left;
+  }
+}
+.pk-made {
+  font-size: 0.92rem;
+  color: var(--pk-ink-soft);
+  text-underline-offset: 4px;
+}
+.pk-made:hover {
+  text-decoration: underline;
+}
+
+.pk-closing {
+  padding-bottom: 2.5rem;
+}
+
+/* ------------------------------------------------------------ skipIntro (editor preview): already stitched, no motion */
+
+.pk-still .pk-st,
+.pk-still .pk-hashiya-sew,
+.pk-still .pk-hero .pk-sew-ltr,
+.pk-still .pk-hero .pk-sew-rtl,
+.pk-still .pk-beat,
+.pk-still .pk-fade {
+  animation: none !important;
+}
+
+/* ------------------------------------------------------------ reduced motion: already stitched */
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-st,
+  .pk-hashiya-sew {
+    animation: none !important;
+  }
+  .pk-sew-ltr,
+  .pk-sew-rtl,
+  .pk-beat,
+  .pk-fade {
+    animation: pk-fade 300ms ease both !important;
+  }
+  .pk-choice-fill,
+  .pk-choice[data-checked="true"] .pk-choice-fill {
+    transition: none !important;
+  }
+}

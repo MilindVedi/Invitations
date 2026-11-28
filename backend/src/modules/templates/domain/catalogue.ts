@@ -3,13 +3,17 @@ import type { InvitationContent, SectionKey } from '../../sites/domain/content';
 
 /**
  * The template catalogue, as seed data. `npm run db:seed` upserts these by
- * `key`, so editing an entry here and re-seeding updates the row in place.
+ * `key` (and switches off any key no longer listed), so editing an entry here
+ * and re-seeding updates the row in place.
  *
- * Each `key` must have a matching design in web/src/templates/. Until the real
- * designs arrive, the web app renders every key with one placeholder layout.
+ * Each `key` must match a design in web/src/templates/ — its meta.ts carries the
+ * same key, occasion, name, description, sections and sortOrder (the template
+ * picker reads those from the web side; keep the two in step).
  *
- * Launch scope (per the product brief): engagement, wedding, birthday. The
- * other occasions exist in the enum and get templates as designs are made.
+ * defaultContent is only a starting point for a site created through the API
+ * without content: the studio (/create) writes the owner's own content as soon
+ * as the site exists. So new templates use a simple per-occasion starter; the
+ * rich sample each design shows lives in its demo.ts.
  */
 export interface TemplateSeed {
   key: string;
@@ -29,41 +33,48 @@ function sampleDate(daysAhead: number, time: string): string {
 
 const ALL_SECTIONS: SectionKey[] = ['hero', 'hosts', 'message', 'countdown', 'events', 'story', 'gallery', 'rsvp', 'contacts'];
 
+/** Starting content for an occasion: a headline, one event and the template's first palette. */
+function starter(input: { title: string; subtitle: string; message: string; event: string; time: string; palette: string; days?: number }): InvitationContent {
+  return {
+    schemaVersion: 1,
+    hero: { title: input.title, subtitle: input.subtitle, coverMediaId: null },
+    hosts: [],
+    message: input.message,
+    events: [{ id: 'main', name: input.event, startsAt: sampleDate(input.days ?? 60, input.time), venueName: 'Your venue' }],
+    story: [],
+    gallery: [],
+    rsvp: { enabled: true },
+    contacts: [],
+    theme: { palette: input.palette },
+    hiddenSections: [],
+  };
+}
+
+const ENGAGEMENT = {
+  title: 'Aditya & Meera',
+  subtitle: 'are getting engaged',
+  message: 'With the blessings of our families, we would love for you to be there as we exchange rings and begin our forever.',
+  event: 'Ring Ceremony',
+  time: '18:30',
+};
+const WEDDING = {
+  title: 'Karthik & Ananya',
+  subtitle: 'are getting married',
+  message: 'Together with our families, we request the pleasure of your company as we begin our life together.',
+  event: 'Wedding',
+  time: '19:00',
+};
+const BIRTHDAY = {
+  title: 'Kiaan turns 5!',
+  subtitle: 'Join us to celebrate',
+  message: 'Cake, games and plenty of laughter — the day would not be complete without you.',
+  event: 'Birthday Party',
+  time: '17:00',
+  days: 30,
+};
+
 export function templateCatalogue(): TemplateSeed[] {
   return [
-    {
-      key: 'engagement-classic',
-      occasion: 'ENGAGEMENT',
-      name: 'Classic Engagement',
-      description: 'An elegant single-page invitation with your story, event details and RSVP.',
-      sections: ALL_SECTIONS,
-      sortOrder: 10,
-      defaultContent: {
-        schemaVersion: 1,
-        hero: { title: 'Rahul & Priya', subtitle: 'are getting engaged', coverMediaId: null },
-        hosts: [
-          { name: 'Rahul', role: 'Groom-to-be', photoMediaId: null },
-          { name: 'Priya', role: 'Bride-to-be', photoMediaId: null },
-        ],
-        message:
-          'With the blessings of our families, we invite you to celebrate the beginning of our forever.',
-        events: [
-          {
-            id: 'ring-ceremony',
-            name: 'Ring Ceremony',
-            startsAt: sampleDate(60, '18:30'),
-            venueName: 'The Grand Hall',
-            address: 'Your venue address',
-          },
-        ],
-        story: [],
-        gallery: [],
-        rsvp: { enabled: true },
-        contacts: [],
-        theme: { palette: 'rose' },
-        hiddenSections: ['story'],
-      },
-    },
     {
       key: 'engagement-royal',
       occasion: 'ENGAGEMENT',
@@ -120,61 +131,122 @@ export function templateCatalogue(): TemplateSeed[] {
       },
     },
     {
-      key: 'wedding-classic',
-      occasion: 'WEDDING',
-      name: 'Classic Wedding',
-      description: 'Every ceremony on one page — haldi to reception — with maps and RSVP.',
+      key: 'engagement-mehendi',
+      occasion: 'ENGAGEMENT',
+      name: 'Mehendi',
+      description:
+        'Henna linework on warm sandalwood: a palm mandala pipes itself from a henna cone, and guests tap it to find the couple’s initials hidden in the pattern.',
       sections: ALL_SECTIONS,
       sortOrder: 20,
-      defaultContent: {
-        schemaVersion: 1,
-        hero: { title: 'Rahul & Priya', subtitle: 'are getting married', coverMediaId: null },
-        hosts: [
-          { name: 'Rahul', role: 'Groom', photoMediaId: null },
-          { name: 'Priya', role: 'Bride', photoMediaId: null },
-        ],
-        message: 'Together with our families, we request the pleasure of your company at our wedding.',
-        events: [
-          { id: 'haldi', name: 'Haldi', startsAt: sampleDate(59, '10:00'), venueName: 'Family home' },
-          { id: 'sangeet', name: 'Sangeet', startsAt: sampleDate(59, '19:00'), venueName: 'The Grand Hall' },
-          { id: 'wedding', name: 'Wedding Ceremony', startsAt: sampleDate(60, '19:30'), venueName: 'The Grand Hall' },
-        ],
-        story: [],
-        gallery: [],
-        rsvp: { enabled: true },
-        contacts: [],
-        theme: { palette: 'maroon' },
-        hiddenSections: ['story'],
-      },
+      defaultContent: starter({ ...ENGAGEMENT, palette: 'henna' }),
     },
     {
-      key: 'birthday-classic',
-      occasion: 'BIRTHDAY',
-      name: 'Classic Birthday',
-      description: 'A bright, fun party invitation with a countdown and RSVP.',
-      sections: ['hero', 'message', 'countdown', 'events', 'gallery', 'rsvp', 'contacts'],
+      key: 'wedding-kolam',
+      occasion: 'WEDDING',
+      name: 'Kolam',
+      description:
+        'A South Indian wedding invitation in Kanjeevaram silk — a rice-flour kolam draws itself around your photograph in one continuous line, then jasmine strings and a silk border carry the day’s events.',
+      sections: ALL_SECTIONS,
+      sortOrder: 20,
+      defaultContent: starter({ ...WEDDING, palette: 'kanjeevaram' }),
+    },
+    {
+      key: 'wedding-phulkari',
+      occasion: 'WEDDING',
+      name: 'Phulkari',
+      description:
+        'A Punjabi wedding invitation on hand-spun khaddar: a phulkari bagh stitches itself row by row, then the couple’s names are embroidered in silk.',
+      sections: ALL_SECTIONS,
       sortOrder: 30,
-      defaultContent: {
-        schemaVersion: 1,
-        hero: { title: 'Aarav turns 5!', subtitle: 'Join us for a birthday bash', coverMediaId: null },
-        hosts: [],
-        message: 'Games, cake and lots of fun — we would love for you to be there!',
-        events: [
-          {
-            id: 'party',
-            name: 'Birthday Party',
-            startsAt: sampleDate(30, '17:00'),
-            venueName: 'Party venue',
-            address: 'Your venue address',
-          },
-        ],
-        story: [],
-        gallery: [],
-        rsvp: { enabled: true },
-        contacts: [],
-        theme: { palette: 'sunshine' },
-        hiddenSections: [],
-      },
+      defaultContent: starter({ ...WEDDING, palette: 'bagh' }),
+    },
+    {
+      key: 'birthday-neon',
+      occasion: 'BIRTHDAY',
+      name: 'Neon Night',
+      description:
+        'A custom neon sign of the name and the big number on a coloured brick wall that flickers on when the page opens, followed by flyer-style party details and a guest list to sign.',
+      sections: ALL_SECTIONS,
+      sortOrder: 10,
+      defaultContent: starter({ ...BIRTHDAY, title: 'Rhea turns 30', palette: 'hot-pink' }),
+    },
+    {
+      key: 'birthday-balloons',
+      occasion: 'BIRTHDAY',
+      name: 'Balloon Pop',
+      description:
+        'A paper-craft pop-up scene for a child’s party — guests pop a bunch of balloons to reveal the date, time and place, and the big one with the age opens the invitation.',
+      sections: ALL_SECTIONS,
+      sortOrder: 20,
+      defaultContent: starter({ ...BIRTHDAY, palette: 'sunshine' }),
+    },
+    {
+      key: 'anniversary-cinema',
+      occasion: 'ANNIVERSARY',
+      name: 'Silver Screen',
+      description:
+        'An old single-screen cinema at night: the marquee lights up, velvet curtains part on a vintage title card, and the couple’s years play as film clippings, show timings and a paper ticket to reply with.',
+      sections: ALL_SECTIONS,
+      sortOrder: 10,
+      defaultContent: starter({
+        title: 'Suresh & Lata',
+        subtitle: 'celebrate 25 years together',
+        message: 'Years of love, laughter and each other. Join us for an evening to celebrate the journey.',
+        event: 'Anniversary Dinner',
+        time: '19:30',
+        palette: 'regal',
+      }),
+    },
+    {
+      key: 'housewarming-toran',
+      occasion: 'HOUSEWARMING',
+      name: 'Toran',
+      description:
+        'A carved front door hung with a marigold toran swings open in 3D, lamplight spills over the rangoli, and guests step inside a home of nameplate, wall calendar, dining table and photo wall.',
+      sections: ALL_SECTIONS,
+      sortOrder: 10,
+      defaultContent: starter({
+        title: 'The Sharma family',
+        subtitle: 'invite you to our griha pravesh',
+        message: 'We have found our new home, and it won’t feel complete until you have walked through its door.',
+        event: 'Griha Pravesh Puja',
+        time: '09:00',
+        palette: 'teak',
+      }),
+    },
+    {
+      key: 'babyshower-lullaby',
+      occasion: 'BABY_SHOWER',
+      name: 'Lullaby',
+      description:
+        'A nursery at dusk: a hand-sewn felt mobile lowers on its threads, swings when guests flick it, and opens the invitation when they tap the moon.',
+      sections: ALL_SECTIONS,
+      sortOrder: 10,
+      defaultContent: starter({
+        title: 'Riya & Karan',
+        subtitle: 'are expecting — come bless the little one',
+        message: 'A little one is on the way! Join us for a godh bharai full of blessings, laughter and love.',
+        event: 'Godh Bharai',
+        time: '12:00',
+        palette: 'dusk',
+      }),
+    },
+    {
+      key: 'other-diya',
+      occasion: 'OTHER',
+      name: 'Diya',
+      description:
+        'A dark courtyard with a rangoli and a ring of clay lamps — the guest lights the first diya and the flame passes round, bringing each line of the invitation into the light.',
+      sections: ALL_SECTIONS,
+      sortOrder: 10,
+      defaultContent: starter({
+        title: 'Diwali at the Kapoors’',
+        subtitle: 'You are warmly invited',
+        message: 'Join us for an evening of good food, warm company and celebration.',
+        event: 'The Celebration',
+        time: '19:00',
+        palette: 'amavasya',
+      }),
     },
   ];
 }
