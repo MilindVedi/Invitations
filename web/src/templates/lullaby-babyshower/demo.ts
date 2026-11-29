@@ -63,6 +63,9 @@ export function demo(): ViewableSite {
         { name: "Meena Sethi", label: "Riya’s mother", phone: "+91 98220 00000" },
         { name: "Ashok Kapoor", label: "Karan’s father", phone: "+91 97640 00000" },
       ],
+      compliments: {
+        names: ["Mamaji & Mamiji — Vikram & Pooja Sethi, Delhi", "Bua & Phuphaji — Neeta & Sandeep Malhotra, Ludhiana", "The Khanna family, Koregaon Park", "Riya’s college gang"],
+      },
       theme: { palette: "dusk" },
       hiddenSections: ["story"],
     },

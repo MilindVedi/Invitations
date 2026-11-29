@@ -431,6 +431,20 @@
       0 10px 18px -10px rgba(40, 18, 4, 0.6);
     max-width: min(100%, 22rem);
   }
+  /* The lobby board's plates: the same brass, smaller, one name each. */
+  .tr-plate-small {
+    padding: 0.7rem 1.7rem 0.65rem;
+    border-radius: 4px;
+    background:
+      radial-gradient(circle at 9px 50%, var(--tr-brass-deep) 1.8px, transparent 2.4px),
+      radial-gradient(circle at calc(100% - 9px) 50%, var(--tr-brass-deep) 1.8px, transparent 2.4px),
+      linear-gradient(160deg, var(--tr-brass-lit), var(--tr-brass) 45%, color-mix(in oklab, var(--tr-brass) 80%, var(--tr-brass-deep)));
+    box-shadow:
+      inset 0 0 0 3px transparent,
+      inset 0 0 0 4px color-mix(in oklab, var(--tr-brass-deep) 60%, transparent),
+      0 1px 0 var(--tr-brass-deep),
+      0 8px 14px -9px rgba(40, 18, 4, 0.55);
+  }
   .tr-engraved {
     color: var(--tr-ink);
     text-shadow: 0 1px 0 color-mix(in oklab, var(--tr-brass-lit) 70%, transparent);

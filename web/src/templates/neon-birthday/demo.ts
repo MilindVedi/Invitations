@@ -66,6 +66,9 @@ export function demo(): ViewableSite {
         { name: "Kabir Menon", phone: "+91 98200 00000", label: "Partner in crime" },
         { name: "Tanvi Rao", phone: "+91 99300 00000", label: "Directions and plus-ones" },
       ],
+      compliments: {
+        names: ["Nani: Shobha Iyer", "The Menon family, Kochi", "Rao family, Pune", "The Bandra Sunday Football lot"],
+      },
       theme: { palette: "hot-pink" },
       hiddenSections: [],
     },

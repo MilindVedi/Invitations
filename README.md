@@ -2,7 +2,7 @@
 
 **Create your invitation. Share your happiness.**
 
-A self-service platform for personalised event websites — engagements, weddings, birthdays and more. Sign in (email or Google), choose an occasion and a template, fill in your details and photos, publish, and share on WhatsApp. Each site gets its own address (`rahul-birthday.welcomeme.com`), is free for a 2-hour preview, and stays live for good after a one-time activation payment.
+A self-service platform for personalised event websites — engagements, weddings, birthdays and more. Sign in (email or Google), choose an occasion and a template, fill in your details and photos, publish, and share on WhatsApp. Each site gets its own address (`rahul-birthday.welcomeme.com`), is free for a 40-minute preview, and stays live for good after a one-time activation payment.
 
 Built on the same stack as JSMF, and deployed the same way (Cloud Build → Artifact Registry → Cloud Run, private API behind the web app's proxy).
 
@@ -28,7 +28,7 @@ docs/      Product, architecture, data model, GCP deployment runbook
 
 ## Status
 
-- **Backend: complete for V1.** Sign-in (email/password + Google), templates, site CRUD, slugs, publish/unpublish, photos, the 2-hour trial and lock, visit counting, aggregated "someone tried to view" emails, RSVP, Razorpay activation with webhook and reconciliation.
+- **Backend: complete for V1.** Sign-in (email/password + Google), templates, site CRUD, slugs, publish/unpublish, photos, the 40-minute trial and lock, visit counting, aggregated "someone tried to view" emails, RSVP, Razorpay activation with webhook and reconciliation.
 - **The studio** — `http://localhost:3100/create`: choose the occasion, choose a design (each shown live), answer five short questions while the real invitation updates beside them, then sign up right there and land in the editor. No account is needed until saving; the draft and photos wait in the browser. The editor (`/dashboard/sites/<id>`) has every section as plain fields, saves automatically, and keeps the live preview alongside; publishing, activation, sharing and replies live there too. Design notes: [`web/src/studio/DESIGN.md`](web/src/studio/DESIGN.md).
 - **Templates** — each is a real design with its own concept, opening moment and palettes, in `web/src/templates/<name>/` (see its `DESIGN.md`). Preview any of them with sample content at `/templates/<key>/preview`:
 

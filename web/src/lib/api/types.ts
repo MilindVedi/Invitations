@@ -56,6 +56,8 @@ export interface InvitationContent {
   gallery: string[];
   rsvp: { enabled: boolean; deadline?: string; note?: string };
   contacts: { name: string; phone: string; label?: string }[];
+  /** "With best compliments from" — optional; older content has none. */
+  compliments?: { title?: string; names: string[] };
   theme: { palette?: string; font?: string };
   hiddenSections: string[];
 }

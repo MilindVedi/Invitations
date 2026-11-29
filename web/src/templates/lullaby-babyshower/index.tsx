@@ -49,6 +49,7 @@ export function LullabyBabyShower({ site, preview = false, skipIntro = false }: 
           {model.show("story") && model.story.length > 0 ? <Story model={model} /> : null}
           {model.show("gallery") && model.gallery.length > 0 ? <Gallery model={model} seed={seed} /> : null}
           {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+          {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
           {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
           <Closing model={model} />
           <footer className="pb-10 text-center">
@@ -284,6 +285,24 @@ function Rsvp({ model, preview }: { model: LullabyModel; preview: boolean }) {
           <p className="lb-patch mx-auto max-w-[24rem] px-6 py-7 text-[1.125rem] leading-relaxed text-(--lb-cream)">{COPY.rsvpClosed}</p>
         )}
       </div>
+    </Section>
+  );
+}
+
+/* Good wishes from the wider family: a quiet list under one felt star. */
+function Compliments({ model }: { model: LullabyModel }) {
+  const names = model.compliments.names;
+  return (
+    <Section className="!pb-4 sm:!pb-6">
+      <h2 className="lb-display text-[1.75rem] text-balance text-(--lb-cream)">{model.compliments.title}</h2>
+      <StarArt className="mx-auto mt-3 w-6" />
+      <ul className={`mx-auto mt-6 max-w-[34rem] ${names.length > 4 ? "sm:columns-2 sm:gap-x-10" : ""}`}>
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="break-inside-avoid pb-4 text-[1.1875rem] leading-snug text-balance text-(--lb-cream-soft)">
+            {name}
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

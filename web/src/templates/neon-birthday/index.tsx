@@ -76,6 +76,7 @@ export function NeonBirthday({ site, preview = false, skipIntro = false }: Templ
             </section>
           ) : null}
           {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+          {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
           {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
           <Closing honoree={honoree} />
         </main>
@@ -278,6 +279,25 @@ function Rsvp({ model, preview }: { model: NeonModel; preview: boolean }) {
           )}
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Names only, set like "Hosted by" — a quiet list after the loud bits, not another neon headline. */
+function Compliments({ model }: { model: NeonModel }) {
+  const { title, names } = model.compliments;
+  return (
+    <section className="nn-section nn-column" aria-labelledby="nn-compliments">
+      <h2 id="nn-compliments" className="text-[0.98rem] font-medium text-(--nn-text-soft)">
+        {title}
+      </h2>
+      <ul className={`mt-3 grid gap-x-8 gap-y-3 ${names.length > 3 ? "sm:grid-cols-2" : ""}`}>
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="nn-display text-[1.6rem] leading-tight text-(--nn-text)">
+            {name}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

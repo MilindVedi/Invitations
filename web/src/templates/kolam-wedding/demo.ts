@@ -77,6 +77,14 @@ export function demo(): ViewableSite {
         { name: "Ramesh Raghavan", phone: "+91 98410 00000", label: "Brother of the groom" },
         { name: "Lalitha Sundaram", phone: "+91 94440 00000", label: "Aunt of the bride" },
       ],
+      compliments: {
+        names: [
+          "Thatha–Paati: S. Venkataraman & Kamala Venkataraman",
+          "Srinivasan family, Mylapore",
+          "Natarajan family, Thanjavur",
+          "Iyengar family, Srirangam",
+        ],
+      },
       theme: { palette: "kanjeevaram" },
       hiddenSections: [],
     },

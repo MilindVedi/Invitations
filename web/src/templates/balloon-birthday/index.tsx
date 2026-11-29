@@ -40,6 +40,7 @@ export function BalloonPop({ site, preview = false, skipIntro = false }: Templat
           {model.show("story") && model.story.length > 0 ? <Story model={model} /> : null}
           {model.show("gallery") && model.gallery.length > 0 ? <Gallery model={model} /> : null}
           {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+          {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
           {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
           <Closing model={model} />
         </main>
@@ -319,6 +320,24 @@ function Rsvp({ model, preview }: { model: BalloonModel; preview: boolean }) {
           </div>
         </div>
       </div>
+    </Section>
+  );
+}
+
+/* Good wishes from the family: a string of little paper balloons, one per name. */
+function Compliments({ model }: { model: BalloonModel }) {
+  const names = model.compliments.names;
+  return (
+    <Section className="!pt-4">
+      <h2 className="bp-display text-[clamp(1.6rem,7vw,2rem)] leading-tight text-balance">{model.compliments.title}</h2>
+      <ul className={`mx-auto mt-7 max-w-[28rem] ${names.length > 3 ? "sm:columns-2 sm:gap-x-8" : ""}`}>
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="flex break-inside-avoid flex-col items-center gap-1.5 pb-5">
+            <BalloonShape paper={MATS[i % MATS.length]} className="w-4" />
+            <span className="text-[1.15rem] font-semibold leading-snug text-balance">{name}</span>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

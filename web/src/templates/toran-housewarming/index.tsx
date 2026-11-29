@@ -41,6 +41,7 @@ export function ToranHousewarming({ site, preview = false, skipIntro = false }: 
           {model.show("story") && model.story.length > 0 ? <Story model={model} /> : null}
           {model.show("gallery") && model.gallery.length > 0 ? <Gallery model={model} /> : null}
           {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+          {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
           {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
           <Closing model={model} />
         </main>
@@ -264,6 +265,22 @@ function Rsvp({ model, preview }: { model: ToranModel; preview: boolean }) {
           <p className="tr-register py-8 text-[1.1rem] text-(--tr-ink-soft)">{COPY.rsvpClosed}</p>
         )}
       </div>
+    </section>
+  );
+}
+
+/* The families sending their wishes, each on a small brass plate — the name board in a building's lobby. */
+function Compliments({ model }: { model: ToranModel }) {
+  return (
+    <section className="px-6 pb-16 pt-4 text-center">
+      <h2 className="tr-display text-[1.6rem] text-balance text-(--tr-ink)">{model.compliments.title}</h2>
+      <ul className="mx-auto mt-7 flex max-w-[40rem] flex-wrap justify-center gap-3.5">
+        {model.compliments.names.map((name, i) => (
+          <li key={`${name}-${i}`} className="tr-plate tr-plate-small w-full sm:w-auto">
+            <span className="tr-display tr-engraved text-[1.1rem] leading-snug text-balance">{name}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

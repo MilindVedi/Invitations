@@ -19,7 +19,7 @@ export function royalDemoSite(): ViewableSite {
     slug: "preview",
     occasion: "ENGAGEMENT",
     templateKey: "engagement-royal",
-    sections: ["hero", "hosts", "message", "countdown", "events", "story", "gallery", "rsvp", "contacts"],
+    sections: ["hero", "hosts", "message", "countdown", "events", "story", "gallery", "rsvp", "contacts", "compliments"],
     rsvpOpen: true,
     trialEndsAt: null,
     media: {
@@ -79,6 +79,14 @@ export function royalDemoSite(): ViewableSite {
         { name: "Rohan Malhotra", phone: "+91 98290 00000", label: "Brother of the groom" },
         { name: "Kavya Rathore", phone: "+91 99280 00000", label: "Sister of the bride" },
       ],
+      compliments: {
+        names: [
+          "Thakur Bhawani Singh & family, Udaipur",
+          "Nana–Nani: Mahendra & Kusum Shekhawat",
+          "Rathore family, Jodhpur",
+          "Mehta family, Jaipur",
+        ],
+      },
       theme: { palette: "burgundy" },
       hiddenSections: [],
     },

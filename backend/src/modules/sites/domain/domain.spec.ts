@@ -112,6 +112,19 @@ describe('content', () => {
     expect(publishProblems(parsed.content)).toHaveLength(2);
   });
 
+  it('keeps replies off and "with best compliments from" empty unless the owner adds them', () => {
+    const { compliments: _c, rsvp: _r, ...older } = templateCatalogue()[0].defaultContent;
+    const parsed = parseContent(older);
+    if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
+    expect(parsed.content.compliments).toEqual({ names: [] });
+    expect(parsed.content.rsvp.enabled).toBe(false);
+
+    const withNames = parseContent({ ...older, compliments: { title: 'Swagatotsuk', names: ['Sharma family', 'Gupta family'] } });
+    expect(withNames.ok && withNames.content.compliments.names).toEqual(['Sharma family', 'Gupta family']);
+    expect(parseContent({ ...older, compliments: { names: [''] } }).ok).toBe(false);
+    expect(parseContent({ ...older, compliments: { names: Array(41).fill('A family') } }).ok).toBe(false);
+  });
+
   it('closes RSVPs after the end of the deadline day in India', () => {
     const parsed = parseContent({ ...templateCatalogue()[0].defaultContent, rsvp: { enabled: true, deadline: '2026-12-01' } });
     if (!parsed.ok) throw new Error(parsed.issues.join('\n'));

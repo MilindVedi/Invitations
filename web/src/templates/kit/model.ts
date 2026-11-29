@@ -96,9 +96,13 @@ export interface KitModel {
   gallery: string[];
   rsvp: { enabled: boolean; open: boolean; deadlineLabel?: string; note?: string };
   contacts: { name: string; label?: string; phone: string; tel: string; whatsapp?: string }[];
+  /** "With best compliments from" — heading (defaulted) and the names under it; empty names means don’t show it. */
+  compliments: { title: string; names: string[] };
   /** content.theme.palette as the owner chose it; templates fall back to their default. */
   palette?: string;
 }
+
+export const DEFAULT_COMPLIMENTS_TITLE = "With best compliments from";
 
 const PAIR_ROLE = /\b(bride|groom|fianc[eé]e?|partner|husband|wife|mom|mum|mother|dad|father)(-| )?to-be\b|\b(bride|groom|fianc[eé]e?|partner|husband|wife)\b/i;
 const NOT_PAIR = /parent|family|grand|uncle|aunt|brother|sister|of the|[’']s/i;
@@ -171,6 +175,10 @@ export function toKitModel(site: ViewableSite, now: Date = new Date()): KitModel
       note: content.rsvp.note?.trim() || undefined,
     },
     contacts: content.contacts.map((c) => ({ name: c.name, label: c.label, phone: c.phone, ...phoneLinks(c.phone) })),
+    compliments: {
+      title: content.compliments?.title?.trim() || DEFAULT_COMPLIMENTS_TITLE,
+      names: (content.compliments?.names ?? []).map((n) => n.trim()).filter(Boolean),
+    },
     palette: content.theme.palette,
   };
 }

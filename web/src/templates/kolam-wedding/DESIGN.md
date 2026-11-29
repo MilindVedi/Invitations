@@ -14,7 +14,8 @@ The page is walked in that order, and each part borrows one material:
 - **Silk body** — the rest of the page *is* the saree: a single body colour (the pattu), the contrasting
   **korvai** border woven down both edges with temple-tower teeth (koyil karai) and zari lines, and sparse
   zari pulli buttas on the body.
-- **Pallu** — the saree ends in its pallu: the reply form, contacts and goodbye sit on the border colour,
+- **Pallu** — the saree ends in its pallu: the reply form, "with best compliments from" (names only, in the
+  contacts' lead-and-display voice), contacts and goodbye sit on the border colour,
   opened by bands of zari stripes (rettai pettu), the way a pallu begins.
 
 Jasmine strings (malli, with a few orange kanakambaram) are the dividers; a brass kuthuvilakku is the one
@@ -78,7 +79,7 @@ desktop (with mango buttas), where the silk fills the window like a saree laid o
  ▌      celebrations (muhurtham featured)            ▐
  ▌      story (pulli markers), gallery strip         ▐
  ═ pallu: zari stripe bands ════════════
-   reply form, contacts, small closing kolam, made-with
+   reply form, compliments, contacts, small closing kolam, made-with
 ```
 
 ## Pass 1 → review → pass 2 (rejected defaults)

@@ -92,7 +92,7 @@ const schema = z
       .refine((value) => value.includes('{slug}'), 'must contain {slug}')
       .default('http://{slug}.localhost:3100'),
     /** The free window after first publish before the site locks. */
-    TRIAL_DURATION_MINUTES: z.coerce.number().int().min(1).max(7 * 24 * 60).default(120),
+    TRIAL_DURATION_MINUTES: z.coerce.number().int().min(1).max(7 * 24 * 60).default(40),
     /** The plan charged for activation (a row in `plans`). */
     ACTIVATION_PLAN_KEY: z.string().default('LIFETIME'),
     /** At most one "someone tried to view your invitation" email per site per this many hours. */

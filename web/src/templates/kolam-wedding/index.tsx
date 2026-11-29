@@ -50,6 +50,7 @@ export function KolamWedding({ site, preview = false, skipIntro = false }: Templ
   }
 
   const showRsvp = model.show("rsvp") && model.rsvp.enabled;
+  const showCompliments = model.show("compliments") && model.compliments.names.length > 0;
   const showContacts = model.show("contacts") && model.contacts.length > 0;
 
   return (
@@ -76,6 +77,7 @@ export function KolamWedding({ site, preview = false, skipIntro = false }: Templ
           <div className="kl-pallu-bands" aria-hidden="true" />
           <div className="kl-column">
             {showRsvp ? <Rsvp model={model} preview={preview} /> : null}
+            {showCompliments ? <Compliments model={model} /> : null}
             {showContacts ? <Contacts model={model} /> : null}
             <Closing model={model} />
           </div>
@@ -319,6 +321,25 @@ function Rsvp({ model, preview }: { model: KolamModel; preview: boolean }) {
       <div className="mt-9">
         {model.rsvp.open ? <KolamRsvp slug={model.slug} preview={preview} /> : <p className="kl-on-korvai-soft text-[1.05rem]">{COPY.rsvpClosed}</p>}
       </div>
+    </section>
+  );
+}
+
+/** Families sending their wishes — on the pallu, in the contacts' voice, names only. */
+function Compliments({ model }: { model: KolamModel }) {
+  const { title, names } = model.compliments;
+  return (
+    <section className="kl-section">
+      <h2 className="kl-display kl-lead" lang={langOf(title)}>
+        {title}
+      </h2>
+      <ul className="mt-7 flex flex-col items-center gap-4">
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="kl-display max-w-[28ch] text-[1.35rem] font-medium leading-snug" lang={langOf(name)}>
+            {name}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

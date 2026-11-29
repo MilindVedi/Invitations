@@ -49,6 +49,8 @@ Scale: perfect fourth (1.333) from a 17px base; names `clamp(3.6rem, 19vw, 7rem)
 One central axis on a card no wider than ~34rem; on desktop the card stays a card on velvet — never a landing page.
 Ceremonial text is centred; event details are left-aligned inside their panel because times and addresses are
 scanned, not read.
+"With best compliments from" sits between RSVP and contacts in the contacts' voice: italic zari heading, one
+rosette, then the names centred in the display face — one column, since the card is narrow.
 
 ```
  velvet ─ envelope ─ seal          ivory card
@@ -63,7 +65,7 @@ scanned, not read.
                                     story — gold thread drawn by scroll
                                     celebrations — place cards
                                     moments — one jharokha, swipe
-                                    rsvp · contacts · closing seal
+                                    rsvp · compliments · contacts · closing seal
 ```
 
 ## Rejected defaults (and what replaced them)

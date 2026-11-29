@@ -77,6 +77,7 @@ GATE (fixed, sky)                 PAGE
                                    Little moments — scrapbook (if any)
                                    Snapshots — mounted photos, 2 columns
                                    Can you come? — pinked-edge sheet
+                                   With best compliments from — names, each under a tiny balloon
                                    Questions? — contacts
                                    ⌒⌒⌒ cloud edge ⌒⌒⌒
                                    paper cake on the hills             ← sky

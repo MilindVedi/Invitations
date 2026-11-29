@@ -27,6 +27,30 @@
   --font-rv-text: var(--rv-font-text);
 }
 
+/* Tailwind 4 gives buttons the default arrow cursor; everything you can press
+   here shows the hand, across the app and every template. In the base layer, so
+   a template or a utility (cursor-grab, cursor-default…) can still override it. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="radio"],
+  [role="switch"],
+  [role="tab"],
+  summary,
+  label:has(> input[type="file"]),
+  select,
+  input[type="file"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 body {
   @apply bg-white text-gray-900 antialiased;
 }

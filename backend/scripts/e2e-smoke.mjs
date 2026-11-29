@@ -143,7 +143,7 @@ try {
   check('non-image refused (magic bytes)', (await call('POST', `/sites/${id}/media`, { token, form: fake })).status === 400);
   check('photo url serves', (await fetch(photo.json.url)).status === 200);
 
-  const content = { ...site.json.content, hero: { ...site.json.content.hero, coverMediaId: photo.json.id }, gallery: [photo.json.id] };
+  const content = { ...site.json.content, hero: { ...site.json.content.hero, coverMediaId: photo.json.id }, gallery: [photo.json.id], rsvp: { enabled: true } };
   check('save draft with photo', (await call('PATCH', `/sites/${id}`, { token, body: { content } })).status === 200);
   const evil = { ...content, events: [{ ...content.events[0], mapUrl: 'javascript:alert(1)' }] };
   check('javascript: link refused', (await call('PATCH', `/sites/${id}`, { token, body: { content: evil } })).status === 400);

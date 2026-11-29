@@ -22,7 +22,7 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `PUBLISHED_SITE_URL_PATTERN` | `https://{slug}.welcomeme.com` (or `https://welcomeme.com/s/{slug}` before the LB) | env |
 | `APP_PUBLIC_URL` | `https://welcomeme.com/api` (only used by the local storage driver) | env |
 | `CORS_ORIGINS` | `https://welcomeme.com` | env |
-| `TRIAL_DURATION_MINUTES` | `120` | env |
+| `TRIAL_DURATION_MINUTES` | `40` | env |
 | `ACTIVATION_PLAN_KEY` | `LIFETIME` | env |
 | `LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` | `6` | env |
 | `MAX_MEDIA_PER_SITE` / `MAX_IMAGE_UPLOAD_SIZE_MB` / `MAX_SITES_PER_USER` | `40` / `8` / `25` | env |

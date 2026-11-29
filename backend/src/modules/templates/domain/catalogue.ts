@@ -31,7 +31,7 @@ function sampleDate(daysAhead: number, time: string): string {
   return `${day}T${time}:00+05:30`;
 }
 
-const ALL_SECTIONS: SectionKey[] = ['hero', 'hosts', 'message', 'countdown', 'events', 'story', 'gallery', 'rsvp', 'contacts'];
+const ALL_SECTIONS: SectionKey[] = ['hero', 'hosts', 'message', 'countdown', 'events', 'story', 'gallery', 'rsvp', 'contacts', 'compliments'];
 
 /** Starting content for an occasion: a headline, one event and the template's first palette. */
 function starter(input: { title: string; subtitle: string; message: string; event: string; time: string; palette: string; days?: number }): InvitationContent {
@@ -43,8 +43,9 @@ function starter(input: { title: string; subtitle: string; message: string; even
     events: [{ id: 'main', name: input.event, startsAt: sampleDate(input.days ?? 60, input.time), venueName: 'Your venue' }],
     story: [],
     gallery: [],
-    rsvp: { enabled: true },
+    rsvp: { enabled: false },
     contacts: [],
+    compliments: { names: [] },
     theme: { palette: input.palette },
     hiddenSections: [],
   };
@@ -124,8 +125,9 @@ export function templateCatalogue(): TemplateSeed[] {
           { title: 'The question', date: 'Spring, 2026', text: 'At sunset on Lake Pichola, with both families hiding behind a pillar.' },
         ],
         gallery: [],
-        rsvp: { enabled: true, note: 'It helps us save a place for everyone.' },
+        rsvp: { enabled: false, note: 'It helps us save a place for everyone.' },
         contacts: [],
+        compliments: { names: [] },
         theme: { palette: 'burgundy' },
         hiddenSections: [],
       },

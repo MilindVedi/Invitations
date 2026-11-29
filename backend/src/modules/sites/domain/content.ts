@@ -26,6 +26,7 @@ export const SECTION_KEYS = [
   'gallery',
   'rsvp',
   'contacts',
+  'compliments',
 ] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
@@ -113,17 +114,29 @@ export const contentSchemaV1 = z
     gallery: z.array(mediaId).max(100).default([]),
     rsvp: z
       .object({
-        enabled: z.boolean().default(true),
+        enabled: z.boolean().default(false),
         /** YYYY-MM-DD, end of that day in India. */
         deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         note: text(500).optional(),
       })
       .strict()
-      .default({ enabled: true }),
+      .default({ enabled: false }),
     contacts: z
       .array(z.object({ name: text(80).min(1), phone, label: text(80).optional() }).strict())
       .max(5)
       .default([]),
+    /**
+     * "With best compliments from" — the families and relatives who send their
+     * good wishes, listed near the end of many Indian invitations. The heading
+     * is editable ("Swagatotsuk", "Darshanabhilashi"…); empty means hidden.
+     */
+    compliments: z
+      .object({
+        title: text(80).optional(),
+        names: z.array(text(120).min(1)).max(40).default([]),
+      })
+      .strict()
+      .default({ names: [] }),
     theme: z
       .object({
         /** A palette the template defines, e.g. "rose", "emerald". Unknown values fall back. */

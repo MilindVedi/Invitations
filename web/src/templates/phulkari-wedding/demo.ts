@@ -82,6 +82,15 @@ export function demo(): ViewableSite {
         { name: "Manpreet Sandhu", phone: "+91 98140 00000", label: "Brother of the bride" },
         { name: "Gagandeep Grewal", phone: "+91 98720 00000", label: "Cousin of the groom" },
       ],
+      compliments: {
+        names: [
+          "Nana–Nani: S. Gurcharan Singh & Surjit Kaur Dhillon",
+          "Sandhu family, Ludhiana",
+          "Grewal family, Moga",
+          "Bajwa family, Amritsar",
+          "Uncle–Aunty: Harbhajan & Jaspreet Gill, Brampton",
+        ],
+      },
       theme: { palette: "bagh" },
       hiddenSections: [],
     },

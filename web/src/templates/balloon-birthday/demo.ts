@@ -47,6 +47,9 @@ export function demo(): ViewableSite {
         { name: "Neha Rao", label: "Kiaan’s mum", phone: "+91 98450 00000" },
         { name: "Arjun Rao", label: "Kiaan’s dad", phone: "+91 99860 00000" },
       ],
+      compliments: {
+        names: ["Ajji & Thatha — Srinivas & Kamala Rao, Mysuru", "Nani & Nana — Prakash & Usha Shetty, Mangaluru", "Meera Atthe & family, Pune", "The Kulkarnis, next door"],
+      },
       theme: { palette: "sunshine" },
       hiddenSections: ["story"],
     },

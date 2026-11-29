@@ -19,9 +19,9 @@ export interface TemplateProps {
   skipIntro?: boolean;
 }
 
-export type SectionKey = "hero" | "hosts" | "message" | "countdown" | "events" | "story" | "gallery" | "rsvp" | "contacts";
+export type SectionKey = "hero" | "hosts" | "message" | "countdown" | "events" | "story" | "gallery" | "rsvp" | "contacts" | "compliments";
 
-export const ALL_SECTIONS: SectionKey[] = ["hero", "hosts", "message", "countdown", "events", "story", "gallery", "rsvp", "contacts"];
+export const ALL_SECTIONS: SectionKey[] = ["hero", "hosts", "message", "countdown", "events", "story", "gallery", "rsvp", "contacts", "compliments"];
 
 export interface PaletteOption {
   /** Stored in content.theme.palette. */

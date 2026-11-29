@@ -23,7 +23,7 @@ Launch scope: **engagement, wedding and birthday** templates. Other occasions ex
 ## Earning model — free preview, one-time activation
 
 1. The customer publishes their site.
-2. It is publicly visible for **2 hours** (`TRIAL_DURATION_MINUTES`).
+2. It is publicly visible for **40 minutes** (`TRIAL_DURATION_MINUTES`).
 3. After that it **locks**: visitors see *"This invitation is waiting to be activated by its host. Please check back later or contact the host."*
 4. Visits to a locked site are counted, and the owner gets an **aggregated** email — *"3 people tried to view your invitation"* — at most once every 6 hours (`LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS`), never one per visit. A one-time *"your free preview has ended"* email also goes out when the trial ends.
 5. The owner pays once to activate, and the site stays live for good.

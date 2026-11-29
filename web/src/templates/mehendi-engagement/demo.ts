@@ -74,6 +74,14 @@ export function demo(): ViewableSite {
         { name: "Kunal Mehta", label: "Brother of the groom", phone: "+91 98290 00000" },
         { name: "Riddhi Ranawat", label: "Cousin of the bride", phone: "+91 94140 00000" },
       ],
+      compliments: {
+        names: [
+          "Nana–Nani: Bhupendra & Sushila Ranawat",
+          "Chittora family, Udaipur",
+          "Jain family, Bhilwara",
+          "Mehta family, Ahmedabad",
+        ],
+      },
       theme: { palette: "henna" },
       hiddenSections: [],
     },

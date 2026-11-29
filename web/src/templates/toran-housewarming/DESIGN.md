@@ -85,6 +85,7 @@ table band and floor band are full-bleed materials; the photo wall widens to 46r
  │  Tap the door to come in│           stairs: how we got here
  └──── red-oxide floor ────┘           salon wall of framed photos
                                        guest register (ruled paper)
+                                       with best compliments from: small brass plates
                                        can't find us? call
                                      ▓ floor: rangoli, शुभ गृह प्रवेश ▓
 ```

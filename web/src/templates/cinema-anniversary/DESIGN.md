@@ -87,6 +87,7 @@ and filled in.
   letter board grooved felt, time large, show name, venue — events
   lobby case   brass-framed glass, stills on cream mats — gallery
   ticket       form on the body, "Admit 2" on the stub — RSVP
+  thanks       end-credits roll: italic brass role, names in Limelight — compliments
   box office   arched window — contacts
   "Picture abhi baaki hai…" — closing
 ```

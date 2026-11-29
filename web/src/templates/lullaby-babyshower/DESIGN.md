@@ -76,6 +76,7 @@ times and addresses are scanned.
      └ - - - - - - - - - - - - - - ┘
   ⌒📷⌒📷⌒📷⌒  photo garland on pegs ⌒     gallery (horizontal swipe)
      Will you come?  (sewing-button radios)
+     With best compliments from  (one felt star, names)
      Questions or directions
               ☾  Until then, sleep tight.
 ```

@@ -77,6 +77,7 @@ along the vine, because times and addresses are scanned rather than read.
  ❦ How it began          keri-shaped photos, vine = timeline
  ❦ Moments               fingertip frames, side-scroll
  ❦ Will you join us?     keri radio bullets fill with stain
+ ❦ With best compliments  families sending wishes, names in the display face (2 cols ≥ 640px if > 4)
  ❦ If you need anything
       peacocks + lotus, closing line
 ```
@@ -121,7 +122,7 @@ always there); the forearm scrolls on the right with the kangan band turned vert
 
 All guest-visible content comes from `toKitModel(site)` via `model.ts`. Fixed words live in `config.ts` (`COPY`).
 Single honoree → one hidden initial and the name set alone. No photo → lotus centre; no story photo → the vine
-marker only; no gallery/story/contacts → sections drop out.
+marker only; no gallery/story/contacts/compliments → sections drop out.
 
 ## Editor and lessons
 

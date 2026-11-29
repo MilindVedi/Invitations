@@ -63,6 +63,9 @@ export function demo(): ViewableSite {
       { name: "Kabir Sharma", phone: "+91 98110 00000", label: "Directions and parking" },
       { name: "Neelam Sharma", phone: "+91 98101 00000", label: "Anything else" },
     ],
+    compliments: {
+      names: ["Nana–Nani: Ramesh & Sunita Gupta, Jaipur", "The Malhotra family, Panchkula", "Vinod Chacha & family, Rohtak", "Your neighbours in Tower C"],
+    },
     theme: { palette: "teak" },
     hiddenSections: [],
   };

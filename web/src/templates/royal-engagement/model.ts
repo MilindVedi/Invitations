@@ -1,4 +1,5 @@
 import type { InvitationEvent } from "@/lib/api/types";
+import { DEFAULT_COMPLIMENTS_TITLE } from "../kit/model";
 import type { ViewableSite } from "../kit/types";
 import { TIME_ZONE } from "./config";
 
@@ -42,6 +43,8 @@ export interface RoyalModel {
   gallery: string[];
   rsvp: { enabled: boolean; open: boolean; deadlineLabel?: string; note?: string };
   contacts: { name: string; label?: string; phone: string; tel: string; whatsapp?: string }[];
+  /** "With best compliments from" — heading (defaulted) and the names under it. */
+  compliments: { title: string; names: string[] };
 }
 
 /** Hosts whose role names one of the two people getting engaged (not their parents). */
@@ -167,5 +170,9 @@ export function toRoyalModel(site: ViewableSite, now: Date = new Date()): RoyalM
       note: content.rsvp.note,
     },
     contacts: content.contacts.map((c) => ({ name: c.name, label: c.label, phone: c.phone, ...phoneLinks(c.phone) })),
+    compliments: {
+      title: content.compliments?.title?.trim() || DEFAULT_COMPLIMENTS_TITLE,
+      names: (content.compliments?.names ?? []).map((n) => n.trim()).filter(Boolean),
+    },
   };
 }

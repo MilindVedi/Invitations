@@ -51,6 +51,9 @@ export function demo(): ViewableSite {
       { name: "Anjali Kapoor", phone: "+91 98110 00000", label: "Directions and parking" },
       { name: "Kabir Kapoor", phone: "+91 99990 00000", label: "Running late? Call me" },
     ],
+    compliments: {
+      names: ["Nani & Nanu — Om Prakash & Kamla Mehra, Amritsar", "The Bhatia family, Gurugram", "Rohit & Simran Kapoor, Toronto", "Your neighbours in Shanti Niketan"],
+    },
     theme: { palette: "amavasya" },
     hiddenSections: ["story"],
   };

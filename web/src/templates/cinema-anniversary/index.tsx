@@ -46,6 +46,7 @@ export function CinemaAnniversary({ site, preview = false, skipIntro = false }: 
           {model.show("events") && model.events.length > 0 ? <Events model={model} /> : null}
           {model.show("gallery") && model.gallery.length > 0 ? <Gallery photos={model.gallery} alt={model.billing} /> : null}
           {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+          {model.show("compliments") && model.compliments.names.length > 0 ? <SpecialThanks model={model} /> : null}
           {model.show("contacts") && model.contacts.length > 0 ? <BoxOffice model={model} /> : null}
           <Closing model={model} />
           <footer className="pb-10 text-center">
@@ -316,6 +317,24 @@ function Rsvp({ model, preview }: { model: CinemaModel; preview: boolean }) {
           <p className="ss-closed-sign mx-auto">{COPY.rsvpClosed}</p>
         )}
       </div>
+    </Section>
+  );
+}
+
+/* The end-credits "special thanks" card: the role line in italic brass, the names rolling under it. */
+function SpecialThanks({ model }: { model: CinemaModel }) {
+  const names = model.compliments.names;
+  return (
+    <Section>
+      <h2 className="text-[1.1rem] italic text-(--ss-brass-light)">{model.compliments.title}</h2>
+      <span aria-hidden="true" className="mx-auto mt-4 block h-px w-12 bg-(--ss-brass)" />
+      <ul className={`mx-auto mt-8 max-w-[38rem] ${names.length > 4 ? "sm:columns-2 sm:gap-x-10" : ""}`}>
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="ss-display break-inside-avoid pb-4 text-[clamp(1.2rem,5vw,1.4rem)] leading-snug text-balance text-(--ss-cream)">
+            {name}
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

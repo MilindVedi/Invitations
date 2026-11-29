@@ -32,8 +32,9 @@ export function emptyContent(info: OccasionInfo, palette?: string): InvitationCo
     events: [],
     story: [],
     gallery: [],
-    rsvp: { enabled: true },
+    rsvp: { enabled: false },
     contacts: [],
+    compliments: { names: [] },
     theme: palette ? { palette } : {},
     hiddenSections: [],
   };
@@ -73,6 +74,10 @@ export function cleanContent(content: InvitationContent): InvitationContent {
       .map((e) => (e.endsAt && !isValidIso(e.endsAt) ? { ...e, endsAt: undefined } : e)),
     story: content.story.filter((s) => s.title.trim()),
     contacts: content.contacts.filter((c) => c.name.trim() && c.phone.trim()),
+    compliments: {
+      title: content.compliments?.title?.trim() || undefined,
+      names: (content.compliments?.names ?? []).map((n) => n.trim()).filter(Boolean),
+    },
   };
 }
 
@@ -123,13 +128,12 @@ export function previewSite(input: {
       events: fill(own.events, s.events, "events"),
       story: fill(own.story, s.story, "story"),
       gallery: fill(own.gallery, s.gallery, "gallery"),
-      contacts: fill(own.contacts, s.contacts, "contacts"),
     };
     if (!own.hero.title) samples.unshift("names");
     media = { ...sample.media, ...input.media };
   }
 
-  const supported = entry?.meta.sections ?? ["hero", "hosts", "message", "countdown", "events", "story", "gallery", "rsvp", "contacts"];
+  const supported = entry?.meta.sections ?? ["hero", "hosts", "message", "countdown", "events", "story", "gallery", "rsvp", "contacts", "compliments"];
   const hidden = new Set(content.hiddenSections);
   const deadline = content.rsvp.deadline ? Date.parse(`${content.rsvp.deadline}T23:59:59+05:30`) : Infinity;
 

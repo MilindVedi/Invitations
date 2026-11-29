@@ -83,6 +83,7 @@ function Page({ model, preview }: { model: DiyaModel; preview: boolean }) {
       {model.show("story") && model.story.length > 0 ? <Story model={model} /> : null}
       {model.show("gallery") && model.gallery.length > 0 ? <Gallery model={model} /> : null}
       {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+      {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
       {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
       <Closing model={model} />
       <footer className="dy-col pb-10 pt-2">
@@ -273,6 +274,24 @@ function Rsvp({ model, preview }: { model: DiyaModel; preview: boolean }) {
       <div className="mt-9">
         {model.rsvp.open ? <DiyaRsvp slug={model.slug} preview={preview} /> : <p className="text-[1.08rem] text-(--dy-text-soft)">{COPY.rsvpClosed}</p>}
       </div>
+    </Section>
+  );
+}
+
+/** The families sending their wishes — a small lit lamp beside each name, still, like the event stops. */
+function Compliments({ model }: { model: DiyaModel }) {
+  const names = model.compliments.names;
+  return (
+    <Section labelledBy="dy-compliments">
+      <Heading id="dy-compliments">{model.compliments.title}</Heading>
+      <ul className={`mt-8 ${names.length > 4 ? "sm:columns-2 sm:gap-x-10" : ""}`}>
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="flex break-inside-avoid items-baseline gap-3 pb-4">
+            <MiniDiya className="h-[1.1rem] w-auto shrink-0 translate-y-0.5" />
+            <span className="dy-display text-[1.3rem] leading-snug text-pretty text-(--dy-text)">{name}</span>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

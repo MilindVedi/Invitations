@@ -77,6 +77,7 @@ Sign type is sized in container units of the backboard (`cqi`) from the name's l
   subtitle                  ╰─[▣] switch            chapters: outline numeral │ taped print, text
   Saturday, 9 January        tape "sign"            fairy-light string with pegged prints →
   8:00 pm at Skyline Social                         the door list on a clipboard
+                                                    with best compliments from (names, set like Hosted by)
                                                     questions · closing line · Made with WelcomeMe
 ```
 

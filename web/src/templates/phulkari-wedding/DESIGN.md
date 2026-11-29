@@ -92,6 +92,7 @@ textile first, edge to edge, ending in the hashiya. Ceremonial text is centred; 
    programme — stitched patches, date tag left
    glimpses — patchwork grid
    rsvp — choices fill with stitches
+   with best compliments from — names only, saffron stitch rule, two columns ≥640px when > 3
    contacts · ਜੀ ਆਇਆਂ ਨੂੰ
 ```
 
@@ -167,6 +168,6 @@ once. There is no gate, so nothing is inert and nothing locks scroll in either m
 - No cover photo: the patch is not rendered; the hero is bagh + names, which is complete on its own.
 - Single honoree / long name: one satin line, sized by its longest word, wraps at spaces.
 - One event or five: patches stack; accent thread cycles gold → magenta → green.
-- No story / gallery / contacts / message: sections drop out; the countdown band and hashiyas keep rhythm.
+- No story / gallery / contacts / compliments / message: sections drop out; the countdown band and hashiyas keep rhythm.
 - RSVP closed: the heading stays with a one-line note; disabled: the section is gone.
 - Invocation in any script: Gurmukhi → `lang="pa"`, Devanagari → `lang="hi"`.

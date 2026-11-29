@@ -72,6 +72,7 @@ export function MehendiEngagement({ site, preview = false, skipIntro = false }: 
               {model.show("story") && model.story.length > 0 ? <Story model={model} /> : null}
               {model.show("gallery") && model.gallery.length > 0 ? <Gallery photos={model.gallery} names={model.names} /> : null}
               {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+              {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
               {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
               <Closing model={model} />
             </main>
@@ -229,6 +230,22 @@ function Rsvp({ model, preview }: { model: MehendiModel; preview: boolean }) {
       <div className="mt-8">
         {model.rsvp.open ? <MehendiRsvp slug={model.slug} preview={preview} /> : <p className="mh-closed">{COPY.rsvpClosed}</p>}
       </div>
+    </section>
+  );
+}
+
+function Compliments({ model }: { model: MehendiModel }) {
+  const { title, names } = model.compliments;
+  return (
+    <section className="mh-section">
+      <Heading>{title}</Heading>
+      <ul className={`mt-6 ${names.length > 4 ? "sm:columns-2 sm:gap-x-10" : ""}`}>
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="mh-family break-inside-avoid pb-4">
+            {name}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

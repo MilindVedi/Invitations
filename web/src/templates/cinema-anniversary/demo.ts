@@ -77,6 +77,9 @@ export function demo(): ViewableSite {
         { name: "Aarav Deshpande", phone: "+91 98200 00000", label: "Their son" },
         { name: "Isha Deshpande", phone: "+91 98670 00000", label: "Their daughter" },
       ],
+      compliments: {
+        names: ["Mama & Mami — Vijay & Sunanda Joshi, Nashik", "The Kulkarni family, Pune", "Nilesh & Gauri Paranjape, Thane", "The old Dadar gang"],
+      },
       theme: { palette: "regal" },
       hiddenSections: [],
     },

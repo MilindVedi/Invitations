@@ -102,7 +102,8 @@ Headings Eczar 500 2.1rem. No all-caps, no tracked eyebrows, no middle-dot meta 
  cover photo · note from the hosts · hosts (flush left, one margin)
  24 days to go
  When and where — dotted thread, a diya at each stop
- Over the years · Glimpses (swipe strip) · Will you come? · Questions? · See you by the lamps
+ Over the years · Glimpses (swipe strip) · Will you come? · With best compliments from (a still lit lamp
+ by each name) · Questions? · See you by the lamps
 ```
 
 ## Motion

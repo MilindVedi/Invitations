@@ -48,6 +48,7 @@ export function PhulkariWedding({ site, preview = false, skipIntro = false }: Te
             {model.show("events") && model.events.length > 0 ? <Events events={model.events} /> : null}
             {model.show("gallery") && model.tiles.length > 0 ? <Gallery model={model} /> : null}
             {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+            {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
             {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
             <Closing model={model} />
             <footer className="pk-section pk-footer pb-10 pt-2">
@@ -286,6 +287,22 @@ function Rsvp({ model, preview }: { model: PhulkariModel; preview: boolean }) {
       <div className="mt-9 max-w-[26rem]">
         {open ? <PhulkariRsvp slug={model.slug} preview={preview} /> : <p className="text-[1.08rem] text-(--pk-ink-soft)">{COPY.rsvpClosed}</p>}
       </div>
+    </section>
+  );
+}
+
+function Compliments({ model }: { model: PhulkariModel }) {
+  const { title, names } = model.compliments;
+  return (
+    <section className="pk-section">
+      <Heading accent="saffron">{title}</Heading>
+      <ul className={`mt-8 ${names.length > 3 ? "sm:columns-2 sm:gap-x-10" : ""}`}>
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="pk-display break-inside-avoid pb-5 text-[1.35rem] leading-tight text-(--pk-ink)">
+            {name}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

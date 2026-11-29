@@ -26,7 +26,6 @@ const SAMPLE_WORDS: Record<string, string> = {
   gallery: "gallery",
   story: "story",
   people: "family",
-  contacts: "contacts",
   events: "events",
 };
 

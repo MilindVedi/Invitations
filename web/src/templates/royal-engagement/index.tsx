@@ -57,6 +57,7 @@ export function RoyalEngagement({ site, preview = false, skipIntro = false }: Te
               </Section>
             ) : null}
             {model.show("rsvp") && model.rsvp.enabled ? <Rsvp model={model} preview={preview} /> : null}
+            {model.show("compliments") && model.compliments.names.length > 0 ? <Compliments model={model} /> : null}
             {model.show("contacts") && model.contacts.length > 0 ? <Contacts model={model} /> : null}
             <Closing model={model} />
           </article>
@@ -320,6 +321,26 @@ function Rsvp({ model, preview }: { model: RoyalModel; preview: boolean }) {
       <div className="mt-10">
         {model.rsvp.open || preview ? <RoyalRsvp slug={model.slug} preview={preview} /> : <p className="italic text-rv-ink-soft">{COPY.rsvpClosed}</p>}
       </div>
+    </Section>
+  );
+}
+
+function Compliments({ model }: { model: RoyalModel }) {
+  const { title, names } = model.compliments;
+  return (
+    <Section className="pt-4">
+      <h2 className="text-[1.12rem] italic text-rv-zari-deep">{title}</h2>
+      <span className="mt-6 flex justify-center" aria-hidden="true">
+        <Rosette size={16} />
+      </span>
+      {/* The card is narrow (~34rem), so one ceremonial column reads better than two cramped ones. */}
+      <ul className="mx-auto mt-6 flex max-w-[26ch] flex-col items-center gap-3">
+        {names.map((name, i) => (
+          <li key={`${name}-${i}`} className="rv-display text-[1.25rem] leading-snug text-rv-ink">
+            {name}
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

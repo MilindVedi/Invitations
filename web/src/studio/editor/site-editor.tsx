@@ -14,6 +14,7 @@ import { cleanContent, previewSite } from "../draft";
 import { BackIcon, CloseIcon, EyeIcon, ReplayIcon, TextInput } from "../fields";
 import { LiveFrame } from "../live-frame";
 import {
+  ComplimentsSection,
   ContactsSection,
   DesignSection,
   EventsSection,
@@ -230,7 +231,7 @@ export function SiteEditor({ id }: { id: string }) {
                 <p className="st-display text-xl">Your invitation is saved.</p>
                 <p className="st-mist mt-1">
                   Add anything else below, then publish to get your link. Once it’s published you have{" "}
-                  {plan ? `${Math.round(plan.trialMinutes / 60)} hours` : "a couple of hours"} free to share and test it.
+                  {plan ? trialLength(plan.trialMinutes) : "a little while"} free to share and test it.
                 </p>
               </motion.div>
             ) : null}
@@ -266,6 +267,7 @@ export function SiteEditor({ id }: { id: string }) {
           <StorySection content={content} edit={edit} media={media} />
           <RsvpSection content={content} edit={edit} />
           <ContactsSection content={content} edit={edit} />
+          <ComplimentsSection content={content} edit={edit} />
           <DesignSection content={content} edit={edit} templateKey={site.templateKey} occasion={site.occasion} onTemplate={(k) => void changeTemplate(k)} />
           <RepliesList rsvps={rsvps} />
           <SettingsSection site={site} busy={busy} run={run} onDeleted={() => router.replace("/dashboard")} onSaved={setSite} />
@@ -320,6 +322,13 @@ export function SiteEditor({ id }: { id: string }) {
       </AnimatePresence>
     </MotionConfig>
   );
+}
+
+/** "40 minutes", "1 hour", "2 hours" — the free preview window in words. */
+function trialLength(minutes: number): string {
+  if (minutes < 60 || minutes % 60 !== 0) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  const hours = minutes / 60;
+  return `${hours} hour${hours === 1 ? "" : "s"}`;
 }
 
 function StatusLine({ site }: { site: SiteDetail }) {

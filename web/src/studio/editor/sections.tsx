@@ -313,6 +313,67 @@ export function ContactsSection({ content, edit }: SectionProps) {
   );
 }
 
+/* ---------- with best compliments from ---------- */
+
+const COMPLIMENT_TITLES = ["With best compliments from", "Swagatotsuk", "Darshanabhilashi", "Awaiting your presence"];
+
+export function ComplimentsSection({ content, edit }: SectionProps) {
+  const compliments = content.compliments ?? { names: [] };
+  const write = (patch: Partial<NonNullable<InvitationContent["compliments"]>>) => edit({ ...content, compliments: { ...compliments, ...patch } });
+  const names = compliments.names;
+  const filled = names.filter((n) => n.trim());
+  return (
+    <Section title="With best compliments from" summary={filled.length ? filled.join(", ") : "Not added"}>
+      <p className="st-hint !mt-0">The families and relatives sending their good wishes, listed near the end of the invitation. Leave it empty to leave it out.</p>
+      <div>
+        <p className="st-label">Heading</p>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Heading">
+          {COMPLIMENT_TITLES.map((title, i) => (
+            <button
+              key={title}
+              type="button"
+              role="radio"
+              aria-checked={(compliments.title || COMPLIMENT_TITLES[0]) === title}
+              className="st-chip"
+              onClick={() => write({ title: i === 0 ? undefined : title })}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+        <TextInput
+          label="Or write your own"
+          value={compliments.title && !COMPLIMENT_TITLES.includes(compliments.title) ? compliments.title : ""}
+          maxLength={80}
+          placeholder="With love and blessings from"
+          onChange={(v) => write({ title: v || undefined })}
+        />
+      </div>
+      {names.map((name, index) => (
+        <div key={index} className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <TextInput
+              label={`Name ${index + 1}`}
+              value={name}
+              maxLength={120}
+              placeholder={index === 0 ? "Sharma family, Jaipur" : "Nana–Nani: Ramesh & Sunita Gupta"}
+              onChange={(v) => write({ names: names.map((n, i) => (i === index ? v : n)) })}
+            />
+          </div>
+          <button type="button" className="st-quiet mb-2 !text-(--st-danger)" onClick={() => write({ names: names.filter((_, i) => i !== index) })}>
+            Remove
+          </button>
+        </div>
+      ))}
+      {names.length < 40 ? (
+        <button type="button" className="st-ghost self-start" onClick={() => write({ names: [...names, ""] })}>
+          <PlusIcon /> Add a name
+        </button>
+      ) : null}
+    </Section>
+  );
+}
+
 /* ---------- design ---------- */
 
 const SECTION_LABELS: Record<SectionKey, string> = {
@@ -325,6 +386,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
   gallery: "Gallery",
   rsvp: "Reply form",
   contacts: "Contacts",
+  compliments: "With best compliments from",
 };
 
 export function DesignSection({
