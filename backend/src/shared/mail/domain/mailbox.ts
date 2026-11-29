@@ -1,8 +1,8 @@
 import type { MailAddress } from './mail-provider.port';
 
 /**
- * Reads a mailbox written the way `MAIL_FROM` is — `WelcomeMe <no-reply@welcomeme.com>`,
- * `"WelcomeMe Team" <no-reply@welcomeme.com>`, or a bare `no-reply@welcomeme.com` — into its
+ * Reads a mailbox written the way `MAIL_FROM` is — `WelcomeMe <no-reply@welcomeme.in>`,
+ * `"WelcomeMe Team" <no-reply@welcomeme.in>`, or a bare `no-reply@welcomeme.in` — into its
  * parts.
  *
  * Needed by providers whose API takes the sender as separate fields rather than

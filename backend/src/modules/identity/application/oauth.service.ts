@@ -209,7 +209,7 @@ export class OAuthService {
 
   /**
    * Exact match against the allowlist. Prefix or hostname matching is how
-   * open-redirect bugs get in — `https://welcomeme.com.evil.io` passes a naive
+   * open-redirect bugs get in — `https://welcomeme.in.evil.io` passes a naive
    * `startsWith`.
    */
   private resolveRedirect(requested?: string): string {

@@ -53,7 +53,7 @@ export function PhulkariWedding({ site, preview = false, skipIntro = false }: Te
             <Closing model={model} />
             <footer className="pk-section pk-footer pb-10 pt-2">
               {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-              <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"} className="pk-made">
+              <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"} className="pk-made">
                 {COPY.madeWith}
               </a>
             </footer>

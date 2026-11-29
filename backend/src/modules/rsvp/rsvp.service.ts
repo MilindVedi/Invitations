@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { RsvpResponse, SiteStatus, type Rsvp } from '@prisma/client';
+import { AuditActor, RsvpResponse, SiteStatus, type Rsvp } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
+import { AuditService } from '../../shared/audit/audit.service';
 import { activity } from '../../shared/logging/activity';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { SitesService } from '../sites/application/sites.service';
@@ -35,6 +36,7 @@ export class RsvpService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sites: SitesService,
+    private readonly audit: AuditService,
   ) {}
 
   async submit(rawSlug: string, input: RsvpInput): Promise<{ id: string; editKey: string }> {
@@ -51,7 +53,7 @@ export class RsvpService {
 
   async update(rawSlug: string, rsvpId: string, editKey: string, input: RsvpInput): Promise<{ id: string }> {
     const site = await this.openSite(rawSlug);
-    const existing = await this.prisma.rsvp.findFirst({ where: { id: rsvpId, siteId: site.id } });
+    const existing = await this.prisma.rsvp.findFirst({ where: { id: rsvpId, siteId: site.id, deletedAt: null } });
     // Same answer for "no such RSVP" and "wrong key": nothing to learn by probing.
     if (!existing || existing.editKeyHash !== hash(editKey)) throw new NotFoundException('RSVP not found');
 
@@ -62,7 +64,7 @@ export class RsvpService {
   async listForOwner(userId: string, siteId: string): Promise<{ summary: RsvpSummary; rsvps: Omit<Rsvp, 'editKeyHash'>[] }> {
     await this.sites.findOwnedOrThrow(userId, siteId);
     const rows = await this.prisma.rsvp.findMany({
-      where: { siteId },
+      where: { siteId, deletedAt: null },
       orderBy: { createdAt: 'desc' },
       omit: { editKeyHash: true },
     });
@@ -80,14 +82,29 @@ export class RsvpService {
 
   async removeForOwner(userId: string, siteId: string, rsvpId: string): Promise<void> {
     await this.sites.findOwnedOrThrow(userId, siteId);
-    const { count } = await this.prisma.rsvp.deleteMany({ where: { id: rsvpId, siteId } });
-    if (count === 0) throw new NotFoundException('RSVP not found');
+    // Soft: the reply leaves the owner's list and headcount but is kept.
+    const row = await this.prisma.rsvp.findFirst({ where: { id: rsvpId, siteId, deletedAt: null } });
+    if (!row) throw new NotFoundException('RSVP not found');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.rsvp.update({ where: { id: row.id }, data: { deletedAt: new Date() } });
+      await this.audit.record(
+        {
+          actor: AuditActor.USER,
+          actorUserId: userId,
+          action: 'rsvp.deleted',
+          entityType: 'rsvp',
+          entityId: row.id,
+          data: { siteId, name: row.name, response: row.response, guestCount: row.guestCount },
+        },
+        tx,
+      );
+    });
   }
 
   /** A site guests can RSVP to right now: published, not locked, RSVP on and before its deadline. */
   private async openSite(rawSlug: string) {
     const site = await this.prisma.site.findFirst({
-      where: { slug: normalizeSlug(rawSlug ?? ''), status: SiteStatus.PUBLISHED },
+      where: { slug: normalizeSlug(rawSlug ?? ''), status: SiteStatus.PUBLISHED, deletedAt: null },
     });
     if (!site) throw new NotFoundException('Invitation not found');
 

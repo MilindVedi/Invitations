@@ -5,8 +5,9 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, SiteStatus, type Site, type Template } from '@prisma/client';
+import { AuditActor, Prisma, SiteStatus, type Site, type Template } from '@prisma/client';
 import { AppConfig } from '../../../config/config.module';
+import { AuditService } from '../../../shared/audit/audit.service';
 import { activity } from '../../../shared/logging/activity';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { accessStateOf, trialEndOnPublish, type AccessState } from '../domain/access';
@@ -55,6 +56,12 @@ export interface SlugCheck {
 
 type SiteWithRelations = Site & { template: Pick<Template, 'key'>; _count?: { rsvps: number } };
 
+/** What every owner-facing read loads: the template key and the count of replies not deleted. */
+const SITE_INCLUDE = {
+  template: { select: { key: true } },
+  _count: { select: { rsvps: { where: { deletedAt: null } } } },
+} satisfies Prisma.SiteInclude;
+
 /**
  * Creating, editing and publishing invitation sites — everything an owner does
  * from the dashboard. Every method takes the caller's user id and resolves the
@@ -68,12 +75,13 @@ export class SitesService {
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
     private readonly urls: SiteUrls,
+    private readonly audit: AuditService,
   ) {}
 
   async listMine(userId: string): Promise<SiteView[]> {
     const sites = await this.prisma.site.findMany({
-      where: { ownerId: userId },
-      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      where: { ownerId: userId, deletedAt: null },
+      include: SITE_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
     return sites.map((site) => this.toView(site));
@@ -83,7 +91,7 @@ export class SitesService {
     userId: string,
     input: { templateKey: string; title?: string; slug?: string },
   ): Promise<SiteDetail> {
-    const count = await this.prisma.site.count({ where: { ownerId: userId } });
+    const count = await this.prisma.site.count({ where: { ownerId: userId, deletedAt: null } });
     if (count >= this.config.get('MAX_SITES_PER_USER')) {
       throw new ConflictException(`You can have up to ${this.config.get('MAX_SITES_PER_USER')} sites.`);
     }
@@ -114,7 +122,7 @@ export class SitesService {
           content: parsed.content as Prisma.InputJsonValue,
           eventDate: primaryEventDate(parsed.content),
         },
-        include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+        include: SITE_INCLUDE,
       });
       activity(this.logger, 'site.created', { siteId: site.id, userId, template: template.key });
       return this.toDetail(site);
@@ -149,7 +157,7 @@ export class SitesService {
 
     if (input.slug !== undefined) {
       const slug = normalizeSlug(input.slug);
-      if (slug !== site.slug) data.slug = await this.requireAvailableSlug(slug);
+      if (slug !== site.slug) data.slug = await this.requireAvailableSlug(slug, site.id);
     }
 
     if (input.templateKey !== undefined && input.templateKey !== site.template.key) {
@@ -169,10 +177,26 @@ export class SitesService {
     }
 
     try {
-      const updated = await this.prisma.site.update({
-        where: { id: site.id },
-        data,
-        include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      const updated = await this.prisma.$transaction(async (tx) => {
+        if (data.slug !== undefined && data.slug !== site.slug) {
+          await tx.siteSlugHistory.upsert({
+            where: { slug: site.slug },
+            create: { slug: site.slug, siteId: site.id },
+            update: {},
+          });
+          await this.audit.record(
+            {
+              actor: AuditActor.USER,
+              actorUserId: userId,
+              action: 'site.slug_changed',
+              entityType: 'site',
+              entityId: site.id,
+              data: { from: site.slug, to: data.slug },
+            },
+            tx,
+          );
+        }
+        return tx.site.update({ where: { id: site.id }, data, include: SITE_INCLUDE });
       });
       return this.toDetail(updated);
     } catch (error) {
@@ -206,7 +230,7 @@ export class SitesService {
         lastPublishedAt: now,
         trialEndsAt: trialEndOnPublish(site, this.config.get('TRIAL_DURATION_MINUTES'), now),
       },
-      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      include: SITE_INCLUDE,
     });
 
     activity(this.logger, 'site.published', {
@@ -224,26 +248,43 @@ export class SitesService {
     const updated = await this.prisma.site.update({
       where: { id: site.id },
       data: { status: SiteStatus.DRAFT },
-      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      include: SITE_INCLUDE,
     });
     activity(this.logger, 'site.unpublished', { siteId: site.id, userId });
     return this.toDetail(updated);
   }
 
   /**
-   * Deletes a site, its photos and RSVPs. Orders survive (site_id set null):
-   * the record that money changed hands is never deleted with the thing it bought.
-   * Returns the media rows so the caller can remove their bytes.
+   * Deletes a site for its owner — softly. It goes offline at once and leaves
+   * the dashboard, but the row, replies, orders and visit counts are kept, and
+   * its address stays reserved so an old link never shows someone else's
+   * invitation. The caller archives the photos (SiteMediaService).
    */
-  async remove(userId: string, siteId: string) {
+  async remove(userId: string, siteId: string): Promise<void> {
     const site = await this.findOwnedOrThrow(userId, siteId);
-    const media = await this.prisma.siteMedia.findMany({
-      where: { siteId: site.id },
-      select: { storageProvider: true, bucket: true, objectKey: true },
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.site.update({ where: { id: site.id }, data: { deletedAt: now, status: SiteStatus.DRAFT } });
+      await this.audit.record(
+        {
+          actor: AuditActor.USER,
+          actorUserId: userId,
+          action: 'site.deleted',
+          entityType: 'site',
+          entityId: site.id,
+          data: {
+            slug: site.slug,
+            title: site.title,
+            statusBefore: site.status,
+            activatedAt: site.activatedAt,
+            activationOrderId: site.activationOrderId,
+            rsvps: site._count?.rsvps ?? 0,
+          },
+        },
+        tx,
+      );
     });
-    await this.prisma.site.delete({ where: { id: site.id } });
     activity(this.logger, 'site.deleted', { siteId: site.id, userId, wasActivated: Boolean(site.activatedAt) });
-    return media;
   }
 
   async checkSlug(raw: string, exceptSiteId?: string): Promise<SlugCheck> {
@@ -251,16 +292,23 @@ export class SitesService {
     const problem = slugProblem(slug);
     if (problem) return { slug, available: false, reason: SLUG_PROBLEM_MESSAGES[problem] };
 
-    const taken = await this.prisma.site.findUnique({ where: { slug }, select: { id: true } });
+    // Deleted sites keep their address (the row is never removed), and an
+    // address a site moved away from stays with that site: a link someone
+    // already shared must never open a stranger's invitation.
+    const [taken, retired] = await Promise.all([
+      this.prisma.site.findUnique({ where: { slug }, select: { id: true } }),
+      this.prisma.siteSlugHistory.findUnique({ where: { slug }, select: { siteId: true } }),
+    ]);
     if (taken && taken.id !== exceptSiteId) return { slug, available: false, reason: 'That address is already taken.' };
+    if (retired && retired.siteId !== exceptSiteId) return { slug, available: false, reason: 'That address is already taken.' };
     return { slug, available: true };
   }
 
   /** The one ownership check. 404 rather than 403, so ids of other people's sites are not confirmed. */
   async findOwnedOrThrow(userId: string, siteId: string): Promise<SiteWithRelations> {
     const site = await this.prisma.site.findFirst({
-      where: { id: siteId, ownerId: userId },
-      include: { template: { select: { key: true } }, _count: { select: { rsvps: true } } },
+      where: { id: siteId, ownerId: userId, deletedAt: null },
+      include: SITE_INCLUDE,
     });
     if (!site) throw new NotFoundException('Site not found');
     return site;
@@ -301,8 +349,8 @@ export class SitesService {
     return { ...this.toView(site), content: parsed.content };
   }
 
-  private async requireAvailableSlug(raw: string): Promise<string> {
-    const check = await this.checkSlug(raw);
+  private async requireAvailableSlug(raw: string, exceptSiteId?: string): Promise<string> {
+    const check = await this.checkSlug(raw, exceptSiteId);
     if (!check.available) throw new ConflictException(check.reason ?? 'That address is not available.');
     return check.slug;
   }
@@ -319,7 +367,7 @@ export class SitesService {
 
   private async assertMediaBelongToSite(siteId: string, ids: string[]): Promise<void> {
     if (ids.length === 0) return;
-    const found = await this.prisma.siteMedia.count({ where: { siteId, id: { in: ids } } });
+    const found = await this.prisma.siteMedia.count({ where: { siteId, id: { in: ids }, deletedAt: null } });
     if (found !== ids.length) {
       throw new BadRequestException('Some photos in this invitation no longer exist. Please re-select them.');
     }

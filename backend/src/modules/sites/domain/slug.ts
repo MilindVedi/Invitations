@@ -1,7 +1,7 @@
 import type { Occasion } from '@prisma/client';
 
 /**
- * A site's slug is its subdomain — `<slug>.welcomeme.com` — so it follows DNS
+ * A site's slug is its subdomain — `<slug>.welcomeme.in` — so it follows DNS
  * label rules, tightened:
  *
  * - 3 to 40 characters of `a-z`, `0-9` and `-`

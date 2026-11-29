@@ -4,14 +4,14 @@
 
 ```
                     Browser / guests                      Razorpay      Google
-                          │  https://welcomeme.com          │ webhook     │ OAuth
-                          │  https://<slug>.welcomeme.com   │             │
+                          │  https://welcomeme.in          │ webhook     │ OAuth
+                          │  https://<slug>.welcomeme.in   │             │
                           ▼                                 ▼             ▼
             ┌───────────────────────────────────────────────────────────────┐
             │ welcomeme-web  (Next.js, Cloud Run, public)                   │
             │  src/proxy.ts                                                 │
             │   • /api/*  → backend, with the web service's IAM ID token    │
-            │   • <slug>.welcomeme.com/ → /s/<slug> (published site)        │
+            │   • <slug>.welcomeme.in/ → /s/<slug> (published site)        │
             │   • /api/internal/* refused                                   │
             └──────────────────────────────┬────────────────────────────────┘
                                            │ X-Serverless-Authorization (IAM)
@@ -28,18 +28,18 @@ This is JSMF's deployment shape: one private API, a public Next.js service that 
 
 ## One web app, thousands of sites
 
-`web/` serves the marketing site, the dashboard **and** every published invitation. `src/proxy.ts` reads the `Host` header: `rahul-birthday.welcomeme.com/` is rewritten to `/s/rahul-birthday`, which server-renders the site (so WhatsApp link previews get real Open Graph tags). Platform subdomains (`www`, `app`, `api` …) are never treated as sites, and the backend refuses those names as slugs.
+`web/` serves the marketing site, the dashboard **and** every published invitation. `src/proxy.ts` reads the `Host` header: `rahul-birthday.welcomeme.in/` is rewritten to `/s/rahul-birthday`, which server-renders the site (so WhatsApp link previews get real Open Graph tags). Platform subdomains (`www`, `app`, `api` …) are never treated as sites, and the backend refuses those names as slugs.
 
 ### Wildcard subdomains — the one hosting difference from JSMF
 
-JSMF puts custom domains on Firebase Hosting, because Cloud Run domain mappings are unavailable in `asia-south1`. That does **not** work for `*.welcomeme.com`:
+JSMF puts custom domains on Firebase Hosting, because Cloud Run domain mappings are unavailable in `asia-south1`. That does **not** work for `*.welcomeme.in`:
 
 - Firebase Hosting does not support wildcard custom domains, and
 - Firebase **rewrites the Host header** to the `.run.app` name (documented in JSMF's `docs/gcp/03-secrets-and-env.md`), so the app could not tell which site was requested anyway.
 
-The GCP-native answer is a **global external Application Load Balancer** with a **serverless NEG** pointing at `welcomeme-web`, and a **Certificate Manager** wildcard certificate (`welcomeme.com` + `*.welcomeme.com`, DNS-authorised). The LB preserves `Host`, terminates TLS for every subdomain, and is where **Cloud CDN** plugs in. Cost: roughly the forwarding-rule charge (~US$18/month) plus traffic. Setup: [gcp/02-deployment-guide.md](gcp/02-deployment-guide.md), Phase 11.
+The GCP-native answer is a **global external Application Load Balancer** with a **serverless NEG** pointing at `welcomeme-web`, and a **Certificate Manager** wildcard certificate (`welcomeme.in` + `*.welcomeme.in`, DNS-authorised). The LB preserves `Host`, terminates TLS for every subdomain, and is where **Cloud CDN** plugs in. Cost: roughly the forwarding-rule charge (~US$18/month) plus traffic. Setup: [gcp/02-deployment-guide.md](gcp/02-deployment-guide.md), Phase 11.
 
-**Until the LB exists**, the app works with path URLs: set `PUBLISHED_SITE_URL_PATTERN=https://welcomeme.com/s/{slug}` (Firebase Hosting or any domain in front is fine for that). Links shared in that period keep working after the switch, because `/s/<slug>` is always served.
+**Until the LB exists**, the app works with path URLs: set `PUBLISHED_SITE_URL_PATTERN=https://welcomeme.in/s/{slug}` (Firebase Hosting or any domain in front is fine for that). Links shared in that period keep working after the switch, because `/s/<slug>` is always served.
 
 ## Authentication
 

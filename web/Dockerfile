@@ -5,6 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# NEXT_PUBLIC_* values are inlined into the bundle at build time.
+ARG NEXT_PUBLIC_SITE_URL=https://welcomeme.in
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN npm run build
 
 FROM node:20-alpine AS runtime

@@ -16,6 +16,9 @@ substitutions:
   _REGION: asia-south1
   _AR_REPOSITORY: cloud-run-source-deploy
   _SERVICE_NAME: welcomeme-web
+  # Inlined into the bundle at build time (metadata base, "made with" links).
+  _SITE_URL: https://welcomeme.in
+  _URL_MAP: welcomeme-urlmap
 
 options:
   logging: CLOUD_LOGGING_ONLY
@@ -27,7 +30,7 @@ images:
 steps:
   - id: Build
     name: gcr.io/cloud-builders/docker
-    args: ['build', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA', 'web', '-f', 'web/Dockerfile']
+    args: ['build', '--build-arg', 'NEXT_PUBLIC_SITE_URL=${_SITE_URL}', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA', 'web', '-f', 'web/Dockerfile']
 
   - id: Push
     name: gcr.io/cloud-builders/docker
@@ -46,3 +49,11 @@ steps:
       - --labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID
       - --region=${_REGION}
       - --quiet
+
+  # Next marks prerendered pages `s-maxage=31536000`; clear Cloud CDN so no
+  # visitor gets old HTML pointing at JS chunks the new image no longer has.
+  # The deployer holds only the custom role welcomemeCdnInvalidator for this.
+  - id: Invalidate CDN
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args: ['compute', 'url-maps', 'invalidate-cdn-cache', '${_URL_MAP}', '--path=/*', '--global', '--async']

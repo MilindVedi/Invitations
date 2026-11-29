@@ -8,7 +8,7 @@ import { backendGet } from "@/lib/server/backend";
 import { renderTemplate } from "@/templates/registry";
 
 /**
- * Every published invitation. Reached as `<slug>.welcomeme.com` (rewritten
+ * Every published invitation. Reached as `<slug>.welcomeme.in` (rewritten
  * here by src/proxy.ts) or directly as `/s/<slug>`. Server-rendered so the
  * WhatsApp/Facebook link preview gets real Open Graph tags.
  */

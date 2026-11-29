@@ -2,7 +2,7 @@
 
 **Create your invitation. Share your happiness.**
 
-A self-service platform for personalised event websites — engagements, weddings, birthdays and more. Sign in (email or Google), choose an occasion and a template, fill in your details and photos, publish, and share on WhatsApp. Each site gets its own address (`rahul-birthday.welcomeme.com`), is free for a 40-minute preview, and stays live for good after a one-time activation payment.
+A self-service platform for personalised event websites — engagements, weddings, birthdays and more. Sign in (email or Google), choose an occasion and a template, fill in your details and photos, publish, and share on WhatsApp. Each site gets its own address (`rahul-birthday.welcomeme.in`), is free for a 40-minute preview, and stays live for good after a one-time activation payment.
 
 Built on the same stack as JSMF, and deployed the same way (Cloud Build → Artifact Registry → Cloud Run, private API behind the web app's proxy).
 

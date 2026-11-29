@@ -86,10 +86,10 @@ export class SitesController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a site, its photos and RSVPs' })
+  @ApiOperation({ summary: 'Delete a site (soft: kept and recoverable; photos moved out of public reach)' })
   async remove(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    const media = await this.sites.remove(user.id, id);
-    await this.media.deleteBytes(media);
+    await this.sites.remove(user.id, id);
+    await this.media.archiveAllForSite(id, user.id);
   }
 
   // --- photos ---------------------------------------------------------------

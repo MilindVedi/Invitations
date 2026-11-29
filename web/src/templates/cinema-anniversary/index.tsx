@@ -51,7 +51,7 @@ export function CinemaAnniversary({ site, preview = false, skipIntro = false }: 
           <Closing model={model} />
           <footer className="pb-10 text-center">
             {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"} className="text-[0.88rem] italic text-(--ss-cream-soft) underline-offset-4 hover:underline">
+            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"} className="text-[0.88rem] italic text-(--ss-cream-soft) underline-offset-4 hover:underline">
               {COPY.madeWith}
             </a>
           </footer>

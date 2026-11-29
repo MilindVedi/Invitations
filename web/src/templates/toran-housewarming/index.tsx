@@ -321,7 +321,7 @@ function Closing({ model }: { model: ToranModel }) {
       <p className="mt-3 text-[1.2rem] text-(--tr-on-floor)">{COPY.closing}</p>
       <p className="tr-display mt-2 text-[1.3rem] text-(--tr-on-floor)">{model.signoff}</p>
       {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-      <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"} className="tr-madewith mt-16 text-[0.9rem]">
+      <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"} className="tr-madewith mt-16 text-[0.9rem]">
         {COPY.madeWith}
       </a>
     </footer>

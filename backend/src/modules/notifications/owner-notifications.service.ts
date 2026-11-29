@@ -46,7 +46,7 @@ export class OwnerNotificationsService {
     const cooledDown = { OR: [{ lockedViewsNotifiedAt: null }, { lockedViewsNotifiedAt: { lt: cutoff } }] };
 
     const due = await this.prisma.site.findMany({
-      where: { status: SiteStatus.PUBLISHED, activatedAt: null, lockedViewsPending: { gt: 0 }, ...cooledDown },
+      where: { status: SiteStatus.PUBLISHED, activatedAt: null, deletedAt: null, lockedViewsPending: { gt: 0 }, ...cooledDown },
       include: { owner: { select: { email: true, name: true } } },
       take: BATCH,
     });
@@ -78,7 +78,7 @@ export class OwnerNotificationsService {
   private async trialEnded(price: string): Promise<number> {
     const now = new Date();
     const due = await this.prisma.site.findMany({
-      where: { status: SiteStatus.PUBLISHED, activatedAt: null, trialEndsAt: { lt: now }, trialEndNotifiedAt: null },
+      where: { status: SiteStatus.PUBLISHED, activatedAt: null, deletedAt: null, trialEndsAt: { lt: now }, trialEndNotifiedAt: null },
       include: { owner: { select: { email: true, name: true } } },
       take: BATCH,
     });

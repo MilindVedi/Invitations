@@ -71,6 +71,10 @@ interface RazorpayEntity {
 export class RazorpayPaymentAdapter extends PaymentProvider {
   readonly name = PaymentProviderName.RAZORPAY;
 
+  get checkoutKeyId(): string {
+    return this.config.get('RAZORPAY_KEY_ID') ?? '';
+  }
+
   private readonly logger = new Logger(RazorpayPaymentAdapter.name);
 
   constructor(private readonly config: AppConfig) {

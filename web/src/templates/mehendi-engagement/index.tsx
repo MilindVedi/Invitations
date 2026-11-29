@@ -78,7 +78,7 @@ export function MehendiEngagement({ site, preview = false, skipIntro = false }: 
             </main>
             <footer className="mh-footer">
               {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-              <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"}>{COPY.madeWith}</a>
+              <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"}>{COPY.madeWith}</a>
             </footer>
           </div>
         </div>

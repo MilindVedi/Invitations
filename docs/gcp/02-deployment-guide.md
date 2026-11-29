@@ -6,23 +6,24 @@ The same deployment model as JSMF — Cloud Build → Artifact Registry → Clou
 
 **WelcomeMe has its own project, `welcomeme-prod`** (project number `953192897249`, in the `milindvedi-org` organization next to JSMF's Production, same billing account), so that the Google sign-in consent screen shows WelcomeMe's name rather than JSMF's — that screen is per project. Resource names keep their `welcomeme-` / `WELCOMEME_` prefixes anyway.
 
-> **`welcomeme.com` below stands for whichever domain you buy.** `welcomeme.com` itself is registered by someone else. Nothing in the code hard-codes a domain; it is all configuration (`ROOT_DOMAIN`, `APP_URL`, `PUBLISHED_SITE_URL_PATTERN`, …).
+> **The domain is `welcomeme.in`** (GoDaddy, DNS at GoDaddy). Nothing in the code hard-codes it; it is all configuration (`ROOT_DOMAIN`, `APP_URL`, `PUBLISHED_SITE_URL_PATTERN`, `NEXT_PUBLIC_SITE_URL`, `MAIL_FROM`, …).
 
 ### Already provisioned (27 Nov 2026)
 
 | Phase | What exists in `welcomeme-prod` |
 | :-- | :-- |
-| 1 | APIs: Run, Cloud SQL Admin, Secret Manager, Artifact Registry, Cloud Build, Scheduler, IAM, IAM Credentials, Storage. **Not yet:** `compute`, `certificatemanager` (Phase 11). |
+| 1 | APIs: Run, Cloud SQL Admin, Secret Manager, Artifact Registry, Cloud Build, Scheduler, IAM, IAM Credentials, Storage, Compute, Certificate Manager. |
 | 2 | Service accounts `welcomeme-backend`, `welcomeme-web`, `welcomeme-scheduler`, and `welcomeme-deployer` (Cloud Build; see Phase 9). |
 | 3 | Artifact Registry `cloud-run-source-deploy` (asia-south1). |
 | 4 | Cloud SQL `welcomeme-postgres` (Postgres 16, `db-f1-micro`, asia-south1, daily backups ×7, encrypted-only, deletion protection), database `welcomeme`, user `welcomeme`; backend SA has `cloudsql.client`. |
 | 5 | Buckets `welcomeme-private-953192897249` (public access prevented) and `welcomeme-public-953192897249` (readable by exact link, not listable), with the grants below. |
 | 6 | Secrets `WELCOMEME_DATABASE_URL`, `WELCOMEME_JWT_PRIVATE_KEY_BASE64`, `WELCOMEME_JWT_PUBLIC_KEY_BASE64`, `WELCOMEME_OAUTH_STATE_SECRET`, `WELCOMEME_STORAGE_SIGNING_SECRET`, `WELCOMEME_RAZORPAY_KEY_SECRET` and `WELCOMEME_RAZORPAY_WEBHOOK_SECRET` (both **test mode** for now, labelled `mode=test`; key id `rzp_test_U5BvzOU9D462K0` is `RAZORPAY_KEY_ID`) — each readable by the backend SA only — and `WELCOMEME_DB_ROOT_PASSWORD` (the `postgres` admin password; nobody but project owners can read it). |
-| 7–8 | **Deployed, pre-launch mode** (no domain yet): `welcomeme-backend` (private) and `welcomeme-web` (public, min instances 0) at **https://welcomeme-web-953192897249.asia-south1.run.app**. Email (since 2026-11-29) is real: `MAIL_DRIVER=resend` with **JSMF's Resend key** (copied into `WELCOMEME_RESEND_API_KEY`; JSMF and WelcomeMe share that account's quota) and `MAIL_FROM=WelcomeMe <no-reply@stackmint.live>` — a stopgap until `welcomeme.in` is verified in the same Resend account, then only `MAIL_FROM` changes. Google sign-in off, Razorpay test keys, sites at `/s/<slug>`. Database migrated and seeded. |
+| 7–8 | **Deployed, pre-launch mode**: `welcomeme-backend` (private) and `welcomeme-web` (public, min instances 0) at **https://welcomeme-web-953192897249.asia-south1.run.app**. Email is real: `MAIL_DRIVER=resend`, `MAIL_FROM=WelcomeMe <no-reply@welcomeme.in>` (domain verified in Resend 2026-11-29), `WELCOMEME_RESEND_API_KEY` v2 = WelcomeMe's own production key (v1 was a copy of JSMF's). Locally `backend/.env` uses the separate dev key. Google sign-in off, Razorpay test keys. Database migrated and seeded. |
 | 9 | Images build and push as `welcomeme-deployer` (verified). Triggers wait on the GitHub connection (step 1 of Phase 9). |
 | 10 | Scheduler job `welcomeme-sweeps` (every 5 min, OIDC as `welcomeme-scheduler`). |
+| 11 | **Load balancer (2026-11-29)**: global IP `welcomeme-ip` = **34.149.164.109**, serverless NEG `welcomeme-web-neg` → backend service `welcomeme-web-bes` (Cloud CDN, cache mode `USE_ORIGIN_HEADERS`) → URL map `welcomeme-urlmap` (`www.welcomeme.in` → 301 to `welcomeme.in`), wildcard certificate `welcomeme-cert` (`welcomeme.in`, `*.welcomeme.in`, DNS authorisation `welcomeme-dns-auth`) in map `welcomeme-cert-map`, HTTPS proxy/rule `welcomeme-https-proxy`/`welcomeme-https`, HTTP→HTTPS redirect `welcomeme-http-redirect`/`welcomeme-http-proxy`/`welcomeme-http`. Web has `ROOT_DOMAIN=welcomeme.in`. **Live**: DNS records added, certificate active, backend URL variables switched to `welcomeme.in` (the `.run.app` origin is still allowed in `CORS_ORIGINS`/`OAUTH_ALLOWED_REDIRECTS` until ingress is locked), `TRUST_PROXY_RANGES` includes `34.149.164.109/32`. The deployer has the custom role `welcomemeCdnInvalidator` for the web build's cache-clear step. Not yet: Razorpay webhook on the new domain, then web ingress locked to the LB. |
 
-**Waiting on you:** connecting GitHub (Phase 9, step 1); then the domain, Google OAuth client and Resend/MSG91 (Phase 10), and the Razorpay test webhook below.
+**Waiting on you:** the three GoDaddy DNS records in Phase 11; then the Google OAuth client (Phase 10) and the Razorpay webhook.
 
 **Reading a sign-up code in pre-launch mode:** Console → Logging → `resource.labels.service_name="welcomeme-backend"` and search for the email address, or:
 
@@ -169,7 +170,7 @@ gcloud run deploy welcomeme-backend `
   --no-allow-unauthenticated `
   --port=4100 --memory=512Mi --cpu=1 --min-instances=0 --max-instances=3 `
   --add-cloudsql-instances="welcomeme-prod:asia-south1:welcomeme-postgres" `
-  --set-env-vars="NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_PRIVATE_BUCKET=welcomeme-private-$SUFFIX,GCS_PUBLIC_BUCKET=welcomeme-public-$SUFFIX,MAIL_DRIVER=resend,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=milindvedi@gmail.com,MSG91_EMAIL_TEMPLATE_ID=<msg91 template id>,PAYMENT_DRIVER=razorpay,SWEEP_TRIGGER=http,GOOGLE_OAUTH_ENABLED=true,GOOGLE_CLIENT_ID=<client id>,RAZORPAY_KEY_ID=<rzp key id>" `
+  --set-env-vars="NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_PRIVATE_BUCKET=welcomeme-private-$SUFFIX,GCS_PUBLIC_BUCKET=welcomeme-public-$SUFFIX,MAIL_DRIVER=resend,MAIL_FROM=WelcomeMe <no-reply@welcomeme.in>,MAIL_REPLY_TO=milindvedi@gmail.com,MSG91_EMAIL_TEMPLATE_ID=<msg91 template id>,PAYMENT_DRIVER=razorpay,SWEEP_TRIGGER=http,GOOGLE_OAUTH_ENABLED=true,GOOGLE_CLIENT_ID=<client id>,RAZORPAY_KEY_ID=<rzp key id>" `
   --set-secrets="DATABASE_URL=WELCOMEME_DATABASE_URL:latest,JWT_PRIVATE_KEY_BASE64=WELCOMEME_JWT_PRIVATE_KEY_BASE64:latest,JWT_PUBLIC_KEY_BASE64=WELCOMEME_JWT_PUBLIC_KEY_BASE64:latest,OAUTH_STATE_SECRET=WELCOMEME_OAUTH_STATE_SECRET:latest,STORAGE_SIGNING_SECRET=WELCOMEME_STORAGE_SIGNING_SECRET:latest,GOOGLE_CLIENT_SECRET=WELCOMEME_GOOGLE_CLIENT_SECRET:latest,RAZORPAY_KEY_SECRET=WELCOMEME_RAZORPAY_KEY_SECRET:latest,RAZORPAY_WEBHOOK_SECRET=WELCOMEME_RAZORPAY_WEBHOOK_SECRET:latest,RESEND_API_KEY=WELCOMEME_RESEND_API_KEY:latest,MSG91_AUTH_KEY=WELCOMEME_MSG91_AUTH_KEY:latest"
 ```
 
@@ -187,7 +188,7 @@ gcloud run deploy welcomeme-web `
   --image="$REGION-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/welcomeme-web:initial" `
   --region=$REGION --service-account=$WEB_SA --allow-unauthenticated `
   --port=3100 --memory=512Mi --cpu=1 --min-instances=1 --max-instances=5 `
-  --set-env-vars="BACKEND_API_URL=$BACKEND_URL,ROOT_DOMAIN=welcomeme.com"
+  --set-env-vars="BACKEND_API_URL=$BACKEND_URL,ROOT_DOMAIN=welcomeme.in"
 
 # The web service — and only it — may call the API.
 gcloud run services add-iam-policy-binding welcomeme-backend --region=$REGION `
@@ -196,7 +197,7 @@ gcloud run services add-iam-policy-binding welcomeme-backend --region=$REGION `
 
 `--min-instances=1` on the web service (≈ US$5–10/month, billed at the idle rate) keeps one instance warm, so the first guest after a quiet spell does not wait 1–3 s for a cold start — guests open an invitation once and judge it instantly. The backend can stay at 0: a cold backend costs ~1 s once, and Cloud Scheduler wakes it every 5 minutes anyway. Set `--min-instances=0` on web too if cost matters more than first-load speed.
 
-`NEXT_PUBLIC_SITE_URL` is build-time; the Dockerfile build uses the default until a `--build-arg` is added. It only affects metadata URLs.
+`NEXT_PUBLIC_SITE_URL` is build-time: the Dockerfile defaults it to `https://welcomeme.in` and `deploy/cloudbuild/web.cloudbuild.yaml` passes `_SITE_URL` as a `--build-arg`. It only affects metadata URLs and the templates' "made with" link.
 
 ## Phase 9 — Cloud Build triggers (deploy on push to `main`)
 
@@ -256,18 +257,18 @@ gcloud scheduler jobs create http welcomeme-sweeps --location=$REGION --schedule
 It answers 200 even when a sweep is skipped; judge health from the logs (`Reconciliation:` lines, `notify.*` activities).
 
 **Google sign-in** — in the `welcomeme-prod` project (Console → Google Auth Platform), so the consent screen is WelcomeMe's:
-- Branding: app name "WelcomeMe", logo, support email; authorised domain `welcomeme.com`. Then **Publish** the app (Audience → In production) — in Testing mode only listed test users can sign in. Asking only for `openid email profile` needs no Google verification review.
+- Branding: app name "WelcomeMe", logo, support email; authorised domain `welcomeme.in`. Then **Publish** the app (Audience → In production) — in Testing mode only listed test users can sign in. Asking only for `openid email profile` needs no Google verification review.
 - Clients → Create → Web application:
-  - Authorised JavaScript origins: `https://welcomeme.com`
-  - Authorised redirect URI: `https://welcomeme.com/api/auth/google/callback` (= `GOOGLE_CALLBACK_URL`)
+  - Authorised JavaScript origins: `https://welcomeme.in`
+  - Authorised redirect URI: `https://welcomeme.in/api/auth/google/callback` (= `GOOGLE_CALLBACK_URL`)
 - Client id → `GOOGLE_CLIENT_ID` (env); client secret → `WELCOMEME_GOOGLE_CLIENT_SECRET` (secret).
 
-**Razorpay** → Settings → Webhooks: URL `https://welcomeme.com/api/webhooks/razorpay`, events `payment.captured`, `payment.failed`, `refund.processed`; the secret you set here is `WELCOMEME_RAZORPAY_WEBHOOK_SECRET`. JSMF's `docs/pdf-platform/03-razorpay-testing-and-go-live.md` checklist applies unchanged — test keys work before the website is approved, so the whole flow can be tried on test mode first. If WelcomeMe ends up on the **same Razorpay account** as JSMF, each app's webhook also receives the other's events; both apps recognise and ignore orders that aren't theirs (see [../02-architecture.md](../02-architecture.md#activation-payment)), so this is safe.
+**Razorpay** → Settings → Webhooks: URL `https://welcomeme.in/api/webhooks/razorpay`, events `payment.captured`, `payment.failed`, `refund.processed`; the secret you set here is `WELCOMEME_RAZORPAY_WEBHOOK_SECRET`. JSMF's `docs/pdf-platform/03-razorpay-testing-and-go-live.md` checklist applies unchanged — test keys work before the website is approved, so the whole flow can be tried on test mode first. If WelcomeMe ends up on the **same Razorpay account** as JSMF, each app's webhook also receives the other's events; both apps recognise and ignore orders that aren't theirs (see [../02-architecture.md](../02-architecture.md#activation-payment)), so this is safe.
 
 **Email — Resend and/or MSG91, switchable as in JSMF.** Set up both so you can flip between them:
-- Resend: verify `welcomeme.com` (SPF + DKIM records in GoDaddy DNS); secret `WELCOMEME_RESEND_API_KEY`.
+- Resend: verify `welcomeme.in` (SPF + DKIM records in GoDaddy DNS); secret `WELCOMEME_RESEND_API_KEY`.
 - MSG91: verify the domain under Email → Domains; create one template with subject `WelcomeMe - {{subject}}` and body `{{body}}`; secret `WELCOMEME_MSG91_AUTH_KEY`, env `MSG91_EMAIL_TEMPLATE_ID`.
-- `MAIL_FROM="WelcomeMe <no-reply@welcomeme.com>"`.
+- `MAIL_FROM="WelcomeMe <no-reply@welcomeme.in>"`.
 
 Switch with one variable, no rebuild:
 
@@ -296,14 +297,14 @@ gcloud compute backend-services add-backend welcomeme-web-bes --global `
   --network-endpoint-group=welcomeme-web-neg --network-endpoint-group-region=$REGION
 gcloud compute url-maps create welcomeme-urlmap --default-service=welcomeme-web-bes --global
 
-# 3. Wildcard certificate (DNS authorisation — works for *.welcomeme.com)
-gcloud certificate-manager dns-authorizations create welcomeme-dns-auth --domain=welcomeme.com
+# 3. Wildcard certificate (DNS authorisation — works for *.welcomeme.in)
+gcloud certificate-manager dns-authorizations create welcomeme-dns-auth --domain=welcomeme.in
 gcloud certificate-manager dns-authorizations describe welcomeme-dns-auth   # → add the CNAME it shows at your DNS provider
 gcloud certificate-manager certificates create welcomeme-cert `
-  --domains="welcomeme.com,*.welcomeme.com" --dns-authorizations=welcomeme-dns-auth
+  --domains="welcomeme.in,*.welcomeme.in" --dns-authorizations=welcomeme-dns-auth
 gcloud certificate-manager maps create welcomeme-cert-map
-gcloud certificate-manager maps entries create welcomeme-apex     --map=welcomeme-cert-map --certificates=welcomeme-cert --hostname="welcomeme.com"
-gcloud certificate-manager maps entries create welcomeme-wildcard --map=welcomeme-cert-map --certificates=welcomeme-cert --hostname="*.welcomeme.com"
+gcloud certificate-manager maps entries create welcomeme-apex     --map=welcomeme-cert-map --certificates=welcomeme-cert --hostname="welcomeme.in"
+gcloud certificate-manager maps entries create welcomeme-wildcard --map=welcomeme-cert-map --certificates=welcomeme-cert --hostname="*.welcomeme.in"
 
 # 4. HTTPS front end
 gcloud compute target-https-proxies create welcomeme-https-proxy --url-map=welcomeme-urlmap --certificate-map=welcomeme-cert-map --global
@@ -313,28 +314,39 @@ gcloud compute forwarding-rules create welcomeme-https --global --load-balancing
 
 **HTTP → HTTPS redirect:** create a second URL map whose default is a `httpsRedirect` (Console: Load balancing → the LB → "Create HTTP-to-HTTPS redirect"), a target HTTP proxy for it, and a forwarding rule on port 80 using the same IP.
 
-**DNS** at your registrar: `A welcomeme.com → $IP` and `A *.welcomeme.com → $IP`. The certificate turns ACTIVE once the DNS-authorisation CNAME resolves (minutes to an hour): `gcloud certificate-manager certificates describe welcomeme-cert`.
+**DNS at GoDaddy** (welcomeme.in → DNS → Manage DNS). Delete GoDaddy's two parking `A @` records (`3.33.130.190`, `15.197.148.33`), keep `CNAME www → @`, and add:
+
+| Type | Name | Value |
+| :-- | :-- | :-- |
+| A | `@` | `34.149.164.109` |
+| A | `*` | `34.149.164.109` |
+| CNAME | `_acme-challenge` | `a8fd5aee-9ee2-4904-b800-31c19501d002.12.authorize.certificatemanager.goog` |
+
+Leave Resend's records (`send`, `resend._domainkey`, `_dmarc`) as they are. The certificate turns ACTIVE once the CNAME resolves (minutes to an hour): `gcloud certificate-manager certificates describe welcomeme-cert`.
 
 **Then:**
 
 ```powershell
-# Close the .run.app door on the web service: traffic must come through the LB.
-gcloud run services update welcomeme-web --region=$REGION --ingress=internal-and-cloud-load-balancing
-
 gcloud run services update welcomeme-backend --region=$REGION --update-env-vars=`
-"APP_URL=https://welcomeme.com,PUBLISHED_SITE_URL_PATTERN=https://{slug}.welcomeme.com,GOOGLE_CALLBACK_URL=https://welcomeme.com/api/auth/google/callback,OAUTH_ALLOWED_REDIRECTS=https://welcomeme.com/auth/callback,CORS_ORIGINS=https://welcomeme.com,MAIL_FROM=WelcomeMe <no-reply@welcomeme.com>,MAIL_REPLY_TO=milindvedi@gmail.com"
+"APP_PUBLIC_URL=https://welcomeme.in/api,APP_URL=https://welcomeme.in,PUBLISHED_SITE_URL_PATTERN=https://{slug}.welcomeme.in,GOOGLE_CALLBACK_URL=https://welcomeme.in/api/auth/google/callback,OAUTH_ALLOWED_REDIRECTS=https://welcomeme.in/auth/callback,CORS_ORIGINS=https://welcomeme.in,MAIL_FROM=WelcomeMe <no-reply@welcomeme.in>,MAIL_REPLY_TO=milindvedi@gmail.com"
 ```
 
-**Cloud CDN.** Published pages and `/api/public/sites/:slug` are sent `no-store` (a site can lock, activate or be republished at any second), so the CDN only caches what is safe: `_next/static/*` (immutable, a year) and photos in the public bucket. If page load ever needs caching, add a short CDN TTL with on-publish invalidation rather than a blind TTL.
+Once the Razorpay webhook points at `https://welcomeme.in/api/webhooks/razorpay`, close the `.run.app` door so all traffic comes through the load balancer:
 
-**Interim, without the LB:** map only `welcomeme.com` (Firebase Hosting rewrite to `welcomeme-web`, exactly as JSMF does) and set `PUBLISHED_SITE_URL_PATTERN=https://welcomeme.com/s/{slug}`. Everything works; addresses are paths instead of subdomains.
+```powershell
+gcloud run services update welcomeme-web --region=$REGION --ingress=internal-and-cloud-load-balancing
+```
+
+**Cloud CDN.** Published pages and `/api/public/sites/:slug` are sent `no-store` (a site can lock, activate or be republished at any second), so the CDN only caches what is safe: `_next/static/*` (immutable, a year) and photos in the public bucket. If page load ever needs caching, add a short CDN TTL with on-publish invalidation rather than a blind TTL. Next marks prerendered pages (home, `/create`, `/dashboard`) `s-maxage=31536000`; today Cloud CDN does not store them because of Next's `Vary: rsc, …`, and the web build's last step clears the whole cache anyway (`gcloud compute url-maps invalidate-cdn-cache welcomeme-urlmap --path="/*" --global`), so a deploy never serves old HTML that points at removed JS chunks.
+
+**Interim, without the LB:** map only `welcomeme.in` (Firebase Hosting rewrite to `welcomeme-web`, exactly as JSMF does) and set `PUBLISHED_SITE_URL_PATTERN=https://welcomeme.in/s/{slug}`. Everything works; addresses are paths instead of subdomains.
 
 ## Phase 12 — Verify
 
-1. `https://welcomeme.com/api/health` → `{"status":"ok","database":"up"}`; the backend's `.run.app` URL directly → 403.
-2. `https://welcomeme.com/api/health/client-ip` shows **your** IP, and `-H "X-Forwarded-For: 1.2.3.4"` does not change it. If it shows a Google address, add the missing proxy range to `TRUST_PROXY_RANGES` (JSMF Phase 9.1 explains why it is a list, not a hop count).
-3. `https://welcomeme.com/api/internal/sweeps` (POST) → 404.
-4. Sign up with email (code arrives), sign in with Google, create a site, upload a photo, publish, open `https://<slug>.welcomeme.com`, share the link in WhatsApp (preview shows title/photo).
+1. `https://welcomeme.in/api/health` → `{"status":"ok","database":"up"}`; the backend's `.run.app` URL directly → 403.
+2. `https://welcomeme.in/api/health/client-ip` shows **your** IP, and `-H "X-Forwarded-For: 1.2.3.4"` does not change it. If it shows the load balancer's IP (`34.149.164.109`) or another Google address, add it to `TRUST_PROXY_RANGES` (JSMF Phase 9.1 explains why it is a list, not a hop count). Verified 2026-11-29 after adding `34.149.164.109/32`.
+3. `https://welcomeme.in/api/internal/sweeps` (POST) → 404.
+4. Sign up with email (code arrives), sign in with Google, create a site, upload a photo, publish, open `https://<slug>.welcomeme.in`, share the link in WhatsApp (preview shows title/photo).
 5. Activate with Razorpay **test** keys; confirm the receipt email and that the site stays visible after the trial.
 6. Set `TRIAL_DURATION_MINUTES=2` on a test deployment to watch a site lock and the locked-visit email arrive.
 

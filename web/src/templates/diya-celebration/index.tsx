@@ -88,7 +88,7 @@ function Page({ model, preview }: { model: DiyaModel; preview: boolean }) {
       <Closing model={model} />
       <footer className="dy-col pb-10 pt-2">
         {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-        <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"} className="dy-made">
+        <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"} className="dy-made">
           {COPY.madeWith}
         </a>
       </footer>

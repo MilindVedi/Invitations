@@ -123,7 +123,7 @@ try {
   check('family revoked after replay', (await call('POST', '/auth/refresh', { body: { refreshToken: rotated.json.refreshToken } })).status === 401);
 
   console.log('Sites');
-  const site = await call('POST', '/sites', { token, body: { templateKey: 'engagement-classic', title: 'Smoke & Test' } });
+  const site = await call('POST', '/sites', { token, body: { templateKey: 'engagement-royal', title: 'Smoke & Test' } });
   check('create site', site.status === 201, JSON.stringify(site.json));
   const id = site.json.id;
   const slug = site.json.slug;
@@ -131,7 +131,7 @@ try {
   check('reserved slug refused', (await call('GET', '/sites/slug-check?slug=www', { token })).json?.available === false);
   check('draft not public', (await call('GET', `/public/sites/${slug}`)).status === 404);
 
-  const other = await call('POST', '/sites', { token: (await call('POST', '/auth/login', { body: { email, password } })).json.tokens.accessToken, body: { templateKey: 'birthday-classic' } });
+  const other = await call('POST', '/sites', { token: (await call('POST', '/auth/login', { body: { email, password } })).json.tokens.accessToken, body: { templateKey: 'birthday-balloons' } });
   check('second site (other template)', other.status === 201);
 
   const form = new FormData();
@@ -247,7 +247,12 @@ try {
   );
   // A crash between "Razorpay order created" and "payment row written": the
   // capture webhook rebuilds the row from the order id in Razorpay's notes.
-  await prisma.payment.deleteMany({ where: { orderId: again.json.orderId } });
+  // Simulated with the one documented way past the no-hard-delete trigger
+  // (scoped to this transaction) — the app itself never deletes.
+  await prisma.$transaction([
+    prisma.$executeRaw`SET LOCAL welcomeme.allow_hard_delete = 'on'`,
+    prisma.payment.deleteMany({ where: { orderId: again.json.orderId } }),
+  ]);
   const rebuilt = await webhook({
     event: 'payment.captured',
     event_id: eventId(),
@@ -276,7 +281,21 @@ try {
   check('delete site', (await call('DELETE', `/sites/${id}`, { token })).status === 204);
   check('deleted site gone publicly', (await call('GET', `/public/sites/${slug}`)).status === 404);
   const orders = await prisma.order.findMany({ where: { user: { email } } });
-  check('orders kept after site delete (site_id nulled)', orders.length === 2 && orders.every((o) => o.siteId === null));
+  check('orders kept after site delete, still linked to the site', orders.length === 2 && orders.every((o) => o.siteId === id));
+  const kept = await prisma.site.findUnique({ where: { id }, include: { media: true, rsvps: true } });
+  check(
+    'site soft-deleted: row, replies and photos kept; photos moved to the private bucket',
+    Boolean(kept?.deletedAt) && kept.rsvps.length > 0 && kept.media.length > 0 && kept.media.every((m) => m.deletedAt && m.objectKey.startsWith('trash/')),
+    JSON.stringify(kept?.media.map((m) => ({ deletedAt: m.deletedAt, bucket: m.bucket, key: m.objectKey }))),
+  );
+  check('deleted site keeps its address', (await call('GET', `/sites/slug-check?slug=${slug}`, { token })).json?.available === false);
+  const trail = await prisma.auditLog.findMany({ where: { entityId: { in: [id, ...orders.map((o) => o.id), ...(kept?.media.map((m) => m.id) ?? [])] } } });
+  const actions = new Set(trail.map((t) => t.action));
+  check('audit trail: payment, refund and delete recorded', ['order.paid', 'order.refunded', 'site.deleted', 'media.deleted'].every((a) => actions.has(a)), [...actions].join(','));
+  check(
+    'database refuses a hard delete',
+    await prisma.site.delete({ where: { id } }).then(() => false, (e) => /Hard delete refused/.test(String(e))),
+  );
 } catch (error) {
   failures.push(`crashed: ${error instanceof Error ? error.message : String(error)}`);
   console.error(error);

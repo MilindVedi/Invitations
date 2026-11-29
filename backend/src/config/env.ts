@@ -83,8 +83,8 @@ const schema = z
     APP_URL: z.string().url().default('http://localhost:3100'),
     /**
      * How a published site's public address is built. `{slug}` is replaced.
-     *   production, wildcard DNS live : https://{slug}.welcomeme.com
-     *   before wildcard DNS exists    : https://welcomeme.com/s/{slug}
+     *   production, wildcard DNS live : https://{slug}.welcomeme.in
+     *   before wildcard DNS exists    : https://welcomeme.in/s/{slug}
      *   local                         : http://{slug}.localhost:3100
      */
     PUBLISHED_SITE_URL_PATTERN: z

@@ -19,12 +19,14 @@ import { SweepsModule } from './modules/sweeps/sweeps.module';
 import { TemplatesController } from './modules/templates/templates.controller';
 import { MailModule } from './shared/mail/mail.module';
 import { PrismaModule } from './shared/prisma/prisma.module';
+import { AuditModule } from './shared/audit/audit.module';
 import { SchedulingModule } from './shared/scheduling/sweep-registry';
 
 @Module({
   imports: [
     AppConfigModule,
     PrismaModule,
+    AuditModule,
     ScheduleModule.forRoot(),
     // Same two-layer limit as JSMF: per account when signed in (per IP when
     // anonymous), plus a per-IP ceiling. In-memory for one instance; Redis

@@ -49,6 +49,7 @@ export interface SimulatedWebhookDelivery {
 @Injectable()
 export class StubPaymentAdapter extends PaymentProvider {
   readonly name = PaymentProviderName.STUB;
+  readonly checkoutKeyId = 'stub_key_id';
 
   private readonly logger = new Logger(StubPaymentAdapter.name);
   /** In-memory only: restarting the API clears simulated payment history. */

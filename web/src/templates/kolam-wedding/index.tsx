@@ -83,7 +83,7 @@ export function KolamWedding({ site, preview = false, skipIntro = false }: Templ
           </div>
           <footer className="pb-10 text-center">
             {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"} className="kl-made-with">
+            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"} className="kl-made-with">
               {COPY.madeWith}
             </a>
           </footer>

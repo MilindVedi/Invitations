@@ -54,7 +54,7 @@ export function LullabyBabyShower({ site, preview = false, skipIntro = false }: 
           <Closing model={model} />
           <footer className="pb-10 text-center">
             {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"} className="lb-made inline-block px-3 py-3 text-[0.875rem] text-(--lb-cream-soft)">
+            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"} className="lb-made inline-block px-3 py-3 text-[0.875rem] text-(--lb-cream-soft)">
               {COPY.madeWith}
             </a>
           </footer>

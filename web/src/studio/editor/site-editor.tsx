@@ -459,7 +459,7 @@ function SettingsSection({
           className="st-ghost !text-(--st-danger)"
           disabled={busy}
           onClick={() => {
-            if (confirm("Delete this invitation, its photos and replies? This cannot be undone.")) {
+            if (confirm("Delete this invitation? It goes offline for guests straight away and leaves your dashboard. If you change your mind, contact support to restore it.")) {
               void sitesApi.remove(site.id).then(onDeleted, (e) => toast.error(errorMessage(e)));
             }
           }}

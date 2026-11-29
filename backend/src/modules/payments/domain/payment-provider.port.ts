@@ -156,6 +156,8 @@ export interface ProviderRefund {
  */
 export abstract class PaymentProvider {
   abstract readonly name: PaymentProviderName;
+  /** The publishable key the browser checkout needs (never a secret). */
+  abstract readonly checkoutKeyId: string;
 
   abstract createOrder(request: CreateOrderRequest): Promise<ProviderOrder>;
 

@@ -61,8 +61,26 @@ export class StorageService {
     return this.adapterFor(ref).getSignedDownloadUrl(ref, options);
   }
 
+  /**
+   * Physically removes an object. WelcomeMe's own flows never call this for
+   * user files — they `archive` — so it is reserved for an audited purge.
+   */
   delete(ref: ObjectRef): Promise<void> {
     return this.adapterFor(ref).delete(ref);
+  }
+
+  /**
+   * Moves an object out of public reach without destroying it: copies it into
+   * the private bucket under `trash/`, and only once that copy exists removes
+   * the original. Returns where it now lives. If the copy fails nothing is
+   * removed and the error propagates, so a file is never lost half-way.
+   */
+  async archive(ref: ObjectRef, originalFilename: string, keyPrefix = 'trash'): Promise<ObjectRef> {
+    const adapter = this.adapterFor(ref);
+    if (!adapter.copy) throw new Error(`Storage provider ${ref.provider} cannot archive (no copy support)`);
+    const archived = await adapter.copy(ref, { visibility: 'PRIVATE', keyPrefix, originalFilename });
+    await adapter.delete(ref);
+    return archived;
   }
 
   exists(ref: ObjectRef): Promise<boolean> {

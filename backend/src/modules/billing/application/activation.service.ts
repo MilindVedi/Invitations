@@ -6,8 +6,9 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { OrderStatus, PaymentStatus, Prisma, SiteStatus, type Order, type Payment } from '@prisma/client';
+import { AuditActor, OrderStatus, PaymentStatus, Prisma, SiteStatus, type Order, type Payment } from '@prisma/client';
 import { AppConfig } from '../../../config/config.module';
+import { AuditService } from '../../../shared/audit/audit.service';
 import { activity } from '../../../shared/logging/activity';
 import { MailService } from '../../../shared/mail/application/mail.service';
 import { activationReceiptEmail, formatRupees, refundEmail } from '../../../shared/mail/templates/site-templates';
@@ -56,6 +57,9 @@ export interface OrderView {
 
 type SettleSource = 'checkout' | 'webhook' | 'reconciliation';
 
+/** A pending order this recent is handed back instead of opening a second one (double clicks, a reopened tab). */
+const REUSE_PENDING_ORDER_MS = 30 * 60_000;
+
 /**
  * The one-time activation payment — modelled on JSMF's PaymentService, which
  * has been taking real Razorpay payments.
@@ -85,6 +89,7 @@ export class ActivationService {
     private readonly urls: SiteUrls,
     private readonly mail: MailService,
     private readonly config: AppConfig,
+    private readonly audit: AuditService,
   ) {}
 
   /** What activation costs right now, for the dashboard's price label. */
@@ -105,13 +110,51 @@ export class ActivationService {
 
     const plan = await this.currentPlan();
 
+    // A second click, or the same buyer coming back within half an hour, gets
+    // the checkout already open — one Razorpay order per intent, so the same
+    // site is not paid for twice by accident.
+    const reusable = await this.prisma.order.findFirst({
+      where: {
+        siteId: site.id,
+        userId: user.id,
+        status: OrderStatus.PENDING,
+        amountMinor: plan.amountMinor,
+        currency: plan.currency,
+        createdAt: { gt: new Date(Date.now() - REUSE_PENDING_ORDER_MS) },
+      },
+      include: { payments: { where: { status: PaymentStatus.CREATED, provider: this.provider.name }, orderBy: { createdAt: 'desc' }, take: 1 } },
+      orderBy: { createdAt: 'desc' },
+    });
+    const open = reusable?.payments[0];
+    if (reusable && open) {
+      activity(this.logger, 'checkout.reused', { orderNumber: orderNumberOf(reusable), siteId: site.id, userId: user.id });
+      return {
+        orderId: reusable.id,
+        orderNumber: orderNumberOf(reusable),
+        providerOrderId: open.providerOrderId,
+        keyId: this.provider.checkoutKeyId,
+        amountMinor: reusable.amountMinor.toString(),
+        currency: reusable.currency,
+        driver: this.config.get('PAYMENT_DRIVER'),
+        planName: reusable.planName,
+        prefill: { name: user.name, email: user.email },
+      };
+    }
+
     // The order row exists before the provider is contacted, so a provider
-    // order can never exist without a local record of what it was for.
+    // order can never exist without a local record of what it was for. Price,
+    // plan and buyer are snapshots: later changes never rewrite this order.
     const order = await this.prisma.order.create({
       data: {
         userId: user.id,
         siteId: site.id,
         planId: plan.id,
+        planName: plan.name,
+        buyerName: user.name,
+        buyerEmail: user.email,
+        subtotalMinor: plan.amountMinor,
+        discountMinor: 0n,
+        taxMinor: 0n,
         amountMinor: plan.amountMinor,
         currency: plan.currency,
       },
@@ -328,6 +371,7 @@ export class ActivationService {
             amountMinor: event.amountMinor ?? payment.amountMinor,
             currency: event.currency ?? payment.currency,
             method: event.method,
+            raw: event.payload,
           },
           'webhook',
         );
@@ -439,22 +483,47 @@ export class ActivationService {
    */
   async settle(
     payment: Payment,
-    capture: { providerPaymentId: string | null; amountMinor: bigint; currency: string; method?: string },
+    capture: { providerPaymentId: string | null; amountMinor: bigint; currency: string; method?: string; raw?: unknown },
     source: SettleSource,
   ): Promise<boolean> {
     const order = await this.prisma.order.findUnique({ where: { id: payment.orderId } });
     if (!order) return false;
+    const raw = capture.raw === undefined ? undefined : (capture.raw as Prisma.InputJsonValue);
 
     if (capture.amountMinor !== order.amountMinor || capture.currency !== order.currency) {
+      // Money arrived, but not what this order agreed to: activate nothing,
+      // yet keep every fact — the provider payment id (so a refund can be
+      // matched later), the raw payload, and a flag for a person to act on.
+      const expected = `${order.amountMinor} ${order.currency}`;
+      const captured = `${capture.amountMinor} ${capture.currency}`;
+      await this.prisma.$transaction(async (tx) => {
+        await tx.payment.updateMany({
+          where: { id: payment.id, providerPaymentId: null },
+          data: { providerPaymentId: capture.providerPaymentId ?? undefined },
+        });
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { method: capture.method ?? undefined, rawResponse: raw, errorCode: 'AMOUNT_MISMATCH', errorDescription: `expected ${expected}, captured ${captured}` },
+        });
+        await tx.order.update({
+          where: { id: order.id },
+          data: { needsReview: true, reviewReason: `Captured ${captured} but the order is for ${expected}: refund or reconcile by hand.` },
+        });
+        await this.audit.record(
+          {
+            actor: AuditActor.PROVIDER,
+            action: 'payment.amount_mismatch',
+            entityType: 'order',
+            entityId: order.id,
+            data: { orderNumber: orderNumberOf(order), expected, captured, providerPaymentId: capture.providerPaymentId, source },
+          },
+          tx,
+        );
+      });
       activity(
         this.logger,
         'payment.amount_mismatch',
-        {
-          orderNumber: orderNumberOf(order),
-          expected: `${order.amountMinor} ${order.currency}`,
-          captured: `${capture.amountMinor} ${capture.currency}`,
-          source,
-        },
+        { orderNumber: orderNumberOf(order), expected, captured, source },
         'error',
       );
       return false;
@@ -480,6 +549,8 @@ export class ActivationService {
           status: PaymentStatus.CAPTURED,
           providerPaymentId: capture.providerPaymentId ?? undefined,
           method: capture.method ?? undefined,
+          capturedAt: now,
+          rawResponse: raw,
         },
       });
 
@@ -494,10 +565,48 @@ export class ActivationService {
       if (flipped.count !== 1) return null;
 
       let alreadyActive = false;
+      let siteDeleted = false;
       if (order.siteId) {
-        const activated = await tx.site.updateMany({ where: { id: order.siteId, activatedAt: null }, data: { activatedAt: now } });
+        const activated = await tx.site.updateMany({
+          where: { id: order.siteId, activatedAt: null },
+          data: { activatedAt: now, activationOrderId: order.id },
+        });
         alreadyActive = activated.count === 0;
+        const site = await tx.site.findUnique({ where: { id: order.siteId }, select: { deletedAt: true } });
+        siteDeleted = Boolean(site?.deletedAt);
       }
+
+      // Paid, but something needs a person: the site was already active (two
+      // tabs, two payments) or the owner had deleted it. Both are refundable;
+      // neither is lost, because the order is flagged rather than ignored.
+      const review = alreadyActive
+        ? 'Paid for a site another order had already activated: refund this one.'
+        : siteDeleted
+          ? 'Paid for a site its owner had deleted: refund, or restore the site.'
+          : null;
+      if (review) await tx.order.update({ where: { id: order.id }, data: { needsReview: true, reviewReason: review } });
+
+      await this.audit.record(
+        {
+          actor: source === 'checkout' ? AuditActor.USER : AuditActor.PROVIDER,
+          actorUserId: source === 'checkout' ? order.userId : null,
+          action: 'order.paid',
+          entityType: 'order',
+          entityId: order.id,
+          data: {
+            orderNumber: orderNumberOf(order),
+            siteId: order.siteId,
+            amountMinor: order.amountMinor,
+            currency: order.currency,
+            providerPaymentId: capture.providerPaymentId,
+            method: capture.method,
+            via: source,
+            activatedSite: Boolean(order.siteId) && !alreadyActive,
+            review,
+          },
+        },
+        tx,
+      );
       return { alreadyActive };
     });
 
@@ -612,7 +721,10 @@ export class ActivationService {
           },
         });
         if (otherPaid === 0) {
-          const removed = await tx.site.updateMany({ where: { id: siteId, activatedAt: { not: null } }, data: { activatedAt: null } });
+          const removed = await tx.site.updateMany({
+            where: { id: siteId, activatedAt: { not: null } },
+            data: { activatedAt: null, activationOrderId: null },
+          });
           activationRemoved = removed.count === 1;
         }
       }
@@ -620,6 +732,20 @@ export class ActivationService {
     });
 
     if (!outcome) return;
+
+    await this.audit.record({
+      actor: AuditActor.PROVIDER,
+      action: outcome.full ? 'order.refunded' : 'order.partially_refunded',
+      entityType: 'order',
+      entityId: payment.orderId,
+      data: {
+        orderNumber: orderNumberOf(payment.order),
+        siteId: payment.order.siteId,
+        refundedMinor: outcome.total,
+        providerRefundId,
+        activationRemoved: outcome.activationRemoved,
+      },
+    });
 
     activity(
       this.logger,

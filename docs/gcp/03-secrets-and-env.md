@@ -15,13 +15,13 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `GOOGLE_OAUTH_ENABLED` | `true` | env |
 | `GOOGLE_CLIENT_ID` | OAuth client id | env |
 | `GOOGLE_CLIENT_SECRET` | `GOCSPX-…` | secret |
-| `GOOGLE_CALLBACK_URL` | `https://welcomeme.com/api/auth/google/callback` | env |
+| `GOOGLE_CALLBACK_URL` | `https://welcomeme.in/api/auth/google/callback` | env |
 | `OAUTH_STATE_SECRET` | random | secret |
-| `OAUTH_ALLOWED_REDIRECTS` | `https://welcomeme.com/auth/callback` | env |
-| `APP_URL` | `https://welcomeme.com` | env |
-| `PUBLISHED_SITE_URL_PATTERN` | `https://{slug}.welcomeme.com` (or `https://welcomeme.com/s/{slug}` before the LB) | env |
-| `APP_PUBLIC_URL` | `https://welcomeme.com/api` (only used by the local storage driver) | env |
-| `CORS_ORIGINS` | `https://welcomeme.com` | env |
+| `OAUTH_ALLOWED_REDIRECTS` | `https://welcomeme.in/auth/callback` | env |
+| `APP_URL` | `https://welcomeme.in` | env |
+| `PUBLISHED_SITE_URL_PATTERN` | `https://{slug}.welcomeme.in` (or `https://welcomeme.in/s/{slug}` before the LB) | env |
+| `APP_PUBLIC_URL` | `https://welcomeme.in/api` (only used by the local storage driver) | env |
+| `CORS_ORIGINS` | `https://welcomeme.in` | env |
 | `TRIAL_DURATION_MINUTES` | `40` | env |
 | `ACTIVATION_PLAN_KEY` | `LIFETIME` | env |
 | `LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` | `6` | env |
@@ -46,7 +46,7 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `SWEEP_TRIGGER` | `http` (Cloud Scheduler) | env |
 | `REDIS_ENABLED` | `false` | env |
 | `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_IP_CEILING_PER_MINUTE` | defaults (120 / 3000) | env |
-| `TRUST_PROXY_RANGES` | default (covers Cloud Run, Google LBs, Firebase) | env |
+| `TRUST_PROXY_RANGES` | the default **plus the load balancer's own IP** `34.149.164.109/32` — a global external LB appends its IP to `X-Forwarded-For`, so without it every visitor looks like the LB and shares one rate limit | env |
 | `LOG_FORMAT` / `LOG_DEBUG` | unset (`json`) / `false` | env |
 
 Secret names are prefixed `WELCOMEME_` so they can live beside JSMF's in one project.
@@ -56,6 +56,6 @@ Secret names are prefixed `WELCOMEME_` so they can live beside JSMF's in one pro
 | Variable | Production value | When read |
 | :-- | :-- | :-- |
 | `BACKEND_API_URL` | the backend's `.run.app` URL | runtime |
-| `ROOT_DOMAIN` | `welcomeme.com` | runtime |
-| `NEXT_PUBLIC_SITE_URL` | `https://welcomeme.com` | **build time** |
+| `ROOT_DOMAIN` | `welcomeme.in` | runtime |
+| `NEXT_PUBLIC_SITE_URL` | `https://welcomeme.in` | **build time** |
 | `PORT` / `HOSTNAME` | set in the Dockerfile (`3100`, `0.0.0.0`) | runtime |

@@ -63,7 +63,7 @@ export function RoyalEngagement({ site, preview = false, skipIntro = false }: Te
           </article>
           <footer className="py-8 text-center">
             {/* The platform's own site — on a guest's subdomain, "/" would be this invitation. */}
-            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.com"} className="text-[0.85rem] italic text-rv-zari/80 underline-offset-4 hover:underline">
+            <a href={process.env.NEXT_PUBLIC_SITE_URL ?? "https://welcomeme.in"} className="text-[0.85rem] italic text-rv-zari/80 underline-offset-4 hover:underline">
               {COPY.madeWith}
             </a>
           </footer>

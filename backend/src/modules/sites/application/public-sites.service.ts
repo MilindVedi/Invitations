@@ -130,7 +130,7 @@ export class PublicSitesService {
     const slug = normalizeSlug(rawSlug ?? '');
     const site = slug
       ? await this.prisma.site.findFirst({
-          where: { slug, status: SiteStatus.PUBLISHED, publishedContent: { not: Prisma.AnyNull } },
+          where: { slug, status: SiteStatus.PUBLISHED, deletedAt: null, publishedContent: { not: Prisma.AnyNull } },
           include: { template: { select: { key: true, sections: true } } },
         })
       : null;

@@ -12,12 +12,12 @@ import { siteSlugForHost } from "@/lib/hosts";
  *    `Authorization` free for the user's own JWT), and refuses
  *    `/api/internal/*` so nobody can trigger scheduler jobs through it.
  *
- * 2. `<slug>.welcomeme.com/` → the published site page `/s/<slug>`. One
+ * 2. `<slug>.welcomeme.in/` → the published site page `/s/<slug>`. One
  *    deployment serves the marketing site, the dashboard and every customer
  *    site. Needs the original Host header, which a global external load
  *    balancer preserves and Firebase Hosting does NOT (it rewrites Host to the
  *    .run.app name) — see docs/gcp/02-deployment-guide.md, "Wildcard subdomains".
- *    Path URLs (`welcomeme.com/s/<slug>`) work everywhere, including behind
+ *    Path URLs (`welcomeme.in/s/<slug>`) work everywhere, including behind
  *    Firebase, so they are the fallback until wildcard DNS is live.
  */
 

@@ -6,7 +6,7 @@ A self-service platform where anyone can create a personalised website for a spe
 
 **Customer journey:** Sign in (email or Google) → Choose occasion → Select template → Customise → Preview → Publish → Share on WhatsApp → Activate with a one-time payment.
 
-Published sites get their own address — `milind-engagement.welcomeme.com` — and thousands of them are served by one shared application.
+Published sites get their own address — `milind-engagement.welcomeme.in` — and thousands of them are served by one shared application.
 
 ## End goal
 
@@ -46,7 +46,7 @@ The price lives in the `plans` table, so it can change without a deploy. **The s
 | Topic | Decision | Why |
 | :-- | :-- | :-- |
 | Sign-in | Email + password (verified by a 6-digit emailed code) **and** Google — JSMF's identity model, not Auth.js | Same proven code and token model as JSMF; one account per email (Google links to an existing email account) |
-| Site addresses | Subdomains, with `welcomeme.com/s/<slug>` as a permanent fallback | Subdomains need a load balancer on Cloud Run (see architecture); the path form works from day one |
+| Site addresses | Subdomains, with `welcomeme.in/s/<slug>` as a permanent fallback | Subdomains need a load balancer on Cloud Run (see architecture); the path form works from day one |
 | Photos | Public bucket, unguessable keys | Published pages must be cacheable; trade-off: a locked site's photo still opens by its exact link |
 | Visit counting | Browser beacon, once per browser per day | Keeps WhatsApp/Facebook link-preview crawlers out of "someone tried to view" |
 | Template content | One shared content model for every template | Switching templates never loses what was typed; one editor serves all designs |
