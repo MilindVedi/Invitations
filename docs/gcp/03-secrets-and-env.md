@@ -35,6 +35,8 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `MSG91_AUTH_KEY` | MSG91 auth key (when `msg91`) | secret `WELCOMEME_MSG91_AUTH_KEY` |
 | `MSG91_EMAIL_TEMPLATE_ID` | id of the one passthrough template (subject `WelcomeMe - {{subject}}`, body `{{body}}`) | env |
 | `MSG91_EMAIL_DOMAIN` | optional — domain verified in MSG91; defaults to `MAIL_FROM`'s | env |
+| `ADMIN_EMAILS` | `milindvedi@gmail.com` — accounts with the ADMIN role (legal documents, pricing); comma-separated; applied on every request | env |
+| `ACTIVATION_PLAN_INITIAL_PRICE_MINOR` | default `19900` (₹199) — only used when the plan row is first created; later changes via `/admin/pricing` | env |
 | `MAIL_FROM` | `WelcomeMe <no-reply@<your domain>>` — required in production (the `.local` default is refused) | env |
 | `MAIL_REPLY_TO` | `milindvedi@gmail.com` (the default) — replies to any WelcomeMe email land there; any address works, only `MAIL_FROM` must be on the verified domain | env |
 | `MAIL_DAILY_QUOTA` / `MAIL_MONTHLY_QUOTA` | Resend plan limits (100 / 3000 free) | env |

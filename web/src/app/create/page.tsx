@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/site-footer";
 import { CreateEntry } from "@/studio/create/create-entry";
 import { studioFonts } from "@/studio/fonts";
 import "@/studio/studio.css";
@@ -10,8 +11,11 @@ export const metadata: Metadata = {
 
 export default function CreatePage() {
   return (
-    <div className={`st-root ${studioFonts}`}>
-      <CreateEntry />
+    <div className={`st-root ${studioFonts} flex flex-col`}>
+      <div className="flex-1">
+        <CreateEntry />
+      </div>
+      <SiteFooter clearFab />
     </div>
   );
 }

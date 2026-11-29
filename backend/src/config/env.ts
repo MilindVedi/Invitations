@@ -77,6 +77,12 @@ const schema = z
     OAUTH_STATE_SECRET: z.string().min(16),
     /** Exact-match allowlist of where a finished sign-in may be delivered. */
     OAUTH_ALLOWED_REDIRECTS: csv('http://localhost:3100/auth/callback'),
+    /**
+     * Accounts that are admins (legal documents, pricing), by email,
+     * comma-separated. Checked on every request, so adding or removing an
+     * address takes effect with the next revision — no database edit.
+     */
+    ADMIN_EMAILS: csv('').transform((list) => list.map((email) => email.toLowerCase())),
 
     // --- Product ----------------------------------------------------------------
     /** The web app's base URL — where emails link to (dashboard, activation). */
@@ -95,6 +101,8 @@ const schema = z
     TRIAL_DURATION_MINUTES: z.coerce.number().int().min(1).max(7 * 24 * 60).default(40),
     /** The plan charged for activation (a row in `plans`). */
     ACTIVATION_PLAN_KEY: z.string().default('LIFETIME'),
+    /** Price (paise) of the plan when it is first created. Later changes are made in /admin/pricing. */
+    ACTIVATION_PLAN_INITIAL_PRICE_MINOR: z.coerce.number().int().min(100).default(19900),
     /** At most one "someone tried to view your invitation" email per site per this many hours. */
     LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS: z.coerce.number().int().min(1).max(168).default(6),
     /** Photos a single site may hold — the "reasonable storage limit" of a lifetime plan. */

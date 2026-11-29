@@ -6,6 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/components/auth-shell";
+import { ConsentCheckbox } from "@/components/legal/consent-checkbox";
+import { trialLength } from "@/lib/business";
+import { recordAcceptance } from "@/lib/api/legal";
 import { catalogApi, sitesApi } from "@/lib/api/sites";
 import type { ActivationPlan, InvitationContent, MediaView, RsvpRow, SiteDetail } from "@/lib/api/types";
 import { payForActivation } from "@/lib/razorpay";
@@ -51,6 +54,8 @@ export function SiteEditor({ id }: { id: string }) {
   const [sheet, setSheet] = useState(false);
   const [replay, setReplay] = useState(0);
   const [showOpening, setShowOpening] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [consentMissing, setConsentMissing] = useState(false);
   const latest = useRef<InvitationContent | null>(null);
 
   useEffect(() => {
@@ -170,8 +175,14 @@ export function SiteEditor({ id }: { id: string }) {
   }
 
   async function activate() {
+    if (!agreed) {
+      setConsentMissing(true);
+      return;
+    }
     await run(async () => {
       const session = await sitesApi.checkout(id);
+      // The box was ticked for this payment; the receipt names its order. Never blocks paying.
+      recordAcceptance({ documents: ["TERMS", "REFUND"], context: "CHECKOUT", orderId: session.orderId });
       const outcome = await payForActivation(session, `Activate “${site?.title}”`);
       if (outcome.status === "paid") toast.success("Your invitation is activated — it stays live for good.");
       else if (outcome.status === "pending") toast.message(outcome.message);
@@ -231,23 +242,45 @@ export function SiteEditor({ id }: { id: string }) {
                 <p className="st-display text-xl">Your invitation is saved.</p>
                 <p className="st-mist mt-1">
                   Add anything else below, then publish to get your link. Once it’s published you have{" "}
-                  {plan ? trialLength(plan.trialMinutes) : "a little while"} free to share and test it.
+                  {plan ? trialLength(plan.trialMinutes) : "a little while"} free to share and test it
+                  {plan ? `; to keep it live after that, it’s ${plan.display}, one time` : ""}.
                 </p>
               </motion.div>
             ) : null}
           </AnimatePresence>
 
           {!site.activatedAt && site.firstPublishedAt ? (
-            <div className="st-panel flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-              <p className="st-mist max-w-sm">
-                {site.access === "LOCKED"
-                  ? "The free preview has ended, so guests can’t open it. Activate it once and it stays live for good."
-                  : "Activate once and your invitation stays live for good — no subscription."}
-              </p>
-              <button type="button" className="st-btn" disabled={busy} onClick={() => void activate()}>
-                {plan ? `Activate for ${plan.display}` : "Activate"}
+            <form
+              className="st-card flex flex-col gap-4 px-6 py-5"
+              aria-labelledby="activate-title"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void activate();
+              }}
+            >
+              <div>
+                <p id="activate-title" className="st-display text-xl text-(--st-ink)">
+                  {plan ? `Keep it live — ${plan.display}, one time` : "Keep it live"}
+                </p>
+                <p className="st-muted mt-1">
+                  {site.access === "LOCKED"
+                    ? "The free preview has ended, so guests can’t open it. Activate it once and it stays live for good."
+                    : "Activate once and your invitation stays live for good — no subscription, nothing more to pay."}
+                </p>
+              </div>
+              <ConsentCheckbox
+                kind="checkout"
+                checked={agreed}
+                invalid={consentMissing && !agreed}
+                onChange={(value) => {
+                  setAgreed(value);
+                  if (value) setConsentMissing(false);
+                }}
+              />
+              <button type="submit" className="st-btn self-start" disabled={busy}>
+                {plan ? `Pay ${plan.display} and activate` : "Activate"}
               </button>
-            </div>
+            </form>
           ) : null}
 
           {saveState === "error" ? (
@@ -322,13 +355,6 @@ export function SiteEditor({ id }: { id: string }) {
       </AnimatePresence>
     </MotionConfig>
   );
-}
-
-/** "40 minutes", "1 hour", "2 hours" — the free preview window in words. */
-function trialLength(minutes: number): string {
-  if (minutes < 60 || minutes % 60 !== 0) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
-  const hours = minutes / 60;
-  return `${hours} hour${hours === 1 ? "" : "s"}`;
 }
 
 function StatusLine({ site }: { site: SiteDetail }) {

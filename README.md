@@ -12,7 +12,7 @@ Built on the same stack as JSMF, and deployed the same way (Cloud Build → Arti
 backend/   NestJS + Prisma API (port 4100) — accounts, sites, photos, RSVPs, activation payments, emails
 web/       Next.js app (port 3100) — landing, sign-in, dashboard, editor, and every published site
 deploy/    Cloud Build configs (one per Cloud Run service)
-docs/      Product, architecture, data model, GCP deployment runbook
+docs/      Product, architecture, data model, security, operations, GCP infrastructure (index: docs/README.md)
 ```
 
 | Layer | Technology |
@@ -61,7 +61,7 @@ cp .env.example .env
 npm run keys:generate          # paste the printed values into .env
 npm install
 npx prisma migrate deploy
-npm run db:seed                # plan + templates
+npm run db:seed                # plan + templates (the API also syncs them on every start)
 npm run start:dev              # http://localhost:4100/api/docs
 
 # 3. Web (new terminal)
@@ -94,8 +94,8 @@ npm run build && node dist/main.js > api.log 2>&1 &     # MAIL_DRIVER=log, PAYME
 API_LOG=api.log npm run test:e2e
 ```
 
-It reads the emailed codes from the API's log, and moves one test site's trial end into the past to see it lock. Signup is rate-limited to 4/minute per address, so wait a minute between back-to-back runs. Never point it at production.
+Start the API with `MAIL_DRIVER=log` for this run (local `.env` sends real email through Resend). It reads the emailed codes from the API's log, and moves one test site's trial end into the past to see it lock. Signup is rate-limited to 4/minute per address, so wait a minute between back-to-back runs. Never point it at production.
 
-## Deploying
+## Production
 
-See [docs/gcp/02-deployment-guide.md](docs/gcp/02-deployment-guide.md). Read [docs/02-architecture.md](docs/02-architecture.md) first — especially *Wildcard subdomains*, which is the one place WelcomeMe's hosting differs from JSMF's.
+Live at **https://welcomeme.in** (invitations at `https://<slug>.welcomeme.in`), on GCP project `welcomeme-prod`. Push to `main` deploys. All docs are indexed in [docs/README.md](docs/README.md): what runs is in [docs/gcp/01-infrastructure.md](docs/gcp/01-infrastructure.md), day-to-day tasks in [docs/05-operations.md](docs/05-operations.md), and building it from scratch in [docs/gcp/02-deployment-guide.md](docs/gcp/02-deployment-guide.md). Read [docs/02-architecture.md](docs/02-architecture.md) first — especially *Wildcard subdomains*, which is the one place WelcomeMe's hosting differs from JSMF's.

@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/components/auth-shell";
+import { SiteFooter } from "@/components/site-footer";
 import { RequireAuth } from "@/components/require-auth";
-import { sitesApi } from "@/lib/api/sites";
-import type { SiteView } from "@/lib/api/types";
+import { trialLength } from "@/lib/business";
+import { catalogApi, sitesApi } from "@/lib/api/sites";
+import type { ActivationPlan, SiteView } from "@/lib/api/types";
 import { useSessionStore } from "@/store/session-store";
 import { PlusIcon } from "@/studio/fields";
 import { studioFonts } from "@/studio/fonts";
@@ -20,12 +22,15 @@ function Dashboard() {
   const router = useRouter();
   const { user, logout } = useSessionStore();
   const [sites, setSites] = useState<SiteView[] | null>(null);
+  const [plan, setPlan] = useState<ActivationPlan | null>(null);
+  const isAdmin = user?.roles.includes("ADMIN") ?? false;
 
   useEffect(() => {
     sitesApi
       .list()
       .then(setSites)
       .catch((e) => toast.error(errorMessage(e)));
+    catalogApi.plan().then(setPlan).catch(() => undefined);
   }, []);
 
   return (
@@ -36,6 +41,11 @@ function Dashboard() {
         </Link>
         <div className="flex items-center gap-3">
           <span className="st-mist hidden text-sm sm:inline">{user?.email}</span>
+          {isAdmin ? (
+            <Link href="/admin" className="st-ghost">
+              Admin
+            </Link>
+          ) : null}
           <button type="button" className="st-ghost" onClick={() => void logout().then(() => router.replace("/login"))}>
             Sign out
           </button>
@@ -48,6 +58,11 @@ function Dashboard() {
           <PlusIcon /> New invitation
         </Link>
       </div>
+      {plan ? (
+        <p className="st-mist -mt-4 text-sm">
+          Making and previewing is free{plan.trialMinutes ? `, and a published invitation is free to share for ${trialLength(plan.trialMinutes)}` : ""}. To keep one live for good: {plan.display}, one time, per invitation.
+        </p>
+      ) : null}
 
       {sites === null ? <p className="st-mist">Loading…</p> : null}
       {sites?.length === 0 ? (
@@ -87,10 +102,13 @@ function Dashboard() {
 
 export default function DashboardPage() {
   return (
-    <div className={`st-root ${studioFonts}`}>
-      <RequireAuth>
-        <Dashboard />
-      </RequireAuth>
+    <div className={`st-root ${studioFonts} flex flex-col`}>
+      <div className="flex-1">
+        <RequireAuth>
+          <Dashboard />
+        </RequireAuth>
+      </div>
+      <SiteFooter />
     </div>
   );
 }

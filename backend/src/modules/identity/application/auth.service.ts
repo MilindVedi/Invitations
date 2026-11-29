@@ -27,7 +27,22 @@ export interface AuthenticatedUser {
   roles: string[];
 }
 
-/** The one place a user row becomes the shape every client sees. */
+/**
+ * Emails listed in ADMIN_EMAILS, set once at boot by AuthService. Kept at
+ * module level so every path that builds a user (password, Google, refresh,
+ * the per-request guard) applies it the same way without each needing config.
+ */
+let configuredAdmins: ReadonlySet<string> = new Set();
+
+export function configureAdminEmails(emails: readonly string[]): void {
+  configuredAdmins = new Set(emails.map((email) => email.toLowerCase()));
+}
+
+/**
+ * The one place a user row becomes the shape every client sees. An account
+ * whose email is in ADMIN_EMAILS is an ADMIN whatever its stored role, so the
+ * admin list lives in configuration, not in a hand-edited row.
+ */
 export function toAuthenticatedUser(
   user: Pick<User, 'id' | 'email' | 'name' | 'avatarUrl' | 'role' | 'passwordHash'>,
 ): AuthenticatedUser {
@@ -37,7 +52,7 @@ export function toAuthenticatedUser(
     name: user.name,
     avatarUrl: user.avatarUrl,
     hasPassword: user.passwordHash !== null,
-    roles: [user.role],
+    roles: [configuredAdmins.has(user.email.toLowerCase()) ? 'ADMIN' : user.role],
   };
 }
 
@@ -76,6 +91,7 @@ export class AuthService implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    configureAdminEmails(this.config.get('ADMIN_EMAILS'));
     this.dummyHash = await this.hasher.hash(randomUUID());
   }
 

@@ -2,7 +2,8 @@
 //
 //   API_LOG=api.log node scripts/e2e-smoke.mjs
 //
-// Needs: the API started with MAIL_DRIVER=log and PAYMENT_DRIVER=stub, its
+// Needs: the API started with MAIL_DRIVER=log, PAYMENT_DRIVER=stub and
+// ADMIN_EMAILS=smoke-admin@example.com, its
 // output written to API_LOG (emailed codes are read from there), and the same
 // DATABASE_URL in the environment (used once, to make the 2-hour trial "pass"
 // without waiting). Creates its own throwaway account and deletes its site.
@@ -115,6 +116,15 @@ try {
   check('me', me.json?.email === email && me.json?.hasPassword === true);
   check('no token → 401', (await call('GET', '/sites')).status === 401);
 
+  console.log('Legal acceptance at sign-up');
+  const accepted = await call('POST', '/legal/accept', { token, body: { documents: ['TERMS', 'PRIVACY'], context: 'SIGNUP' } });
+  check('terms + privacy accepted at sign-up', accepted.status === 201 && accepted.json?.recorded?.length === 2, JSON.stringify(accepted.json));
+  const acceptAgain = await call('POST', '/legal/accept', { token, body: { documents: ['TERMS'], context: 'SIGNUP' } });
+  check('accepting the same version twice adds nothing', acceptAgain.status === 201 && (await prisma.legalAcceptance.count({ where: { user: { email } } })) === 2);
+  check('the contact page cannot be "accepted"', (await call('POST', '/legal/accept', { token, body: { documents: ['CONTACT'], context: 'SIGNUP' } })).status === 400);
+  const legalMe = await call('GET', '/legal/me', { token });
+  check('legal/me: up to date with terms', legalMe.json?.documents?.find((d) => d.type === 'TERMS')?.upToDate === true, JSON.stringify(legalMe.json));
+
   console.log('Refresh rotation & replay detection');
   const r1 = login.json.tokens.refreshToken;
   const rotated = await call('POST', '/auth/refresh', { body: { refreshToken: r1 } });
@@ -192,6 +202,9 @@ try {
 
   console.log('Activation (stub Razorpay)');
   const checkout = await call('POST', `/sites/${id}/activation/checkout`, { token });
+  const ack = await call('POST', '/legal/accept', { token, body: { documents: ['TERMS', 'REFUND'], context: 'CHECKOUT', orderId: checkout.json?.orderId } });
+  check('terms + refund policy acknowledged for this order', ack.status === 201 && ack.json?.recorded?.length === 2, JSON.stringify(ack.json));
+  check('checkout acknowledgement needs an order', (await call('POST', '/legal/accept', { token, body: { documents: ['REFUND'], context: 'CHECKOUT' } })).status === 400);
   check('checkout created', checkout.status === 201 && checkout.json?.driver === 'stub' && /^WM-\d{6}$/.test(checkout.json.orderNumber), JSON.stringify(checkout.json));
   const paid = await call('POST', `/dev/orders/${checkout.json.orderId}/simulate-payment`, { token });
   check('payment settles via webhook path', paid.json?.status === 'PAID' && paid.json.siteActivated === true, JSON.stringify(paid.json));
@@ -272,6 +285,62 @@ try {
   check('old password refused', (await call('POST', '/auth/login', { body: { email, password } })).status === 401);
   check('new password works', (await call('POST', '/auth/login', { body: { email, password: 'a-brand-new-password' } })).status === 200);
   token = reset.json.tokens.accessToken;
+
+  console.log('Legal documents & admin');
+  for (const type of ['terms', 'privacy', 'refund', 'delivery', 'contact']) {
+    const doc = await call('GET', `/legal/documents/${type}`);
+    check(`public ${type} document`, doc.status === 200 && /^\d+\.\d+$/.test(doc.json?.version) && doc.json.sections.length > 0, JSON.stringify(doc.json)?.slice(0, 200));
+  }
+  check('unknown document type → 400', (await call('GET', '/legal/documents/cookies')).status === 400);
+  check('non-admin cannot open the legal admin (403)', (await call('GET', '/admin/legal', { token })).status === 403);
+  check('non-admin cannot change the price (403)', (await call('PUT', '/admin/pricing', { token, body: { amountMinor: '100' } })).status === 403);
+
+  // ADMIN_EMAILS must include this address when the API is started for the smoke test.
+  const adminEmail = 'smoke-admin@example.com';
+  let adminLogin = await call('POST', '/auth/login', { body: { email: adminEmail, password } });
+  if (adminLogin.status !== 200) {
+    await call('POST', '/auth/signup/start', { body: { email: adminEmail, name: 'Smoke Admin', password } });
+    adminLogin = await call('POST', '/auth/signup/verify', { body: { email: adminEmail, code: await codeFor(adminEmail) } });
+    // Sign-up is limited to 4 a minute per IP; this was the run's 4th, and one more follows.
+    await new Promise((resolve) => setTimeout(resolve, 61_000));
+  }
+  const admin = adminLogin.json?.tokens?.accessToken;
+  check('ADMIN_EMAILS account is an admin', adminLogin.json?.user?.roles?.includes('ADMIN'), JSON.stringify(adminLogin.json?.user));
+  const overview = await call('GET', '/admin/legal', { token: admin });
+  check('admin overview lists all five documents', overview.status === 200 && overview.json?.documents?.length === 5, JSON.stringify(overview.json)?.slice(0, 200));
+  const live = (await call('GET', '/legal/documents/contact')).json;
+  const draft = await call('PUT', '/admin/legal/contact/draft', {
+    token: admin,
+    body: { title: live.title, sections: [...live.sections, { id: `smoke-${randomBytes(3).toString('hex')}`, heading: 'Smoke', body: 'Added by the smoke test.' }] },
+  });
+  check('admin saves a draft', draft.status === 200 && draft.json?.status === 'DRAFT', JSON.stringify(draft.json)?.slice(0, 200));
+  check('public page unchanged by a draft', (await call('GET', '/legal/documents/contact')).json?.version === live.version);
+  const legalPub = await call('POST', '/admin/legal/contact/draft/publish', { token: admin, body: { changeKind: 'MINOR', changeSummary: 'Smoke test section.' } });
+  const [maj, min] = live.version.split('.').map(Number);
+  check('publish assigns the next minor number', legalPub.status === 201 && legalPub.json?.version === `${maj}.${min + 1}`, JSON.stringify(legalPub.json)?.slice(0, 200));
+  check('old version still readable by number', (await call('GET', `/legal/documents/contact/versions/${live.version}`)).json?.version === live.version);
+  await call('PUT', '/admin/legal/contact/draft', { token: admin, body: { title: legalPub.json.title, sections: legalPub.json.sections } });
+  check('identical draft cannot be published', (await call('POST', '/admin/legal/contact/draft/publish', { token: admin, body: { changeKind: 'MINOR', changeSummary: 'noop' } })).status === 400);
+  const discarded = await call('DELETE', '/admin/legal/contact/draft', { token: admin });
+  const discardedRows = await prisma.legalDocumentVersion.count({ where: { type: 'CONTACT', status: 'DRAFT', deletedAt: { not: null } } });
+  check('discarding a draft keeps the row (soft)', discarded.status === 204 && discardedRows > 0);
+  check(
+    'database refuses to change a published version',
+    await prisma.legalDocumentVersion.update({ where: { id: legalPub.json.id }, data: { title: 'tampered' } }).then(() => false, (e) => /cannot be changed/.test(String(e))),
+  );
+  check(
+    'database refuses to edit an acceptance',
+    await prisma.legalAcceptance.updateMany({ where: { user: { email } }, data: { ipAddress: '1.1.1.1' } }).then(() => false, (e) => /append-only/.test(String(e))),
+  );
+  const acceptances = await call('GET', `/admin/legal/acceptances?search=${encodeURIComponent(email)}`, { token: admin });
+  check('admin sees the acceptance trail', acceptances.json?.total === 4, JSON.stringify(acceptances.json)?.slice(0, 200));
+  const price = await call('GET', '/admin/pricing', { token: admin });
+  check('admin reads the price', price.status === 200 && /^\d+$/.test(price.json?.amountMinor), JSON.stringify(price.json));
+  const changed = await call('PUT', '/admin/pricing', { token: admin, body: { amountMinor: '29900' } });
+  check('admin changes the price; public plan follows', changed.json?.amountMinor === '29900' && (await call('GET', '/activation/plan')).json?.amountMinor === '29900');
+  await call('PUT', '/admin/pricing', { token: admin, body: { amountMinor: price.json.amountMinor } });
+  check('price changes audited', (await prisma.auditLog.count({ where: { action: 'plan.price_changed', actorUserId: adminLogin.json.user.id } })) >= 2);
+  check('price below ₹1 refused', (await call('PUT', '/admin/pricing', { token: admin, body: { amountMinor: '50' } })).status === 400);
 
   console.log('Isolation & cleanup');
   const stranger = `smoke-other-${randomBytes(3).toString('hex')}@example.com`;

@@ -39,7 +39,7 @@ One-time payment per invitation website rather than a yearly plan: an invitation
 - reasonable storage limits (`MAX_MEDIA_PER_SITE`, default 40 photos; 8 MB each);
 - an optional paid custom domain later (a second `plans` row).
 
-The price lives in the `plans` table, so it can change without a deploy. **The seeded ₹499 is a placeholder** — set the real price before launch.
+The price lives in the `plans` table, so it can change without a deploy: **₹199 one-time** (owner's decision, 2026-11-29), changed by an admin at `/admin/pricing`. It is shown on the home page and next to every pay button. Terms, Privacy, Refund (only if an activated invitation does not work, reported within 7 days, or duplicate/failed charges), Delivery and Contact pages are admin-edited, versioned documents — see [06-legal-documents.md](06-legal-documents.md).
 
 ## Decisions taken while building V1
 

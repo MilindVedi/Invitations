@@ -9,7 +9,16 @@ export interface AuditEntry {
   actorUserId?: string | null;
   /** Dotted, past tense: "site.deleted", "order.paid", "media.archived". */
   action: string;
-  entityType: 'user' | 'site' | 'site_media' | 'rsvp' | 'order' | 'payment' | 'refund';
+  entityType:
+    | 'user'
+    | 'site'
+    | 'site_media'
+    | 'rsvp'
+    | 'order'
+    | 'payment'
+    | 'refund'
+    | 'plan'
+    | 'legal_document_version';
   entityId: string;
   /** What changed. Ids, amounts, before/after values. Never secrets or tokens. */
   data?: Record<string, unknown>;

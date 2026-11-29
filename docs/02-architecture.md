@@ -8,6 +8,11 @@
                           │  https://<slug>.welcomeme.in   │             │
                           ▼                                 ▼             ▼
             ┌───────────────────────────────────────────────────────────────┐
+            │ Global HTTPS load balancer  34.149.164.109                    │
+            │  wildcard cert *.welcomeme.in · Cloud CDN · www/http → https  │
+            └──────────────────────────────┬────────────────────────────────┘
+                                           ▼
+            ┌───────────────────────────────────────────────────────────────┐
             │ welcomeme-web  (Next.js, Cloud Run, public)                   │
             │  src/proxy.ts                                                 │
             │   • /api/*  → backend, with the web service's IAM ID token    │
@@ -21,8 +26,11 @@
             └───────┬───────────────────┬────────────────────┬──────────────┘    every 5 min (OIDC)
                     ▼                   ▼                    ▼
               PostgreSQL          Cloud Storage           Resend (email)
-         (Cloud SQL or Neon)   private + public bucket
+        (Cloud SQL, no hard       private + public bucket
+         deletes, audit log)
 ```
+
+The live GCP resources, IAM, pipeline and costs are in [gcp/01-infrastructure.md](gcp/01-infrastructure.md); security controls in [04-security.md](04-security.md).
 
 This is JSMF's deployment shape: one private API, a public Next.js service that proxies `/api/*` to it with a Google identity token, Cloud Build triggers per service, and Cloud Scheduler for background work. Everything below that is new is specific to WelcomeMe.
 
@@ -68,12 +76,12 @@ So a site locks at exactly the right second with no job to run. `content` is the
 
 Modelled on JSMF's Razorpay integration, which takes real payments: the same adapter and stub (byte-for-byte apart from names), and `ActivationService` follows JSMF's `PaymentService` rule for rule.
 
-1. `POST /sites/:id/activation/checkout` creates an `orders` row (price copied from the plan), then a Razorpay order carrying our order id in its `notes`.
+1. `POST /sites/:id/activation/checkout` creates an `orders` row — plan name, buyer, subtotal/discount/tax and total are **snapshots**, so later price or profile changes never rewrite it — then a Razorpay order carrying our order id in its `notes`. A pending order for the same site and price from the last 30 minutes is handed back instead (double clicks, a reopened tab).
 2. The browser opens Razorpay Checkout (`web/src/lib/razorpay.ts`, after JSMF main-web's). A failed attempt doesn't end it — Razorpay lets the buyer retry in the same window — so a failure is only reported if they close the window without paying. On success `POST /activation/verify` checks the signature **and** asks Razorpay for the payment's real status; if it is not captured yet, the page polls the order.
 3. Razorpay's `payment.captured` webhook (via the web proxy, as in JSMF) is the authority — it works even if the buyer closed the tab.
 4. A reconciliation sweep asks Razorpay about pending orders no webhook settled.
 
-All three paths call one idempotent `settle()`: a conditional update to `PAID` decides who activates the site and sends the receipt; the amount must match what the order agreed to charge; an order already refunded is never settled again.
+All three paths call one idempotent `settle()`: a conditional update to `PAID` decides who activates the site (recorded as `sites.activation_order_id`) and sends the receipt; an order already refunded is never settled again. Anything that needs a person is **flagged, not dropped**: a capture for the wrong amount (payment id and raw payload kept), a second payment for an already-active site, or a payment for a deleted site sets `orders.needs_review` with a `review_reason`. Every money event is written to `audit_logs`.
 
 Webhook rules (all from JSMF):
 
@@ -82,6 +90,12 @@ Webhook rules (all from JSMF):
 - **A missing `payments` row is rebuilt** from the order id in the Razorpay order's notes (a crash between creating the Razorpay order and writing the row).
 - **Other apps' events are ignored, not failed.** A Razorpay webhook receives every event on the account; if WelcomeMe and JSMF ever share one account, each sees the other's payments and refunds and acknowledges them without acting. (JSMF already ignores orders without its own `jsmf_order_id` note.)
 - **Refunds** are issued from the Razorpay dashboard (there is no admin screen yet) and arrive as `refund.processed`. Partial refunds leave the site active; when refunds add up to the whole payment, the order becomes `REFUNDED`, the activation is removed (unless another paid order covers the same site), and the owner is emailed.
+
+## Legal documents and admin
+
+Terms, Privacy, Refund, Delivery and the Contact page are versioned rows (`legal_document_versions`), published from `/admin/legal` and read by the web's public pages; published versions are immutable and every acceptance (sign-up: Terms + Privacy; checkout: Terms + Refund, per order) is an insert-only row. Admins are the accounts in `ADMIN_EMAILS`; the same panel sets the activation price. Ported from JSMF's legal module — details in [06-legal-documents.md](06-legal-documents.md).
+
+**Boot-time sync.** Every API start syncs the template catalogue and the activation plan (`CatalogueSyncService`) and publishes v1.0 of any legal document that has none (`LegalSeedService`), so deploys never need a manual seed.
 
 ## Background work
 

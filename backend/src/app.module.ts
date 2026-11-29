@@ -16,7 +16,8 @@ import { RsvpService } from './modules/rsvp/rsvp.service';
 import { SitesModule } from './modules/sites/sites.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { SweepsModule } from './modules/sweeps/sweeps.module';
-import { TemplatesController } from './modules/templates/templates.controller';
+import { LegalModule } from './modules/legal/legal.module';
+import { TemplatesModule } from './modules/templates/templates.module';
 import { MailModule } from './shared/mail/mail.module';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { AuditModule } from './shared/audit/audit.module';
@@ -46,12 +47,14 @@ import { SchedulingModule } from './shared/scheduling/sweep-registry';
     IdentityModule,
     StorageModule,
     SitesModule,
+    TemplatesModule,
+    LegalModule,
     BillingModule,
     NotificationsModule,
     SweepsModule,
     HealthModule,
   ],
-  controllers: [TemplatesController, RsvpController],
+  controllers: [RsvpController],
   providers: [
     RsvpService,
     // Order matters: throttle first (cheapest, applies to floods), then

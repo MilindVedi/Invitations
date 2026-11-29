@@ -426,6 +426,134 @@ textarea.st-input {
   font-size: 0.9rem;
 }
 
+/* ---------- admin (functional screens in the same room) ---------- */
+
+.st-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  background: var(--st-ivory-deep);
+  color: var(--st-ink);
+  border: 1px solid #e2d2bf;
+}
+
+.st-badge[data-tone="live"] {
+  background: #e3f1dc;
+  border-color: #b8d9a8;
+  color: #24521a;
+}
+
+.st-badge[data-tone="draft"] {
+  background: #fde9c8;
+  border-color: #f0c98a;
+  color: var(--st-marigold-ink);
+}
+
+.st-badge[data-tone="scheduled"] {
+  background: #e7e0f3;
+  border-color: #cbbde3;
+  color: #47306b;
+}
+
+.st-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  color: var(--st-ink);
+}
+
+.st-table th {
+  text-align: left;
+  font-weight: 650;
+  font-size: 0.8rem;
+  color: var(--st-ink-soft);
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #e2d2bf;
+  white-space: nowrap;
+}
+
+.st-table td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid #eadccb;
+  vertical-align: top;
+}
+
+.st-table tr:last-child td {
+  border-bottom: 0;
+}
+
+select.st-input {
+  appearance: none;
+  padding-right: 2.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%236a5670' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+}
+
+.st-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--st-ink);
+  overflow: visible;
+}
+
+.st-dialog::backdrop {
+  background: rgb(20 8 24 / 0.65);
+}
+
+.st-dialog-wide {
+  width: min(52rem, calc(100vw - 2rem));
+}
+
+.st-dialog > .st-card {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.st-card input[type="radio"],
+.st-card input[type="checkbox"] {
+  accent-color: var(--st-marigold-ink);
+}
+
+.st-card input[type="radio"]:focus-visible,
+.st-card input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--st-marigold-ink);
+  outline-offset: 2px;
+}
+
+.st-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  border: 1px solid #e2d2bf;
+  color: var(--st-ink);
+  transition: background-color 160ms ease;
+}
+
+.st-icon-btn:hover:not(:disabled) {
+  background: var(--st-ivory-deep);
+}
+
+.st-icon-btn:disabled {
+  opacity: 0.4;
+}
+
+.st-icon-btn:focus-visible {
+  outline: 2px solid var(--st-marigold-ink);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .st-tile img,
   .st-btn,

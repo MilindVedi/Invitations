@@ -1,13 +1,24 @@
 import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
+import { trialLength } from "@/lib/business";
+import { getActivationPlan } from "@/lib/server/legal";
 import { studioFonts } from "@/studio/fonts";
 import { OCCASIONS } from "@/studio/occasions";
 import "@/studio/studio.css";
 
 /**
- * The front door: one promise, one button into the studio, and the occasions
- * as a way straight in. (The marketing site proper comes with its designs.)
+ * Per request: the price comes from the API, which the build cannot reach.
+ * The fetch itself is cached for a minute.
  */
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+/**
+ * The front door: one promise, one button into the studio, the occasions as a
+ * way straight in, and the price in plain sight before anyone pays.
+ * (The marketing site proper comes with its designs.)
+ */
+export default async function Home() {
+  const plan = await getActivationPlan();
   return (
     <div className={`st-root ${studioFonts} relative overflow-hidden`}>
       <div className="st-lamp -top-[30rem] left-1/2 -translate-x-1/2" />
@@ -27,7 +38,11 @@ export default function Home() {
           <Link href="/create" className="st-btn !min-h-14 !px-8 text-lg">
             Create your invitation
           </Link>
-          <p className="st-mist text-sm">Free to make and preview. Pay once only when you want it to stay live.</p>
+          <p className="st-mist text-sm">
+            {plan
+              ? `Free to make. ${plan.display}, one time, to keep it live — no subscription.`
+              : "Free to make and preview. Pay once only when you want it to stay live."}
+          </p>
         </section>
 
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
@@ -41,7 +56,32 @@ export default function Home() {
             </li>
           ))}
         </ul>
+
+        <section aria-labelledby="pricing" className="st-panel mt-16 grid gap-6 px-6 py-8 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-10 sm:px-10">
+          <div>
+            <h2 id="pricing" className="st-mist text-sm font-semibold tracking-wide uppercase">
+              Pricing
+            </h2>
+            <p className="st-display mt-2 text-[clamp(2.4rem,7vw,3.4rem)] text-(--st-lamp)">{plan ? plan.display : "One price"}</p>
+            <p className="st-mist">one time, per invitation</p>
+          </div>
+          <div className="flex flex-col gap-3">
+            <p className="text-lg">
+              {plan
+                ? `Free to create and preview${plan.trialMinutes ? ` — and once you publish, your link works for ${trialLength(plan.trialMinutes)} so you can share and test it` : ""}. Pay ${plan.display} once and it stays live for good.`
+                : "Free to create and preview. Pay once and your invitation stays live for good."}
+            </p>
+            <p className="st-mist text-sm">
+              No subscription and no hidden charges. Paid securely through Razorpay (UPI, cards, net banking). See our{" "}
+              <Link href="/refund-policy" className="st-quiet st-quiet-night !min-h-0 !p-0">
+                refund policy
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }

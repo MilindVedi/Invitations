@@ -57,11 +57,14 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  refreshTokens     RefreshToken[]
-  oauthAccounts     OAuthAccount[]
-  verificationCodes VerificationCode[]
-  sites             Site[]
-  orders            Order[]
+  refreshTokens          RefreshToken[]
+  oauthAccounts          OAuthAccount[]
+  verificationCodes      VerificationCode[]
+  sites                  Site[]
+  orders                 Order[]
+  legalAcceptances       LegalAcceptance[]
+  legalVersionsCreated   LegalDocumentVersion[] @relation("LegalVersionCreatedBy")
+  legalVersionsPublished LegalDocumentVersion[] @relation("LegalVersionPublishedBy")
 
   @@map("users")
 }
@@ -445,6 +448,8 @@ model Order {
   refunds        Refund[]
   activatedSites Site[]    @relation("SiteActivationOrder")
 
+  legalAcceptances LegalAcceptance[]
+
   @@index([userId, createdAt])
   @@index([siteId])
   /// Reconciliation's lookup: pending orders by age.
@@ -606,4 +611,108 @@ model AuditLog {
   @@index([actorUserId, createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Legal documents (ported from JSMF; see docs/06-legal-documents.md)
+// ---------------------------------------------------------------------------
+//
+// Terms, Privacy, Refund, Delivery and the Contact page are versioned records
+// managed from the admin panel. A published version can never change, a draft
+// is discarded softly (deleted_at), and acceptances are insert-only — all
+// enforced by triggers in the migration, not only by the code.
+
+enum LegalDocumentType {
+  TERMS
+  PRIVACY
+  REFUND
+  DELIVERY
+  CONTACT
+}
+
+enum LegalVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// MAJOR bumps 1.x → 2.0 (users would be asked to accept again if acceptance
+/// were enforced); MINOR bumps 1.0 → 1.1 and is a notice only.
+enum LegalChangeKind {
+  MAJOR
+  MINOR
+}
+
+enum LegalAcceptanceKind {
+  /// Agreement to a contract (Terms).
+  ACCEPTED
+  /// Confirmation of having been shown a policy (Privacy, Refund) — not consent.
+  ACKNOWLEDGED
+}
+
+enum LegalAcceptanceContext {
+  SIGNUP
+  RE_ACCEPT
+  CHECKOUT
+}
+
+model LegalDocumentVersion {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  type             LegalDocumentType
+  /// "1.0", "1.1", "2.0" — assigned by the server at publish. Null while a draft.
+  version          String?            @db.VarChar(16)
+  status           LegalVersionStatus @default(DRAFT)
+  title            String             @db.VarChar(200)
+  /// Ordered `{ id, heading, body }` objects. The body is plain text:
+  /// paragraphs, "- " bullets and [text](url) links — never HTML.
+  sections         Json
+  /// sha256 of title + sections, fixed at publish — proof the text is unchanged.
+  contentHash      String?            @map("content_hash") @db.Char(64)
+  changeKind       LegalChangeKind?   @map("change_kind")
+  /// What changed, in the admin's words. Shown in history and to users.
+  changeSummary    String?            @map("change_summary") @db.VarChar(2000)
+  /// When this version takes over. Defaults to the publish time.
+  effectiveAt      DateTime?          @map("effective_at") @db.Timestamptz(6)
+  /// The version a draft was started from — the trail of a rollback.
+  basedOnVersionId String?            @map("based_on_version_id") @db.Uuid
+  createdById      String?            @map("created_by_id") @db.Uuid
+  publishedById    String?            @map("published_by_id") @db.Uuid
+  publishedAt      DateTime?          @map("published_at") @db.Timestamptz(6)
+  /// A discarded draft. Published versions are never deleted.
+  deletedAt        DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  basedOn     LegalDocumentVersion?  @relation("LegalVersionBasedOn", fields: [basedOnVersionId], references: [id], onDelete: Restrict)
+  derived     LegalDocumentVersion[] @relation("LegalVersionBasedOn")
+  createdBy   User?                  @relation("LegalVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  publishedBy User?                  @relation("LegalVersionPublishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+  acceptances LegalAcceptance[]
+
+  @@unique([type, version])
+  @@index([type, status, effectiveAt])
+  @@map("legal_document_versions")
+}
+
+/// One user's agreement to (or acknowledgement of) one exact version.
+/// Insert-only: accepting a newer version adds a row and never erases this one.
+model LegalAcceptance {
+  id         String                 @id @default(uuid(7)) @db.Uuid
+  userId     String                 @map("user_id") @db.Uuid
+  versionId  String                 @map("version_id") @db.Uuid
+  kind       LegalAcceptanceKind
+  context    LegalAcceptanceContext
+  /// The order a checkout acknowledgement was given for.
+  orderId    String?                @map("order_id") @db.Uuid
+  /// Server clock, UTC. Never taken from the client.
+  acceptedAt DateTime               @default(now()) @map("accepted_at") @db.Timestamptz(6)
+  ipAddress  String?                @map("ip_address") @db.VarChar(45)
+  userAgent  String?                @map("user_agent") @db.VarChar(512)
+
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  version LegalDocumentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  order   Order?               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([userId, versionId])
+  @@index([versionId, acceptedAt])
+  @@map("legal_acceptances")
 }

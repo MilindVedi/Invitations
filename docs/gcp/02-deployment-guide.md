@@ -235,7 +235,7 @@ The triggers only roll out images — env vars and secrets stay as set in Phases
 
 ## Phase 10 — Seed, scheduler, external services
 
-**Seed** (plan + templates; safe to re-run):
+**Seed** (plan + templates; safe to re-run). Since 2026-11-29 the API does this itself on every start (`CatalogueSyncService`) and publishes v1.0 of the legal documents (`LegalSeedService`), so this step is only for a database no API has started against:
 
 ```powershell
 cd backend; $env:DATABASE_URL="<production url>"; npm run db:seed; Remove-Item Env:DATABASE_URL
