@@ -91,7 +91,7 @@ flowchart LR
 
 | Service | Exposure | Runs as | Size | Scaling | Other |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| `welcomeme-web` | Public (`allUsers` invoker); ingress `all` (to be locked to the load balancer, §8) | `welcomeme-web` SA | 1 vCPU, 512 MiB, concurrency 80 | min 0, max 5 | Startup CPU boost; env `BACKEND_API_URL`, `ROOT_DOMAIN=welcomeme.in` |
+| `welcomeme-web` | Public (`allUsers` invoker); ingress `internal-and-cloud-load-balancing` since 2026-11-30 (reachable only through the load balancer; the `.run.app` URL returns 404) | `welcomeme-web` SA | 1 vCPU, 512 MiB, concurrency 80 | min 0, max 5 | Startup CPU boost; env `BACKEND_API_URL`, `ROOT_DOMAIN=welcomeme.in` |
 | `welcomeme-backend` | Private (IAM: invoker only for the web and scheduler SAs) | `welcomeme-backend` SA | 1 vCPU, 512 MiB, concurrency 80 | min 0, max 3 | Cloud SQL socket attached; runs `prisma migrate deploy` on every start |
 
 ### Data
@@ -228,7 +228,6 @@ No service account has a downloadable key.
 
 | Gap | Risk | Plan |
 | :-- | :-- | :-- |
-| `welcomeme-web` ingress is `all` | The `.run.app` address bypasses the load balancer and CDN | Lock to `internal-and-cloud-load-balancing` once the Razorpay webhook moves to `welcomeme.in`, then drop the `.run.app` origin from `CORS_ORIGINS` / `OAUTH_ALLOWED_REDIRECTS` |
 | Cloud SQL point-in-time recovery off | Up to 24 h of orders lost on a bad day | Turn on PITR (small extra storage cost) before real payments |
 | No Artifact Registry cleanup policy | Images pile up (storage cost) | Keep the last 10 per service |
 | No test step in Cloud Build | A failing test can still deploy | Add typecheck + unit tests before the build step |
@@ -243,7 +242,9 @@ No service account has a downloadable key.
 | :-- | :-- |
 | 2026-11-27 | Project, service accounts, Artifact Registry, Cloud SQL, buckets, secrets; first deploys (pre-launch mode, `.run.app` only); scheduler |
 | 2026-11-29 | Push-to-deploy triggers (`welcomeme-backend-deploy`, `welcomeme-web-deploy`) |
-| 2026-11-30 | **Not yet deployed (waiting on a push):** migration `platform_settings` (new table + no-delete triggers), applied automatically when the backend deploys. Brings the mandatory-acceptance switch on `/admin/legal` (off by default, so nobody is affected) and replaces the sign-up/checkout consent checkboxes with "By … you agree" lines. No infrastructure or env change |
+| 2026-11-30 | Razorpay test-mode webhook moved to `https://welcomeme.in/api/webhooks/razorpay` (events `payment.captured`, `payment.failed`, `refund.processed`). Then the `.run.app` web address was closed: `welcomeme-web` ingress → `internal-and-cloud-load-balancing` (the old URL now returns 404), and `CORS_ORIGINS` / `OAUTH_ALLOWED_REDIRECTS` on `welcomeme-backend` reduced to `welcomeme.in` only (revision 00011). Verified: site, API, invitation subdomain, CORS preflight and the webhook route (400 unsigned) all answer through the load balancer |
+| 2026-11-30 | **Not yet deployed (waiting on a push):** locked-view emails: follow-up summaries at most every 4 hours (`LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` default 6 → 4, the owner's choice; not overridden on Cloud Run), stop a week after the event and carry the running total; the total also shows on the dashboard and the pay card. No infrastructure change |
+| 2026-11-30 | Commit `d72f59e` deployed by both triggers: migration `platform_settings` (new table + no-delete triggers) applied on production. Brings the mandatory-acceptance switch on `/admin/legal` (off by default, so nobody is affected) and replaces the sign-up/checkout consent checkboxes with "By … you agree" lines. No infrastructure or env change |
 | 2026-11-30 | The owner's own invitation `milindshreya.welcomeme.in` created on production through the public API (account `milindvediamazon@gmail.com`). Confirmed the 5-minute `welcomeme-sweeps` job runs payment reconciliation (200 every run) |
 | 2026-11-29 | Email via Resend on `welcomeme.in` (verified); own production key in `WELCOMEME_RESEND_API_KEY` v2 |
 | 2026-11-29 | Global load balancer, wildcard certificate, `www` and HTTP redirects; DNS live; backend URLs switched to `welcomeme.in`; `TRUST_PROXY_RANGES` gains the load balancer's IP; CDN clear step in the web build with custom role `welcomemeCdnInvalidator` |

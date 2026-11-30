@@ -104,7 +104,8 @@ const schema = z
     /** Price (paise) of the plan when it is first created. Later changes are made in /admin/pricing. */
     ACTIVATION_PLAN_INITIAL_PRICE_MINOR: z.coerce.number().int().min(100).default(19900),
     /** At most one "someone tried to view your invitation" email per site per this many hours. */
-    LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS: z.coerce.number().int().min(1).max(168).default(6),
+    /** Hours between "N guests tried to open your invitation" digests per site (the first goes at once). */
+    LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS: z.coerce.number().int().min(1).max(168).default(4),
     /** Photos a single site may hold — the "reasonable storage limit" of a lifetime plan. */
     MAX_MEDIA_PER_SITE: z.coerce.number().int().min(1).max(500).default(40),
     MAX_IMAGE_UPLOAD_SIZE_MB: z.coerce.number().int().positive().max(25).default(8),

@@ -25,7 +25,12 @@ Launch scope: **engagement, wedding and birthday** templates. Other occasions ex
 1. The customer publishes their site.
 2. It is publicly visible for **40 minutes** (`TRIAL_DURATION_MINUTES`).
 3. After that it **locks**: visitors see *"This invitation is waiting to be activated by its host. Please check back later or contact the host."*
-4. Visits to a locked site are counted, and the owner gets an **aggregated** email — *"3 people tried to view your invitation"* — at most once every 6 hours (`LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS`), never one per visit. A one-time *"your free preview has ended"* email also goes out when the trial ends.
+4. Visits to a locked site are counted, and the owner gets a **digest** email, never one per visit:
+   - **What counts:** one visit per browser per site per day. Link-preview bots (WhatsApp, etc.) and the signed-in owner don't count.
+   - **When:** the first email (*"3 guests tried to open your invitation"*) goes at the next 5-minute sweep. After that, at most **one summary every 4 hours** (`LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS`, default 4; the email states the interval), and none once the first event is a week past.
+   - **What it says:** later summaries lead with the running total (*"11 guests have tried to open your invitation… 4 since our last email, 11 in all since it was locked"*).
+   - **On screen:** the same total shows on the owner's dashboard card and next to the *Pay* button.
+   - **Trial end:** a one-time *"your free preview has ended"* email also goes out when the trial ends.
 5. The owner pays once to activate, and the site stays live for good.
 
 The trial starts at the **first** publish and never restarts — unpublishing and republishing cannot extend it.

@@ -10,6 +10,9 @@ import { SiteUrls } from '../sites/application/site-urls';
 
 const BATCH = 100;
 
+/** No more "tried to view" emails once the (first) event is this far behind: nobody is coming any more. */
+const AFTER_EVENT_GRACE_MS = 7 * 24 * 3_600_000;
+
 /**
  * Emails to site owners that nudge activation. Both are swept every 5 minutes
  * and both claim their row with a conditional update before sending, so two
@@ -36,17 +39,30 @@ export class OwnerNotificationsService {
   }
 
   /**
-   * "N people tried to view your invitation" — aggregated: at most one email
-   * per site per LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS, carrying the count since
-   * the last one. The claim decrements by exactly the count read, so visits
-   * that land mid-sweep are kept for the next email rather than lost.
+   * "N people tried to view your invitation" — a digest, never one email per
+   * visit. Visits are already one per browser per site per day and exclude
+   * link-preview bots and the owner (VisitBeacon, recordVisit). The first
+   * email goes at the next sweep; after that at most one per site per
+   * LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS (default 4), carrying the
+   * count since the last one and the running total. None once the event is a
+   * week past. The claim decrements by exactly the count read, so visits that
+   * land mid-sweep are kept for the next email rather than lost.
    */
   private async lockedViews(price: string): Promise<number> {
-    const cutoff = new Date(Date.now() - this.config.get('LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS') * 3_600_000);
+    const now = Date.now();
+    const everyHours = this.config.get('LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS');
+    const cutoff = new Date(now - everyHours * 3_600_000);
     const cooledDown = { OR: [{ lockedViewsNotifiedAt: null }, { lockedViewsNotifiedAt: { lt: cutoff } }] };
+    const eventNotLongPast = { OR: [{ eventDate: null }, { eventDate: { gt: new Date(now - AFTER_EVENT_GRACE_MS) } }] };
 
     const due = await this.prisma.site.findMany({
-      where: { status: SiteStatus.PUBLISHED, activatedAt: null, deletedAt: null, lockedViewsPending: { gt: 0 }, ...cooledDown },
+      where: {
+        status: SiteStatus.PUBLISHED,
+        activatedAt: null,
+        deletedAt: null,
+        lockedViewsPending: { gt: 0 },
+        AND: [cooledDown, eventNotLongPast],
+      },
       include: { owner: { select: { email: true, name: true } } },
       take: BATCH,
     });
@@ -64,11 +80,14 @@ export class OwnerNotificationsService {
         ownerName: site.owner.name,
         siteTitle: site.title,
         attempts,
+        total: site.lockedViewsTotal,
+        firstEmail: site.lockedViewsNotifiedAt === null,
+        everyHours,
         price,
         activateUrl: this.urls.activateUrl(site.id),
       });
       await this.mail.sendBestEffort({ to: { email: site.owner.email, name: site.owner.name }, ...message, tag: 'locked-views' });
-      activity(this.logger, 'notify.locked_views', { siteId: site.id, attempts });
+      activity(this.logger, 'notify.locked_views', { siteId: site.id, attempts, total: site.lockedViewsTotal });
       sent += 1;
     }
     return sent;

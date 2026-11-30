@@ -258,6 +258,11 @@ export function SiteEditor({ id }: { id: string }) {
                     ? "The free preview has ended, so guests can’t open it. Activate it once and it stays live for good."
                     : "Activate once and your invitation stays live for good — no subscription, nothing more to pay."}
                 </p>
+                {site.access === "LOCKED" && site.lockedViewsTotal > 0 ? (
+                  <p className="mt-2 font-semibold text-(--st-ink)">
+                    {site.lockedViewsTotal === 1 ? "1 guest has" : `${site.lockedViewsTotal} guests have`} tried to open it since it was locked.
+                  </p>
+                ) : null}
               </div>
               <ConsentNotice kind="checkout" />
               <button type="submit" className="st-btn self-start" disabled={busy}>

@@ -89,6 +89,9 @@ function Dashboard() {
                 <span className="st-display mt-1 text-[1.6rem] text-(--st-ivory)">{site.title}</span>
                 <span className="mt-2 text-sm text-(--st-ivory)/85">
                   {site.status === "DRAFT" ? "Draft" : site.access === "ACTIVE" ? "Live" : site.access === "TRIAL" ? "Free preview" : "Locked"}
+                  {site.status !== "DRAFT" && site.access === "LOCKED" && site.lockedViewsTotal
+                    ? `, ${site.lockedViewsTotal} ${site.lockedViewsTotal === 1 ? "guest" : "guests"} tried to open it`
+                    : ""}
                   {site.rsvpCount ? `, ${site.rsvpCount} ${site.rsvpCount === 1 ? "reply" : "replies"}` : ""}
                 </span>
               </Link>

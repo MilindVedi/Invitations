@@ -24,7 +24,7 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `CORS_ORIGINS` | `https://welcomeme.in` | env |
 | `TRIAL_DURATION_MINUTES` | `40` | env |
 | `ACTIVATION_PLAN_KEY` | `LIFETIME` | env |
-| `LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` | `6` | env |
+| `LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` | `4` (default; not set on Cloud Run): hours between "guests tried to open" digests per site, the first goes at once | env |
 | `MAX_MEDIA_PER_SITE` / `MAX_IMAGE_UPLOAD_SIZE_MB` / `MAX_SITES_PER_USER` | `40` / `8` / `25` | env |
 | `STORAGE_DRIVER` | `gcs` | env |
 | `GCS_PRIVATE_BUCKET` / `GCS_PUBLIC_BUCKET` | `welcomeme-private-953192897249` / `welcomeme-public-953192897249` | env |

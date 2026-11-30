@@ -196,7 +196,7 @@ try {
   check('sweep runs', sweep.json?.ran === true, JSON.stringify(sweep.json));
   check('trial-ended email sent', sweep.json?.results?.['owner-notifications']?.trialEndedEmails >= 1);
   check('locked-views email sent', sweep.json?.results?.['owner-notifications']?.lockedViewEmails >= 1);
-  check('email says 3 people', logContains('3 people tried to view your invitation'));
+  check('email says 3 guests', logContains('3 guests tried to open your invitation'));
   const second = await call('POST', '/internal/sweeps');
   check('no duplicate emails on next sweep', second.json?.results?.['owner-notifications']?.lockedViewEmails === 0 && second.json.results['owner-notifications'].trialEndedEmails === 0);
 

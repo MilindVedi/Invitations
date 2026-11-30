@@ -6,7 +6,7 @@ The controls WelcomeMe relies on, layer by layer, and the gaps still open. Infra
 
 | Control | How |
 | :-- | :-- |
-| HTTPS only | Global load balancer with a Google-managed certificate for `welcomeme.in` and `*.welcomeme.in`; port 80 answers only with a 301 to HTTPS |
+| HTTPS only, one way in | Global load balancer with a Google-managed certificate for `welcomeme.in` and `*.welcomeme.in`; port 80 answers only with a 301 to HTTPS. `welcomeme-web` accepts traffic only from the load balancer (ingress `internal-and-cloud-load-balancing`), so its `.run.app` address is closed |
 | Private API | `welcomeme-backend` requires a Google identity token (IAM `run.invoker`), held only by `welcomeme-web` and `welcomeme-scheduler` |
 | Scheduler routes can't be reached from outside | The web proxy returns 404 for `/api/internal/*` (decoded and slash-collapsed first, so `/api//internal` or `%69nternal` don't slip through). The backend's `InternalOnlyGuard` refuses the route if it came through the proxy at all |
 | Least-privilege identities | One service account per role; secrets granted per secret; the deployer can roll out images and clear the CDN, nothing else. No service-account keys exist |
@@ -46,6 +46,5 @@ The controls WelcomeMe relies on, layer by layer, and the gaps still open. Infra
 | 5 | Google sign-in has no PKCE / browser-binding cookie | Login CSRF | Add PKCE plus a nonce cookie |
 | 6 | Rate limits in memory | Limits reset per instance (max 3) | Upstash Redis |
 | 7 | No bot protection on sign-up/RSVP | Automated abuse | Cloudflare Turnstile |
-| 8 | `welcomeme-web` ingress `all` | The `.run.app` address skips the load balancer | Lock after the Razorpay webhook moves |
-| 9 | Containers run as root on `node:20` | Larger blast radius | `node:22`, `USER node` |
-| 10 | Production Resend key has full access | A leak could change domains or read logs | Replace with a send-only key |
+| 8 | Containers run as root on `node:20` | Larger blast radius | `node:22`, `USER node` |
+| 9 | Production Resend key has full access | A leak could change domains or read logs | Replace with a send-only key |
