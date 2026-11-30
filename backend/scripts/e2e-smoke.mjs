@@ -201,11 +201,17 @@ try {
   check('no duplicate emails on next sweep', second.json?.results?.['owner-notifications']?.lockedViewEmails === 0 && second.json.results['owner-notifications'].trialEndedEmails === 0);
 
   console.log('Activation (stub Razorpay)');
-  const checkout = await call('POST', `/sites/${id}/activation/checkout`, { token });
+  let checkout = await call('POST', `/sites/${id}/activation/checkout`, { token });
   const ack = await call('POST', '/legal/accept', { token, body: { documents: ['TERMS', 'REFUND'], context: 'CHECKOUT', orderId: checkout.json?.orderId } });
   check('terms + refund policy acknowledged for this order', ack.status === 201 && ack.json?.recorded?.length === 2, JSON.stringify(ack.json));
   check('checkout acknowledgement needs an order', (await call('POST', '/legal/accept', { token, body: { documents: ['REFUND'], context: 'CHECKOUT' } })).status === 400);
   check('checkout created', checkout.status === 201 && checkout.json?.driver === 'stub' && /^WM-\d{6}$/.test(checkout.json.orderNumber), JSON.stringify(checkout.json));
+  check('a second click reuses the open order', (await call('POST', `/sites/${id}/activation/checkout`, { token })).json?.orderId === checkout.json.orderId);
+  // As after switching Razorpay from test to live keys: the provider no longer knows the open order.
+  await prisma.payment.updateMany({ where: { orderId: checkout.json.orderId }, data: { providerOrderId: `order_stale_${randomBytes(4).toString('hex')}` } });
+  const fresh = await call('POST', `/sites/${id}/activation/checkout`, { token });
+  check('an order the provider no longer knows is not reused', fresh.status === 201 && fresh.json?.orderId !== checkout.json.orderId, JSON.stringify(fresh.json));
+  checkout = fresh;
   const paid = await call('POST', `/dev/orders/${checkout.json.orderId}/simulate-payment`, { token });
   check('payment settles via webhook path', paid.json?.status === 'PAID' && paid.json.siteActivated === true, JSON.stringify(paid.json));
   check('again: idempotent', (await call('POST', `/dev/orders/${checkout.json.orderId}/simulate-payment`, { token })).json?.status === 'PAID');
@@ -379,7 +385,7 @@ try {
   check('delete site', (await call('DELETE', `/sites/${id}`, { token })).status === 204);
   check('deleted site gone publicly', (await call('GET', `/public/sites/${slug}`)).status === 404);
   const orders = await prisma.order.findMany({ where: { user: { email } } });
-  check('orders kept after site delete, still linked to the site', orders.length === 2 && orders.every((o) => o.siteId === id));
+  check('orders kept after site delete, still linked to the site', orders.length === 3 && orders.every((o) => o.siteId === id));
   const kept = await prisma.site.findUnique({ where: { id }, include: { media: true, rsvps: true } });
   check(
     'site soft-deleted: row, replies and photos kept; photos moved to the private bucket',

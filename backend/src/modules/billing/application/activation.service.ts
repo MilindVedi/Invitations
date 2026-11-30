@@ -101,6 +101,29 @@ export class ActivationService {
     return plan;
   }
 
+  /**
+   * Whether an open provider order can be handed back for reuse: the provider
+   * must still know it under the keys in use now, for the same amount. After a
+   * switch from test to live keys, a pending test-mode order is unknown to
+   * the live account and Razorpay's checkout fails with "Something went
+   * wrong" — so it is skipped and a fresh order made instead. Any doubt
+   * (including the provider being unreachable) means "don't reuse": the worst
+   * case is a second pending order, which simply expires.
+   */
+  private async providerStillHas(providerOrderId: string, order: { amountMinor: bigint; currency: string; id: string }): Promise<boolean> {
+    try {
+      const held = await this.provider.fetchOrder(providerOrderId);
+      if (held.amountMinor === order.amountMinor && held.currency === order.currency) return true;
+      activity(this.logger, 'checkout.reuse_skipped', { orderId: order.id, reason: 'amount differs at the provider' });
+    } catch (error) {
+      activity(this.logger, 'checkout.reuse_skipped', {
+        orderId: order.id,
+        reason: error instanceof Error ? error.message.slice(0, 200) : 'unknown',
+      });
+    }
+    return false;
+  }
+
   async startCheckout(user: { id: string; name: string; email: string }, siteId: string): Promise<CheckoutSession> {
     const site = await this.sites.findOwnedOrThrow(user.id, siteId);
     if (site.activatedAt) throw new ConflictException('This invitation is already activated.');
@@ -126,7 +149,7 @@ export class ActivationService {
       orderBy: { createdAt: 'desc' },
     });
     const open = reusable?.payments[0];
-    if (reusable && open) {
+    if (reusable && open && (await this.providerStillHas(open.providerOrderId, reusable))) {
       activity(this.logger, 'checkout.reused', { orderNumber: orderNumberOf(reusable), siteId: site.id, userId: user.id });
       return {
         orderId: reusable.id,

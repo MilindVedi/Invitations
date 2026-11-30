@@ -115,7 +115,7 @@ All are read by `welcomeme-backend` only, granted per secret rather than project
 | `WELCOMEME_JWT_PRIVATE_KEY_BASE64` / `WELCOMEME_JWT_PUBLIC_KEY_BASE64` | RS256 signing pair for sessions |
 | `WELCOMEME_OAUTH_STATE_SECRET` | Signs the Google sign-in state |
 | `WELCOMEME_STORAGE_SIGNING_SECRET` | Signs upload/download tokens |
-| `WELCOMEME_RAZORPAY_KEY_SECRET` / `WELCOMEME_RAZORPAY_WEBHOOK_SECRET` | Razorpay, **test mode** (label `mode=test`) |
+| `WELCOMEME_RAZORPAY_KEY_SECRET` / `WELCOMEME_RAZORPAY_WEBHOOK_SECRET` | Razorpay, **live mode** since 2026-11-30 (label `mode=live`). Version 1 of each holds the old test values (kept, enabled, unused); `KEY_SECRET` version 2 was a mis-paste and is **disabled** |
 | `WELCOMEME_RESEND_API_KEY` | v2 = WelcomeMe's own production Resend key (v1, a copy of JSMF's key, is superseded) |
 | `WELCOMEME_DB_ROOT_PASSWORD` | `postgres` admin password. Not mounted anywhere; project owners only |
 
@@ -234,7 +234,7 @@ No service account has a downloadable key.
 | Images use `node:20` and run as root | Older runtime, larger blast radius | `node:22`, `USER node` |
 | Rate limits in memory | Limits reset per instance | Upstash Redis |
 | No alerting policies yet | Payment failures only visible in logs | Phase 13 of the deployment guide |
-| Razorpay in test mode; Google sign-in off | — | Live keys after website approval; OAuth client for `welcomeme.in` |
+| Google sign-in off | — | OAuth client for `welcomeme.in` |
 
 ## 9. Change log
 
@@ -242,6 +242,8 @@ No service account has a downloadable key.
 | :-- | :-- |
 | 2026-11-27 | Project, service accounts, Artifact Registry, Cloud SQL, buckets, secrets; first deploys (pre-launch mode, `.run.app` only); scheduler |
 | 2026-11-29 | Push-to-deploy triggers (`welcomeme-backend-deploy`, `welcomeme-web-deploy`) |
+| 2026-11-30 | **Not yet deployed (waiting on a push):** checkout no longer reuses a pending order Razorpay doesn't know under the current keys. Found when the first live payment reused test-mode order `WM-000003` and Razorpay's checkout said "Something went wrong". No infrastructure change |
+| 2026-11-30 | **Razorpay live.** Website approved by Razorpay. Live Key Id set in `RAZORPAY_KEY_ID`; live key secret (`WELCOMEME_RAZORPAY_KEY_SECRET` v3) and a new random live webhook secret (`WELCOMEME_RAZORPAY_WEBHOOK_SECRET` v2) added and labelled `mode=live`; v2 of the key secret (the Key Id pasted by mistake) disabled. Credentials verified against Razorpay's live API (200). Backend restarted as revision `welcomeme-backend-live-keys-1006` so it loads the new secrets. Live-mode webhook added in the Razorpay dashboard with the same URL and events. Unpaid test-mode orders can't be looked up with live keys: reconciliation logs them as errors and expires them after 72 h |
 | 2026-11-30 | Razorpay test-mode webhook moved to `https://welcomeme.in/api/webhooks/razorpay` (events `payment.captured`, `payment.failed`, `refund.processed`). Then the `.run.app` web address was closed: `welcomeme-web` ingress → `internal-and-cloud-load-balancing` (the old URL now returns 404), and `CORS_ORIGINS` / `OAUTH_ALLOWED_REDIRECTS` on `welcomeme-backend` reduced to `welcomeme.in` only (revision 00011). Verified: site, API, invitation subdomain, CORS preflight and the webhook route (400 unsigned) all answer through the load balancer |
 | 2026-11-30 | **Not yet deployed (waiting on a push):** locked-view emails: follow-up summaries at most every 4 hours (`LOCKED_VIEW_NOTIFY_COOLDOWN_HOURS` default 6 → 4, the owner's choice; not overridden on Cloud Run), stop a week after the event and carry the running total; the total also shows on the dashboard and the pay card. No infrastructure change |
 | 2026-11-30 | Commit `d72f59e` deployed by both triggers: migration `platform_settings` (new table + no-delete triggers) applied on production. Brings the mandatory-acceptance switch on `/admin/legal` (off by default, so nobody is affected) and replaces the sign-up/checkout consent checkboxes with "By … you agree" lines. No infrastructure or env change |
