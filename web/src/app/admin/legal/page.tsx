@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { errorMessage } from "@/components/auth-shell";
-import { AdminTitle, LoadError } from "@/components/admin/ui";
+import { AdminTitle, Dialog, LoadError } from "@/components/admin/ui";
 import { adminLegalApi } from "@/lib/api/legal";
 import { LEGAL_LABEL, LEGAL_PAGE_PATH, legalDate, legalDateTime, legalSlug, type AdminLegalOverview } from "@/lib/legal";
 
@@ -11,6 +12,8 @@ import { LEGAL_LABEL, LEGAL_PAGE_PATH, legalDate, legalDateTime, legalSlug, type
 export default function AdminLegalPage() {
   const [data, setData] = useState<AdminLegalOverview | null>(null);
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(
     () =>
@@ -28,17 +31,24 @@ export default function AdminLegalPage() {
     void load();
   }, [load]);
 
+  async function setRequired(acceptanceRequired: boolean) {
+    setSaving(true);
+    try {
+      await adminLegalApi.setSettings({ acceptanceRequired });
+      toast.success(acceptanceRequired ? "Acceptance is now mandatory" : "Acceptance is now optional");
+      setConfirming(false);
+      await load();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <>
       <AdminTitle
         title="Legal documents"
-        sub={
-          data
-            ? data.enforced
-              ? "Re-acceptance is enforced: after a major change, users must accept again before continuing."
-              : "Re-acceptance is not enforced: acceptances are recorded, but nobody is stopped."
-            : undefined
-        }
         actions={
           <Link href="/admin/legal/acceptances" className="st-ghost">
             Acceptance records
@@ -47,6 +57,42 @@ export default function AdminLegalPage() {
       />
       {error ? <LoadError message={error} onRetry={() => void load()} /> : null}
       {!data && !error ? <p className="st-mist">Loading…</p> : null}
+      {data ? (
+        <section className="st-card mb-6 flex flex-wrap items-center justify-between gap-4 p-6" aria-labelledby="mandatory-title">
+          <div className="max-w-2xl">
+            <h2 id="mandatory-title" className="st-display text-[1.35rem] text-(--st-ink)">
+              Mandatory acceptance is {data.enforced ? "on" : "off"}
+            </h2>
+            <p className="st-muted mt-1">
+              {data.enforced
+                ? "Signed-in users who haven’t accepted the latest major version of the Terms or Privacy Policy see an accept screen and can’t continue until they tick both boxes."
+                : "Nobody is stopped. Sign-up and payment show a line saying what pressing the button agrees to, and the counts below show who has accepted."}
+            </p>
+          </div>
+          <button type="button" className={data.enforced ? "st-ghost" : "st-btn"} onClick={() => setConfirming(true)}>
+            {data.enforced ? "Make it optional" : "Make it mandatory"}
+          </button>
+          <Dialog
+            open={confirming}
+            onClose={() => setConfirming(false)}
+            title={data.enforced ? "Make acceptance optional?" : "Make acceptance mandatory?"}
+          >
+            <p className="st-muted">
+              {data.enforced
+                ? "Users will no longer be asked to accept before continuing. Acceptances already given stay on record."
+                : "Within a minute, every signed-in user who hasn’t accepted the latest major Terms and Privacy Policy will be asked to before they can use their dashboard, edit or pay. Guests viewing invitations are never asked."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="st-btn" disabled={saving} onClick={() => void setRequired(!data.enforced)}>
+                {saving ? "Saving…" : data.enforced ? "Make it optional" : "Make it mandatory"}
+              </button>
+              <button type="button" className="st-ghost" onClick={() => setConfirming(false)}>
+                Cancel
+              </button>
+            </div>
+          </Dialog>
+        </section>
+      ) : null}
       {data ? (
         <ul className="grid gap-4 md:grid-cols-2">
           {data.documents.map((doc) => {
@@ -89,8 +135,10 @@ export default function AdminLegalPage() {
                       <dd>
                         {coverage.accepted} of {coverage.totalUsers} users
                         {percent !== null ? ` (${percent}%)` : ""}
-                        {coverage.baselineVersion ? ` have accepted v${coverage.baselineVersion} or later` : ""}
+                        {coverage.baselineVersion ? `, v${coverage.baselineVersion} or later` : ""}
                       </dd>
+                      <dt className="st-muted">Not accepted</dt>
+                      <dd>{Math.max(0, coverage.totalUsers - coverage.accepted)} users</dd>
                     </>
                   ) : null}
                 </dl>

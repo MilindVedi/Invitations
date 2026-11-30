@@ -21,7 +21,8 @@ Source of truth: [`backend/prisma/schema.prisma`](../backend/prisma/schema.prism
 | `payment_webhook_events` | Every *verified* webhook verbatim. Unique `(provider, event_id)`; only a row with `processed_at` set counts as a duplicate — a failed one (`error`) is retried on redelivery, as in JSMF. |
 | `email_deliveries` | Sends counted against the Resend quota (JSMF's MailService). |
 | `legal_document_versions` | Terms, Privacy, Refund, Delivery and Contact, versioned. A draft becomes `1.0`, `1.1`, `2.0` at publish (hash, publisher, effective time); published rows can never change, discarded drafts keep their row (`deleted_at`). See [06-legal-documents.md](06-legal-documents.md). |
-| `legal_acceptances` | Insert-only: who accepted / acknowledged which exact version, in what context (sign-up, checkout + order), with time, IP and user agent. |
+| `legal_acceptances` | Insert-only: who accepted / acknowledged which exact version, in what context (`SIGNUP` / `RE_ACCEPT` from the accept screen; `CHECKOUT` + order is supported but not sent today), with time, IP and user agent. |
+| `platform_settings` | Admin switches, one row per key (today only `legal.acceptance_required`, the mandatory-acceptance switch). Updated in place, every change audited (`setting.changed`), never deleted (trigger). A missing row means the default (off). |
 | `audit_logs` | Append-only trail of deletes, address changes, payments, refunds and activations — with actor, request id and before/after data. No foreign keys, so it outlives what it describes. |
 
 ## Decisions worth knowing

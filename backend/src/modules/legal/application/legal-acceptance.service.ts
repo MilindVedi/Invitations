@@ -3,6 +3,9 @@ import { LegalAcceptanceContext, LegalDocumentType, LegalVersionStatus, Prisma, 
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ACCEPTABLE_DOCUMENTS, ACCEPTANCE_KIND, REQUIRED_DOCUMENTS, versionOrder } from '../domain/legal-document';
 import { LegalDocumentsService } from './legal-documents.service';
+import { LegalSettingsService } from './legal-settings.service';
+
+const CLEAR_TTL_MS = 60_000;
 
 export interface AcceptInput {
   documents: LegalDocumentType[];
@@ -19,29 +22,65 @@ export interface RequestMeta {
  * Who accepted which version, and when (JSMF's LegalAcceptanceService).
  *
  * An acceptance is only ever recorded here, from an explicit user action the
- * web sends (an unticked checkbox the user ticked) — never as a side effect of
- * signing up, paying or browsing. The version is resolved on the server at
- * that moment; the request only names the document type. Rows are insert-only
- * (a trigger enforces it), so accepting a newer version adds to the trail.
+ * web sends (ticking the accept screen's unticked boxes) — never as a side
+ * effect of signing up, paying or browsing. The version is resolved on the
+ * server at that moment; the request only names the document type. Rows are
+ * insert-only (a trigger enforces it), so accepting a newer version adds to
+ * the trail.
  *
- * Acceptance is recorded but not enforced: nobody is blocked for lacking one
- * (`enforced` is always false). JSMF's LEGAL_ACCEPTANCE_REQUIRED guard is the
- * pattern to port if that ever changes — see docs/06-legal-documents.md.
+ * Whether acceptance is mandatory is the admin's switch (LegalSettingsService,
+ * JSMF's LEGAL_ACCEPTANCE_REQUIRED). Off: nobody is blocked and the admin
+ * panel just counts who has accepted. On: LegalAcceptanceGuard refuses a
+ * signed-in user who hasn't accepted the latest major Terms / Privacy, and
+ * the web shows its accept screen. See docs/06-legal-documents.md.
  */
 @Injectable()
 export class LegalAcceptanceService {
-  readonly enforced = false;
+  /** Users found to have nothing pending, until when — so the guard costs no query per request. */
+  private readonly clear = new Map<string, number>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly documents: LegalDocumentsService,
+    private readonly settings: LegalSettingsService,
   ) {}
+
+  /** Whether acceptance is mandatory right now (the admin's switch). */
+  enforced(): Promise<boolean> {
+    return this.settings.acceptanceRequired();
+  }
+
+  /**
+   * The required documents this user has not accepted at or past their latest
+   * major version — always empty while acceptance is optional. Only the
+   * "nothing pending" answer is cached (for a minute), so accepting takes
+   * effect on the very next request.
+   */
+  async pending(userId: string): Promise<LegalDocumentType[]> {
+    if (!(await this.enforced())) return [];
+    const until = this.clear.get(userId);
+    if (until && until > Date.now()) return [];
+
+    const [{ baseline }, accepted] = await Promise.all([this.documents.currentDocuments(), this.latestAccepted(userId)]);
+    const pending = REQUIRED_DOCUMENTS.filter((type) => {
+      const line = baseline[type];
+      if (!line) return false;
+      const mine = accepted.get(type);
+      return !mine || versionOrder(mine.version) < versionOrder(line.version);
+    });
+    if (pending.length === 0) {
+      if (this.clear.size > 10_000) this.clear.clear();
+      this.clear.set(userId, Date.now() + CLEAR_TTL_MS);
+    }
+    return pending;
+  }
 
   /** Per acceptable document: what is current, what this user last accepted, and whether they must act. */
   async status(userId: string) {
-    const [{ current, baseline }, accepted] = await Promise.all([
+    const [{ current, baseline }, accepted, enforced] = await Promise.all([
       this.documents.currentDocuments(),
       this.latestAccepted(userId),
+      this.enforced(),
     ]);
 
     const documents = ACCEPTABLE_DOCUMENTS.flatMap((type) => {
@@ -64,12 +103,12 @@ export class LegalAcceptanceService {
           upToDate,
           /** A newer version than the one accepted exists — worth a notice even when not required. */
           hasUpdate: mine !== null && mine.version !== live.version,
-          required: this.enforced && REQUIRED_DOCUMENTS.includes(type) && !upToDate,
+          required: enforced && REQUIRED_DOCUMENTS.includes(type) && !upToDate,
         },
       ];
     });
 
-    return { enforced: this.enforced, documents };
+    return { enforced, documents };
   }
 
   /** Records acceptance of the version in force right now of each named document. */
@@ -189,8 +228,9 @@ export class LegalAcceptanceService {
       )
         .filter((v) => versionOrder(v.version!) >= versionOrder(line.version))
         .map((v) => v.id);
+      // Counted among the same active accounts as the total, so it never exceeds it.
       const accepted = await this.prisma.legalAcceptance.findMany({
-        where: { versionId: { in: atOrPast } },
+        where: { versionId: { in: atOrPast }, user: { status: UserStatus.ACTIVE } },
         distinct: ['userId'],
         select: { userId: true },
       });

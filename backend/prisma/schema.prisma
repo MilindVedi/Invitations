@@ -65,6 +65,7 @@ model User {
   legalAcceptances       LegalAcceptance[]
   legalVersionsCreated   LegalDocumentVersion[] @relation("LegalVersionCreatedBy")
   legalVersionsPublished LegalDocumentVersion[] @relation("LegalVersionPublishedBy")
+  settingsUpdated        PlatformSetting[]
 
   @@map("users")
 }
@@ -715,4 +716,23 @@ model LegalAcceptance {
   @@index([userId, versionId])
   @@index([versionId, acceptedAt])
   @@map("legal_acceptances")
+}
+
+// ---------------------------------------------------------------------------
+// Platform settings
+// ---------------------------------------------------------------------------
+
+/// A switch an admin flips at runtime, one row per key — today only
+/// "legal.acceptance_required" (see docs/06-legal-documents.md). Updated in
+/// place; every change is written to audit_logs in the same transaction. A
+/// missing row means the default. Never deleted (trigger).
+model PlatformSetting {
+  key         String   @id @db.VarChar(64)
+  value       Json
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@map("platform_settings")
 }

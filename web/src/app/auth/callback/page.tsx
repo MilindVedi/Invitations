@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { googleAuth } from "@/lib/api/auth";
-import { consumeSignupConsent, recordAcceptance } from "@/lib/api/legal";
 import { useSessionStore } from "@/store/session-store";
 
 /**
@@ -30,7 +29,6 @@ function CallbackHandler() {
       .exchange(code)
       .then((session) => {
         adopt(session);
-        if (consumeSignupConsent()) recordAcceptance({ documents: ["TERMS", "PRIVACY"], context: "SIGNUP" });
         router.replace(googleAuth.consumeNext() ?? "/dashboard");
       })
       .catch((caught: unknown) => setExchangeError(caught instanceof Error ? caught.message : "Could not complete sign-in."));

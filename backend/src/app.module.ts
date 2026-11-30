@@ -6,6 +6,7 @@ import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis'
 import { IdentityThrottlerGuard, IP_CEILING_THROTTLER } from './common/guards/identity-throttler.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { LegalAcceptanceGuard } from './common/guards/legal-acceptance.guard';
 import { AppConfig, AppConfigModule } from './config/config.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { HealthModule } from './modules/health/health.module';
@@ -58,10 +59,12 @@ import { SchedulingModule } from './shared/scheduling/sweep-registry';
   providers: [
     RsvpService,
     // Order matters: throttle first (cheapest, applies to floods), then
-    // authenticate, then authorise.
+    // authenticate, then authorise, then the legal check.
     { provide: APP_GUARD, useClass: IdentityThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    // Last: only a known, authorised user can owe a legal acceptance.
+    { provide: APP_GUARD, useClass: LegalAcceptanceGuard },
   ],
 })
 export class AppModule {}

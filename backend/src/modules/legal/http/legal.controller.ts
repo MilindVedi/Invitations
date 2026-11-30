@@ -5,6 +5,7 @@ import type { LegalDocumentType } from '@prisma/client';
 import type { Request } from 'express';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
+import { SkipLegalCheck } from '../../../common/decorators/skip-legal-check.decorator';
 import type { AuthenticatedUser } from '../../identity/application/auth.service';
 import { LegalAcceptanceService } from '../application/legal-acceptance.service';
 import { LegalDocumentsService } from '../application/legal-documents.service';
@@ -23,6 +24,7 @@ export function parseDocumentType(raw: string): LegalDocumentType {
  * and — signed in — the user's own acceptance status and the accept action.
  */
 @ApiTags('legal')
+@SkipLegalCheck()
 @Controller('legal')
 export class LegalController {
   constructor(

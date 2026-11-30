@@ -4,9 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/components/auth-shell";
-import { ConsentCheckbox } from "@/components/legal/consent-checkbox";
+import { ConsentNotice } from "@/components/legal/consent-notice";
 import { accountApi, googleAuth } from "@/lib/api/auth";
-import { recordAcceptance, rememberSignupConsent } from "@/lib/api/legal";
 import { sitesApi } from "@/lib/api/sites";
 import { useSessionStore } from "@/store/session-store";
 import { catalogEntry } from "@/templates/catalog";
@@ -37,8 +36,6 @@ export function SaveStep({ draft }: { draft: StudioDraft }) {
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
   const [google, setGoogle] = useState(false);
-  const [agreed, setAgreed] = useState(false);
-  const [consentMissing, setConsentMissing] = useState(false);
 
   useEffect(() => {
     void restore();
@@ -93,15 +90,10 @@ export function SaveStep({ draft }: { draft: StudioDraft }) {
         await login(email.trim(), password);
         await finish();
       } else if (phase === "form") {
-        if (!agreed) {
-          setConsentMissing(true);
-          return;
-        }
         await accountApi.startSignup({ email: email.trim(), name: name.trim() || undefined, password });
         setPhase("code");
       } else {
         adopt(await accountApi.verifySignup({ email: email.trim(), code: code.trim() }));
-        if (agreed) recordAcceptance({ documents: ["TERMS", "PRIVACY"], context: "SIGNUP" });
         await finish();
       }
     } catch (e) {
@@ -185,17 +177,7 @@ export function SaveStep({ draft }: { draft: StudioDraft }) {
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               hint={mode === "signup" ? "At least 8 characters." : undefined}
             />
-            {mode === "signup" ? (
-              <ConsentCheckbox
-                kind="signup"
-                checked={agreed}
-                invalid={consentMissing && !agreed}
-                onChange={(value) => {
-                  setAgreed(value);
-                  if (value) setConsentMissing(false);
-                }}
-              />
-            ) : null}
+            {mode === "signup" ? <ConsentNotice kind="signup" /> : null}
           </>
         )}
         {error ? <p className="st-error">{error}</p> : null}
@@ -218,14 +200,6 @@ export function SaveStep({ draft }: { draft: StudioDraft }) {
             type="button"
             className="st-ghost"
             onClick={() => {
-              // A new account through Google needs the same agreement as one by email.
-              if (mode === "signup") {
-                if (!agreed) {
-                  setConsentMissing(true);
-                  return;
-                }
-                rememberSignupConsent();
-              }
               googleAuth.start({ next: "/create?step=save" });
             }}
           >

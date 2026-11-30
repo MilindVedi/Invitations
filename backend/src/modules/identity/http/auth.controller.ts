@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
+import { SkipLegalCheck } from '../../../common/decorators/skip-legal-check.decorator';
 import { AppConfig } from '../../../config/config.module';
 import { AccountRecoveryService, type CodeIssued } from '../application/account-recovery.service';
 import {
@@ -32,6 +33,8 @@ type Session = { user: AuthenticatedUser; tokens: SessionTokens };
  * Google sign-in is OAuthController.
  */
 @ApiTags('auth')
+// Signing in, out and managing the account stay open to someone who owes a legal acceptance.
+@SkipLegalCheck()
 @Controller('auth')
 export class AuthController {
   constructor(

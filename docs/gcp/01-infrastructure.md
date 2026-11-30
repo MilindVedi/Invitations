@@ -243,6 +243,8 @@ No service account has a downloadable key.
 | :-- | :-- |
 | 2026-11-27 | Project, service accounts, Artifact Registry, Cloud SQL, buckets, secrets; first deploys (pre-launch mode, `.run.app` only); scheduler |
 | 2026-11-29 | Push-to-deploy triggers (`welcomeme-backend-deploy`, `welcomeme-web-deploy`) |
+| 2026-11-30 | **Not yet deployed (waiting on a push):** migration `platform_settings` (new table + no-delete triggers), applied automatically when the backend deploys. Brings the mandatory-acceptance switch on `/admin/legal` (off by default, so nobody is affected) and replaces the sign-up/checkout consent checkboxes with "By … you agree" lines. No infrastructure or env change |
+| 2026-11-30 | The owner's own invitation `milindshreya.welcomeme.in` created on production through the public API (account `milindvediamazon@gmail.com`). Confirmed the 5-minute `welcomeme-sweeps` job runs payment reconciliation (200 every run) |
 | 2026-11-29 | Email via Resend on `welcomeme.in` (verified); own production key in `WELCOMEME_RESEND_API_KEY` v2 |
 | 2026-11-29 | Global load balancer, wildcard certificate, `www` and HTTP redirects; DNS live; backend URLs switched to `welcomeme.in`; `TRUST_PROXY_RANGES` gains the load balancer's IP; CDN clear step in the web build with custom role `welcomemeCdnInvalidator` |
 | 2026-11-29 | `ADMIN_EMAILS=milindvedi@gmail.com` set on `welcomeme-backend` (revision 00008) ahead of the legal/admin release |

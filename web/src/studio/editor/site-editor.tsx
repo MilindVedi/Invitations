@@ -6,9 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/components/auth-shell";
-import { ConsentCheckbox } from "@/components/legal/consent-checkbox";
+import { ConsentNotice } from "@/components/legal/consent-notice";
 import { trialLength } from "@/lib/business";
-import { recordAcceptance } from "@/lib/api/legal";
 import { catalogApi, sitesApi } from "@/lib/api/sites";
 import type { ActivationPlan, InvitationContent, MediaView, RsvpRow, SiteDetail } from "@/lib/api/types";
 import { payForActivation } from "@/lib/razorpay";
@@ -54,8 +53,6 @@ export function SiteEditor({ id }: { id: string }) {
   const [sheet, setSheet] = useState(false);
   const [replay, setReplay] = useState(0);
   const [showOpening, setShowOpening] = useState(false);
-  const [agreed, setAgreed] = useState(false);
-  const [consentMissing, setConsentMissing] = useState(false);
   const latest = useRef<InvitationContent | null>(null);
 
   useEffect(() => {
@@ -175,14 +172,8 @@ export function SiteEditor({ id }: { id: string }) {
   }
 
   async function activate() {
-    if (!agreed) {
-      setConsentMissing(true);
-      return;
-    }
     await run(async () => {
       const session = await sitesApi.checkout(id);
-      // The box was ticked for this payment; the receipt names its order. Never blocks paying.
-      recordAcceptance({ documents: ["TERMS", "REFUND"], context: "CHECKOUT", orderId: session.orderId });
       const outcome = await payForActivation(session, `Activate “${site?.title}”`);
       if (outcome.status === "paid") toast.success("Your invitation is activated — it stays live for good.");
       else if (outcome.status === "pending") toast.message(outcome.message);
@@ -268,15 +259,7 @@ export function SiteEditor({ id }: { id: string }) {
                     : "Activate once and your invitation stays live for good — no subscription, nothing more to pay."}
                 </p>
               </div>
-              <ConsentCheckbox
-                kind="checkout"
-                checked={agreed}
-                invalid={consentMissing && !agreed}
-                onChange={(value) => {
-                  setAgreed(value);
-                  if (value) setConsentMissing(false);
-                }}
-              />
+              <ConsentNotice kind="checkout" />
               <button type="submit" className="st-btn self-start" disabled={busy}>
                 {plan ? `Pay ${plan.display} and activate` : "Activate"}
               </button>

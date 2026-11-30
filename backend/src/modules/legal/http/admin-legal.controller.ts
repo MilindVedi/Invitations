@@ -2,10 +2,12 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Pu
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
+import { SkipLegalCheck } from '../../../common/decorators/skip-legal-check.decorator';
 import type { AuthenticatedUser } from '../../identity/application/auth.service';
 import { LegalAcceptanceService } from '../application/legal-acceptance.service';
 import { LegalDocumentsService } from '../application/legal-documents.service';
-import { AcceptanceQueryDto, PublishDto, SaveDraftDto } from './dto/legal.dto';
+import { LegalSettingsService } from '../application/legal-settings.service';
+import { AcceptanceQueryDto, LegalSettingsDto, PublishDto, SaveDraftDto } from './dto/legal.dto';
 import { parseDocumentType } from './legal.controller';
 
 /**
@@ -18,18 +20,34 @@ import { parseDocumentType } from './legal.controller';
 @ApiTags('admin: legal')
 @ApiBearerAuth()
 @Roles('ADMIN')
+// An admin who owes an acceptance can still reach this panel — and switch it back off.
+@SkipLegalCheck()
 @Controller('admin/legal')
 export class AdminLegalController {
   constructor(
     private readonly documents: LegalDocumentsService,
     private readonly acceptance: LegalAcceptanceService,
+    private readonly settings: LegalSettingsService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'Per document: the live version, any scheduled one, the draft, and acceptance coverage' })
   async overview() {
-    const [documents, coverage] = await Promise.all([this.documents.overview(), this.acceptance.coverage()]);
-    return { enforced: this.acceptance.enforced, documents, coverage };
+    const [documents, coverage, enforced] = await Promise.all([
+      this.documents.overview(),
+      this.acceptance.coverage(),
+      this.acceptance.enforced(),
+    ]);
+    return { enforced, documents, coverage };
+  }
+
+  @Put('settings')
+  @ApiOperation({
+    summary: 'Turn mandatory acceptance on or off',
+    description: 'On: signed-in users who have not accepted the latest major Terms / Privacy are asked to before they can continue. Audited.',
+  })
+  async setSettings(@Body() dto: LegalSettingsDto, @CurrentUser() user: AuthenticatedUser) {
+    return { enforced: await this.settings.setAcceptanceRequired(dto.acceptanceRequired, user.id) };
   }
 
   @Get('acceptances')

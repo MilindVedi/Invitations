@@ -93,7 +93,7 @@ Webhook rules (all from JSMF):
 
 ## Legal documents and admin
 
-Terms, Privacy, Refund, Delivery and the Contact page are versioned rows (`legal_document_versions`), published from `/admin/legal` and read by the web's public pages; published versions are immutable and every acceptance (sign-up: Terms + Privacy; checkout: Terms + Refund, per order) is an insert-only row. Admins are the accounts in `ADMIN_EMAILS`; the same panel sets the activation price. Ported from JSMF's legal module — details in [06-legal-documents.md](06-legal-documents.md).
+Terms, Privacy, Refund, Delivery and the Contact page are versioned rows (`legal_document_versions`), published from `/admin/legal` and read by the web's public pages; published versions are immutable and every acceptance is an insert-only row. Sign-up and payment show a "By … you agree" line, not a checkbox (as in JSMF). Acceptance is optional by default; an admin switch on `/admin/legal` (`platform_settings`) makes it mandatory, and then a global `LegalAcceptanceGuard` refuses signed-in users who haven't accepted the latest major Terms / Privacy (403 `LEGAL_ACCEPTANCE_REQUIRED`) until they tick the web's accept screen. Admins are the accounts in `ADMIN_EMAILS`; the same panel sets the activation price. Ported from JSMF's legal module — details in [06-legal-documents.md](06-legal-documents.md).
 
 **Boot-time sync.** Every API start syncs the template catalogue and the activation plan (`CatalogueSyncService`) and publishes v1.0 of any legal document that has none (`LegalSeedService`), so deploys never need a manual seed.
 

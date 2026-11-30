@@ -18,7 +18,8 @@ export interface AuditEntry {
     | 'payment'
     | 'refund'
     | 'plan'
-    | 'legal_document_version';
+    | 'legal_document_version'
+    | 'platform_setting';
   entityId: string;
   /** What changed. Ids, amounts, before/after values. Never secrets or tokens. */
   data?: Record<string, unknown>;

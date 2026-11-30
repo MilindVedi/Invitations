@@ -346,7 +346,36 @@ try {
   const stranger = `smoke-other-${randomBytes(3).toString('hex')}@example.com`;
   await call('POST', '/auth/signup/start', { body: { email: stranger, password } });
   const strangerSession = await call('POST', '/auth/signup/verify', { body: { email: stranger, code: await codeFor(stranger) } });
-  check("another user cannot read my site (404)", (await call('GET', `/sites/${id}`, { token: strangerSession.json.tokens.accessToken })).status === 404);
+  const strangerToken = strangerSession.json.tokens.accessToken;
+  check("another user cannot read my site (404)", (await call('GET', `/sites/${id}`, { token: strangerToken })).status === 404);
+
+  // Mandatory acceptance (the admin's switch). The stranger has accepted
+  // nothing; the main user accepted Terms + Privacy at sign-up.
+  check('acceptance optional by default: nobody blocked', (await call('GET', '/sites', { token: strangerToken })).status === 200);
+  check('non-admin cannot flip the switch (403)', (await call('PUT', '/admin/legal/settings', { token, body: { acceptanceRequired: true } })).status === 403);
+  const switchedOn = await call('PUT', '/admin/legal/settings', { token: admin, body: { acceptanceRequired: true } });
+  try {
+    check('admin makes acceptance mandatory', switchedOn.status === 200 && switchedOn.json?.enforced === true, JSON.stringify(switchedOn.json));
+    check('admin overview shows it on', (await call('GET', '/admin/legal', { token: admin })).json?.enforced === true);
+    const blocked = await call('GET', '/sites', { token: strangerToken });
+    check(
+      'user who has not accepted is refused (403 LEGAL_ACCEPTANCE_REQUIRED)',
+      blocked.status === 403 && blocked.json?.code === 'LEGAL_ACCEPTANCE_REQUIRED' && blocked.json?.documents?.length === 2,
+      JSON.stringify(blocked.json),
+    );
+    check('...but can still reach their account', (await call('GET', '/auth/me', { token: strangerToken })).status === 200);
+    const owed = await call('GET', '/legal/me', { token: strangerToken });
+    check('...and sees what is required', owed.json?.enforced === true && owed.json.documents.filter((d) => d.required).length === 2, JSON.stringify(owed.json)?.slice(0, 300));
+    check('guests are never asked (public invitation still opens)', (await call('GET', `/public/sites/${slug}`, { token: strangerToken })).status === 200);
+    check('user who accepted at sign-up is not blocked', (await call('GET', '/sites', { token })).status === 200);
+    const gave = await call('POST', '/legal/accept', { token: strangerToken, body: { documents: ['TERMS', 'PRIVACY'], context: 'SIGNUP' } });
+    check('accepting lets them straight in', gave.status === 201 && (await call('GET', '/sites', { token: strangerToken })).status === 200);
+  } finally {
+    const off = await call('PUT', '/admin/legal/settings', { token: admin, body: { acceptanceRequired: false } });
+    check('admin makes acceptance optional again', off.json?.enforced === false, JSON.stringify(off.json));
+  }
+  check('switch changes audited', (await prisma.auditLog.count({ where: { action: 'setting.changed', entityId: 'legal.acceptance_required', actorUserId: adminLogin.json.user.id } })) >= 2);
+  check('database refuses to delete a setting', await prisma.platformSetting.deleteMany({}).then(() => false, () => true));
   check('delete site', (await call('DELETE', `/sites/${id}`, { token })).status === 204);
   check('deleted site gone publicly', (await call('GET', `/public/sites/${slug}`)).status === 404);
   const orders = await prisma.order.findMany({ where: { user: { email } } });

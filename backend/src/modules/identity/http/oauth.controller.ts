@@ -3,6 +3,7 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { Public } from '../../../common/decorators/public.decorator';
+import { SkipLegalCheck } from '../../../common/decorators/skip-legal-check.decorator';
 import type { AuthenticatedUser, SessionTokens } from '../application/auth.service';
 import { OAuthService } from '../application/oauth.service';
 import { ExchangeOAuthCodeDto } from './dto/auth.dto';
@@ -13,6 +14,8 @@ import { ExchangeOAuthCodeDto } from './dto/auth.dto';
  * backend is a private Cloud Run service with no public URL of its own.
  */
 @ApiTags('auth: google')
+// Signing in, out and managing the account stay open to someone who owes a legal acceptance.
+@SkipLegalCheck()
 @Controller('auth/google')
 export class OAuthController {
   constructor(private readonly oauth: OAuthService) {}

@@ -164,10 +164,24 @@ async function send<T>(path: string, options: RequestOptions, isRetry = false): 
   const parsed: unknown = text ? safeJson(text) : null;
 
   if (!response.ok) {
+    if (response.status === 403 && isLegalRequired(parsed) && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(LEGAL_REQUIRED_EVENT));
+    }
     throw new ApiError(response.status, extractMessage(parsed, response.status), parsed);
   }
 
   return parsed as T;
+}
+
+/**
+ * Fired when the API refuses a call because the user owes a legal acceptance
+ * (mandatory acceptance is on, see LegalAcceptanceGuard). LegalGate listens
+ * and shows its accept screen.
+ */
+export const LEGAL_REQUIRED_EVENT = "welcomeme:legal-required";
+
+function isLegalRequired(body: unknown): boolean {
+  return !!body && typeof body === "object" && (body as { code?: unknown }).code === "LEGAL_ACCEPTANCE_REQUIRED";
 }
 
 function safeJson(text: string): unknown {

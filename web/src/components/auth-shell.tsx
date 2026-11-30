@@ -19,17 +19,9 @@ export function AuthShell({ title, children }: { title: string; children: React.
   );
 }
 
-/** `beforeStart` may stop the redirect (return false), e.g. until the consent box is ticked. */
-export function GoogleButton({ next, beforeStart }: { next?: string; beforeStart?: () => boolean }) {
+export function GoogleButton({ next }: { next?: string }) {
   return (
-    <button
-      type="button"
-      className="btn-outline w-full"
-      onClick={() => {
-        if (beforeStart && !beforeStart()) return;
-        googleAuth.start({ next });
-      }}
-    >
+    <button type="button" className="btn-outline w-full" onClick={() => googleAuth.start({ next })}>
       Continue with Google
     </button>
   );

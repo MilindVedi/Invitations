@@ -5,6 +5,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsDate,
   IsEnum,
   IsInt,
@@ -124,4 +125,10 @@ export class AcceptanceQueryDto {
   @Min(1)
   @Max(200)
   pageSize = 50;
+}
+
+export class LegalSettingsDto {
+  @ApiProperty({ description: 'On: signed-in users must accept the latest major Terms / Privacy before continuing.' })
+  @IsBoolean()
+  acceptanceRequired!: boolean;
 }
