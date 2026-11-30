@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { errorMessage } from "@/components/auth-shell";
 import { AdminTitle, LoadError } from "@/components/admin/ui";
 import { adminLegalApi } from "@/lib/api/legal";

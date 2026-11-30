@@ -112,6 +112,7 @@ export class AuthService implements OnModuleInit {
         'auth.login_failed',
         {
           method: 'password',
+          userId: user?.id,
           reason: !user ? 'no such account' : !user.passwordHash ? 'account has no password (Google-only)' : 'wrong password',
           ip: context.ip,
         },
@@ -121,6 +122,7 @@ export class AuthService implements OnModuleInit {
     }
 
     if (user.status !== UserStatus.ACTIVE) {
+      activity(this.logger, 'auth.login_failed', { method: 'password', userId: user.id, reason: 'account not active', ip: context.ip }, 'warn');
       throw new UnauthorizedException('This account is not active');
     }
 
@@ -155,18 +157,21 @@ export class AuthService implements OnModuleInit {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
 
     if (!user || user.status !== UserStatus.ACTIVE) {
+      activity(this.logger, 'auth.password_change_failed', { userId, reason: 'account not active', ip: context.ip }, 'warn');
       throw new UnauthorizedException('This account is not active');
     }
     if (!user.passwordHash) {
+      activity(this.logger, 'auth.password_change_failed', { userId, reason: 'account has no password', ip: context.ip }, 'warn');
       throw new BadRequestException(
         'This account signs in with Google and has no password yet. Use "Forgot password" to set one.',
       );
     }
     if (!(await this.hasher.verify(user.passwordHash, input.currentPassword))) {
-      activity(this.logger, 'auth.password_change_failed', { userId, ip: context.ip }, 'warn');
+      activity(this.logger, 'auth.password_change_failed', { userId, reason: 'wrong current password', ip: context.ip }, 'warn');
       throw new UnauthorizedException('Your current password is incorrect');
     }
     if (await this.hasher.verify(user.passwordHash, input.newPassword)) {
+      activity(this.logger, 'auth.password_change_failed', { userId, reason: 'same as current', ip: context.ip }, 'warn');
       throw new BadRequestException('Choose a password different from your current one.');
     }
 
@@ -179,7 +184,7 @@ export class AuthService implements OnModuleInit {
       }),
     ]);
 
-    this.logger.warn(`Password changed for user ${user.id}; all sessions revoked`);
+    activity(this.logger, 'auth.password_changed', { userId: user.id, sessionsRevoked: true, ip: context.ip }, 'warn');
 
     const authenticated = toAuthenticatedUser({ ...user, passwordHash });
     return { user: authenticated, tokens: await this.startSessionFor(authenticated, context) };
@@ -193,17 +198,33 @@ export class AuthService implements OnModuleInit {
     const tokenHash = this.tokens.hashRefreshToken(presentedToken);
     const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash }, include: { user: true } });
 
-    if (!stored) throw new UnauthorizedException('Invalid refresh token');
+    if (!stored) {
+      activity(this.logger, 'auth.refresh_failed', { reason: 'unknown token', ip: context.ip }, 'warn');
+      throw new UnauthorizedException('Invalid refresh token');
+    }
 
     if (stored.revokedAt) {
       if (stored.revokedReason === RefreshTokenRevokedReason.ROTATED) {
         await this.revokeFamily(stored.tokenFamilyId, RefreshTokenRevokedReason.REUSE_DETECTED);
-        this.logger.warn(`Refresh token reuse detected for user ${stored.userId}; revoked family ${stored.tokenFamilyId}`);
+        activity(
+          this.logger,
+          'auth.refresh_reuse_detected',
+          { userId: stored.userId, tokenFamilyId: stored.tokenFamilyId, familyRevoked: true, ip: context.ip },
+          'warn',
+        );
+      } else {
+        activity(this.logger, 'auth.refresh_failed', { userId: stored.userId, reason: 'token already revoked', ip: context.ip }, 'warn');
       }
       throw new UnauthorizedException('Invalid refresh token');
     }
-    if (stored.expiresAt.getTime() <= Date.now()) throw new UnauthorizedException('Refresh token has expired');
-    if (stored.user.status !== UserStatus.ACTIVE) throw new UnauthorizedException('This account is not active');
+    if (stored.expiresAt.getTime() <= Date.now()) {
+      activity(this.logger, 'auth.refresh_failed', { userId: stored.userId, reason: 'expired', ip: context.ip });
+      throw new UnauthorizedException('Refresh token has expired');
+    }
+    if (stored.user.status !== UserStatus.ACTIVE) {
+      activity(this.logger, 'auth.refresh_failed', { userId: stored.userId, reason: 'account not active', ip: context.ip }, 'warn');
+      throw new UnauthorizedException('This account is not active');
+    }
 
     // Whoever flips revoked_at from NULL wins; a concurrent duplicate is replay.
     const rotated = await this.prisma.refreshToken.updateMany({
@@ -212,6 +233,12 @@ export class AuthService implements OnModuleInit {
     });
     if (rotated.count !== 1) {
       await this.revokeFamily(stored.tokenFamilyId, RefreshTokenRevokedReason.REUSE_DETECTED);
+      activity(
+        this.logger,
+        'auth.refresh_reuse_detected',
+        { userId: stored.userId, tokenFamilyId: stored.tokenFamilyId, familyRevoked: true, concurrent: true, ip: context.ip },
+        'warn',
+      );
       throw new UnauthorizedException('Invalid refresh token');
     }
 
@@ -225,6 +252,7 @@ export class AuthService implements OnModuleInit {
     });
     if (!stored || stored.revokedAt) return;
     await this.revokeFamily(stored.tokenFamilyId, RefreshTokenRevokedReason.LOGOUT);
+    activity(this.logger, 'auth.logout', { userId: stored.userId, tokenFamilyId: stored.tokenFamilyId });
   }
 
   async findAuthenticatedUser(userId: string): Promise<AuthenticatedUser | null> {

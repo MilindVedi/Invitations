@@ -2,6 +2,8 @@ import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common'
 import { PaymentProvider as PaymentProviderName } from '@prisma/client';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { AppConfig } from '../../../config/config.module';
+import { activity } from '../../../shared/logging/activity';
+import { redactSecrets } from '../../../shared/logging/redact';
 import {
   CheckoutSignatureRequest,
   CreateOrderRequest,
@@ -300,8 +302,19 @@ export class RazorpayPaymentAdapter extends PaymentProvider {
       const description = razorpayError.error?.description ?? '';
       const reason = razorpayError.error?.reason ?? '';
 
-      this.logger.error(
-        `Razorpay ${method} ${path} → ${response.status} [${code}] ${description} (${reason})`,
+      activity(
+        this.logger,
+        'payment.provider_error',
+        {
+          provider: 'razorpay',
+          method,
+          path: path.split('?')[0],
+          status: response.status,
+          errorCode: code.slice(0, 60),
+          description: redactSecrets(description).slice(0, 200),
+          reason: redactSecrets(reason).slice(0, 100),
+        },
+        'error',
       );
 
       // 400s are Razorpay rejecting the request (bad input, feature not

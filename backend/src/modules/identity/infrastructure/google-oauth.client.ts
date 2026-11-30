@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { createPublicKey, createVerify } from 'node:crypto';
 import { AppConfig } from '../../../config/config.module';
+import { activity } from '../../../shared/logging/activity';
+import { redactSecrets } from '../../../shared/logging/redact';
 
 export interface GoogleIdentity {
   /** Google's immutable subject id. The stable key — never the email. */
@@ -87,7 +89,7 @@ export class GoogleOAuthClient {
 
     if (!response.ok || !payload.id_token) {
       const reason = payload.error_description ?? `HTTP ${response.status}`;
-      this.logger.error(`Google token exchange failed: ${reason}`);
+      activity(this.logger, 'auth.google_token_exchange_failed', { status: response.status, reason: redactSecrets(String(reason)).slice(0, 200) }, 'error');
       throw new BadRequestException('Google sign-in failed. Please try again.');
     }
 
@@ -128,7 +130,7 @@ export class GoogleOAuthClient {
     verifier.update(`${headerPart}.${payloadPart}`);
 
     if (!verifier.verify(publicKey, Buffer.from(signaturePart, 'base64url'))) {
-      this.logger.warn('Rejected a Google id_token with an invalid signature');
+      activity(this.logger, 'auth.google_failed', { stage: 'id_token', reason: 'invalid signature' }, 'warn');
       throw new BadRequestException('Google sign-in failed. Please try again.');
     }
 
@@ -151,7 +153,7 @@ export class GoogleOAuthClient {
     // application would be accepted here — a well-known cross-client confusion
     // attack.
     if (claims.aud !== this.requireClientId()) {
-      this.logger.warn('Rejected a Google id_token issued for another client id');
+      activity(this.logger, 'auth.google_failed', { stage: 'id_token', reason: 'issued for another client id' }, 'warn');
       throw new BadRequestException('Google sign-in failed. Please try again.');
     }
 

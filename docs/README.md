@@ -12,6 +12,7 @@ Start with the product, then the architecture. Use the GCP folder for anything a
 | [04-security.md](04-security.md) | Security controls layer by layer, and the open gaps in priority order |
 | [05-operations.md](05-operations.md) | Runbook: deploys, rollbacks, env changes, re-seeding, logs, health checks, common incidents |
 | [06-legal-documents.md](06-legal-documents.md) | Terms, Privacy, Refund, Delivery and Contact as versioned, admin-edited documents; acceptances; the admin panel and pricing |
+| [07-admin-insights.md](07-admin-insights.md) | The admin dashboard (users, invitations, visits, RSVPs, payments, a timeline per user) and the ₹1 payment test at `/test-a-payment` |
 
 ## Production on Google Cloud (`docs/gcp/`)
 

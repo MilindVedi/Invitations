@@ -201,6 +201,81 @@
   animation-name: pk-sew-down;
 }
 
+/* ------------------------------------------------------------ the window: a photo in the bagh (optional) */
+
+/*
+ * hero.patternMediaId: the couple clear in the middle, fading into the
+ * embroidery at the edges. It surfaces only once the last visible row is
+ * stitched — the delay is computed from the same tokens as the stitching, so it
+ * starts before hydration and needs no script. Absent photo = nothing here.
+ */
+@layer components {
+  .pk-field {
+    /* Last visible row (0-based) and the furthest needle step along it: phone crop / full width / desktop panel. */
+    --pk-last-row: 32;
+    --pk-last-step: 21;
+    --pk-window-at: calc(var(--pk-t0) + var(--pk-last-row) * var(--pk-row-ms) + var(--pk-last-step) * var(--pk-col-ms) + 240ms);
+  }
+  .pk-window {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    right: 0;
+    /* A wide band (tablets) keeps the window about as wide as a portrait can fill; phones use the full width. */
+    width: min(100%, calc(var(--cell) * 33 * 1.5));
+    height: 100%;
+    max-width: none;
+    margin-inline: auto;
+    object-fit: cover;
+    object-position: center 22%;
+    opacity: 0.95;
+    -webkit-mask-image: radial-gradient(ellipse 46% 62% at 50% 45%, #000 45%, transparent 100%);
+    mask-image: radial-gradient(ellipse 46% 62% at 50% 45%, #000 45%, transparent 100%);
+    pointer-events: none;
+    user-select: none;
+    animation: pk-window 1400ms var(--pk-ease-out) var(--pk-window-at) both;
+  }
+  /* No `to`: it settles on the resting opacity (.95) and no filter. */
+  @keyframes pk-window {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+    }
+  }
+  @keyframes pk-window-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 640px) {
+    .pk-field {
+      --pk-last-step: 26;
+    }
+  }
+  @media (min-width: 1024px) {
+    .pk-field {
+      --pk-last-row: 79;
+    }
+    /* The tall panel: the window fills the cloth up to the hashiya (36px) and leaves it on top. */
+    .pk-window {
+      width: calc(100% - 36px);
+      margin-inline: 0;
+    }
+  }
+  .pk-still .pk-window {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* The bagh is already stitched: no wait, a short fade. */
+    .pk-window {
+      animation: pk-window-fade 300ms ease both;
+    }
+    .pk-still .pk-window {
+      animation: none;
+    }
+  }
+}
+
 /* ------------------------------------------------------------ hero: embroidered names */
 
 .pk-hero {

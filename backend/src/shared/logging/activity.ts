@@ -1,4 +1,6 @@
 import type { Logger } from '@nestjs/common';
+import { redactSecrets } from './redact';
+import { errorSummary } from './safe-fields';
 
 export type ActivityLevel = 'log' | 'warn' | 'error';
 
@@ -22,6 +24,8 @@ export function activity(
   event: string,
   fields: Record<string, unknown> = {},
   level: ActivityLevel = 'log',
+  /** An already-redacted stack trace; makes an error-level line an Error Reporting event. */
+  stack?: string,
 ): void {
   const entry: Record<string, unknown> = { activity: event };
   for (const [key, value] of Object.entries(fields)) {
@@ -29,5 +33,30 @@ export function activity(
     // BigInt has no JSON form; money is minor units and fits a string exactly.
     entry[key] = typeof value === 'bigint' ? value.toString() : value;
   }
-  logger[level](entry);
+  if (stack) logger[level](entry, stack);
+  else logger[level](entry);
+}
+
+/**
+ * A failure worth an alert: the same line shape as `activity()` at error level,
+ * plus the cause — its message (secrets and addresses redacted, one line) as
+ * `error`, and its stack passed on so the structured logger turns the line into
+ * a Cloud Error Reporting event. Never pass a request or response body in
+ * `fields`; the cause is cleaned here, nothing else is.
+ */
+export function activityError(
+  logger: Logger,
+  event: string,
+  cause: unknown,
+  fields: Record<string, unknown> = {},
+): void {
+  const entry: Record<string, unknown> = { activity: event };
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) continue;
+    entry[key] = typeof value === 'bigint' ? value.toString() : value;
+  }
+  entry.error = errorSummary(cause, redactSecrets);
+  const stack = cause instanceof Error && cause.stack ? redactSecrets(cause.stack) : undefined;
+  if (stack) logger.error(entry, stack);
+  else logger.error(entry);
 }

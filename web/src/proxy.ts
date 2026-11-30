@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { siteSlugForHost } from "@/lib/hosts";
+import { pathOnly, serverLog, serverLogOnce } from "@/lib/server/log";
 
 /**
  * Two jobs, both at the edge of every request (Next 16 "proxy", formerly
@@ -32,12 +33,17 @@ async function getGoogleIdToken(audience: string): Promise<string | null> {
   try {
     const url = `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${encodeURIComponent(audience)}`;
     const res = await fetch(url, { headers: { "Metadata-Flavor": "Google" } });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      serverLogOnce("idtoken-status", "WARNING", "web.id_token_unavailable", { where: "proxy", status: res.status });
+      return null;
+    }
     const token = await res.text();
     // Tokens live ~60 minutes; refresh 5 early.
     cachedToken = { token, expiry: Date.now() + 55 * 60 * 1000 };
     return token;
   } catch {
+    // Expected off GCP (local development); on Cloud Run the API would refuse the request.
+    serverLogOnce("idtoken-network", "WARNING", "web.id_token_unavailable", { where: "proxy", reason: "metadata server unreachable" });
     return null;
   }
 }
@@ -57,6 +63,8 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (isInternalPath(pathname)) {
+    // Someone probing for the scheduler endpoints through the public site.
+    serverLog("WARNING", "web.internal_path_refused", { method: request.method, path: pathOnly(pathname) });
     return new NextResponse("Not Found", { status: 404 });
   }
 

@@ -7,9 +7,13 @@ import { useSessionStore } from "@/store/session-store";
 
 const NAV = [
   { href: "/admin", label: "Overview", exact: true },
+  { href: "/admin/payments", label: "Payments", exact: true },
+  { href: "/admin/users", label: "Users", exact: false },
+  { href: "/admin/sites", label: "Invitations", exact: true },
   { href: "/admin/legal", label: "Legal", exact: false },
   { href: "/admin/legal/acceptances", label: "Acceptances", exact: true },
   { href: "/admin/pricing", label: "Pricing", exact: true },
+  { href: "/test-a-payment", label: "Payment test", exact: true },
 ];
 
 /**

@@ -19,6 +19,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
 import { WebhookIpGuard } from '../../../common/guards/webhook-ip.guard';
 import { AppConfig } from '../../../config/config.module';
+import { activity } from '../../../shared/logging/activity';
 import { formatRupees } from '../../../shared/mail/templates/site-templates';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { AuthenticatedUser } from '../../identity/application/auth.service';
@@ -96,7 +97,7 @@ export class ActivationController {
   @ApiExcludeEndpoint()
   async razorpayWebhook(@Req() request: Request & { rawBody?: Buffer }) {
     if (!request.rawBody?.length) {
-      this.logger.warn('Webhook received with no raw body');
+      activity(this.logger, 'webhook.rejected', { reason: 'no raw body' }, 'warn');
       return { received: true, processed: false };
     }
     const headers = Object.fromEntries(

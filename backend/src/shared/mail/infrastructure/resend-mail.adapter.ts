@@ -92,10 +92,10 @@ export class ResendMailAdapter extends MailProvider {
       // is transient — it clears in a second and says nothing about the plan.
       // The daily/monthly quota is the one that means "upgrade".
       if (isQuota(response.status, error)) {
-        throw new MailQuotaExceededError(detail, this.name);
+        throw Object.assign(new MailQuotaExceededError(detail, this.name), { status: response.status });
       }
 
-      throw new MailDeliveryError(detail, this.name);
+      throw Object.assign(new MailDeliveryError(detail, this.name), { status: response.status });
     }
 
     return { messageId: (JSON.parse(text) as ResendSuccess).id, provider: this.name };

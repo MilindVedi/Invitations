@@ -86,9 +86,16 @@ export class OwnerNotificationsService {
         price,
         activateUrl: this.urls.activateUrl(site.id),
       });
-      await this.mail.sendBestEffort({ to: { email: site.owner.email, name: site.owner.name }, ...message, tag: 'locked-views' });
-      activity(this.logger, 'notify.locked_views', { siteId: site.id, attempts, total: site.lockedViewsTotal });
-      sent += 1;
+      const outcome = await this.mail.sendBestEffort({ to: { email: site.owner.email, name: site.owner.name }, ...message, tag: 'locked-views' });
+      // The row was claimed before sending, so a failed send is not retried:
+      // say so, with the site, where someone can find it.
+      activity(
+        this.logger,
+        outcome.delivered ? 'notify.locked_views' : 'notify.locked_views_failed',
+        { siteId: site.id, attempts, total: site.lockedViewsTotal, ...(outcome.delivered ? {} : { reason: outcome.reason }) },
+        outcome.delivered ? 'log' : 'error',
+      );
+      if (outcome.delivered) sent += 1;
     }
     return sent;
   }
@@ -116,9 +123,14 @@ export class OwnerNotificationsService {
         price,
         activateUrl: this.urls.activateUrl(site.id),
       });
-      await this.mail.sendBestEffort({ to: { email: site.owner.email, name: site.owner.name }, ...message, tag: 'trial-ended' });
-      activity(this.logger, 'notify.trial_ended', { siteId: site.id });
-      sent += 1;
+      const outcome = await this.mail.sendBestEffort({ to: { email: site.owner.email, name: site.owner.name }, ...message, tag: 'trial-ended' });
+      activity(
+        this.logger,
+        outcome.delivered ? 'notify.trial_ended' : 'notify.trial_ended_failed',
+        { siteId: site.id, ...(outcome.delivered ? {} : { reason: outcome.reason }) },
+        outcome.delivered ? 'log' : 'error',
+      );
+      if (outcome.delivered) sent += 1;
     }
     return sent;
   }

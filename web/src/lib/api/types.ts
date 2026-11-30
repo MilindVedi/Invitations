@@ -48,7 +48,15 @@ export interface InvitationEvent {
 /** backend/src/modules/sites/domain/content.ts — schemaVersion 1. */
 export interface InvitationContent {
   schemaVersion: 1;
-  hero: { title: string; subtitle?: string; invocation?: string; milestone?: string; coverMediaId?: string | null };
+  hero: {
+    title: string;
+    subtitle?: string;
+    invocation?: string;
+    milestone?: string;
+    coverMediaId?: string | null;
+    /** A photo set into the design (templates with features.patternPhoto); others ignore it. */
+    patternMediaId?: string | null;
+  };
   hosts: { name: string; role?: string; photoMediaId?: string | null }[];
   message?: string;
   events: InvitationEvent[];

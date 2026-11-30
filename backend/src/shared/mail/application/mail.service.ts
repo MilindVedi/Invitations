@@ -1,6 +1,9 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { EmailDeliveryStatus } from '@prisma/client';
 import { AppConfig } from '../../../config/config.module';
+import { activity, activityError } from '../../logging/activity';
+import { errorSummary } from '../../logging/safe-fields';
+import { redactSecrets } from '../../logging/redact';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   MailDeliveryError,
@@ -83,9 +86,7 @@ export class MailService {
       // attempt() already swallows provider failures; reaching here means the
       // recording itself broke. A database hiccup writing a log row must not
       // be the thing that fails a completed purchase.
-      this.logger.error(
-        `Could not complete a best-effort send: ${cause instanceof Error ? cause.message : String(cause)}`,
-      );
+      activityError(this.logger, 'mail.failed', cause, { tag: request.tag, provider: this.provider.name, stage: 'recording' });
       return { delivered: false, reason: 'error' };
     }
   }
@@ -146,6 +147,8 @@ export class MailService {
             ? cause.message
             : String(cause);
 
+      const providerStatus = (cause as { status?: unknown }).status;
+
       await this.record({
         recipient,
         tag: request.tag,
@@ -158,14 +161,26 @@ export class MailService {
         // a bug to chase but a plan to upgrade, and every email after it will
         // fail the same way until the window resets.
         const { sentToday, dailyQuota, sentThisMonth, monthlyQuota } = await this.usage();
-        this.logger.error(
-          `MAIL QUOTA EXCEEDED — ${sentToday}/${dailyQuota} today, ` +
-            `${sentThisMonth}/${monthlyQuota} this month. Further email will not be delivered ` +
-            `until the allowance resets. Upgrade the plan to raise it.`,
+        // Not a bug to chase but a plan to upgrade; every email after it fails the same way.
+        activity(
+          this.logger,
+          'mail.quota_exceeded',
+          { provider: this.provider.name, tag: request.tag, sentToday, dailyQuota, sentThisMonth, monthlyQuota, status: providerStatus },
+          'error',
         );
       } else {
-        this.logger.error(
-          `Email delivery failed via ${this.provider.name}${request.tag ? ` (${request.tag})` : ''}: ${detail}`,
+        // The recipient is never written here: a provider's wording can quote
+        // the address ("invalid to field"), so it is redacted with the rest.
+        activity(
+          this.logger,
+          'mail.failed',
+          {
+            provider: this.provider.name,
+            tag: request.tag,
+            status: providerStatus,
+            error: errorSummary(new Error(detail), redactSecrets),
+          },
+          'error',
         );
       }
 
@@ -197,9 +212,7 @@ export class MailService {
         },
       });
     } catch (cause) {
-      this.logger.error(
-        `Could not record email delivery: ${cause instanceof Error ? cause.message : String(cause)}`,
-      );
+      activityError(this.logger, 'mail.record_failed', cause, { tag: input.tag, provider: this.provider.name });
     }
   }
 
@@ -208,17 +221,15 @@ export class MailService {
     try {
       const { sentToday, dailyQuota, sentThisMonth, monthlyQuota } = await this.usage();
 
-      const line =
-        `Email sent via ${this.provider.name}${tag ? ` (${tag})` : ''} — ` +
-        `${sentToday}/${dailyQuota} today, ${sentThisMonth}/${monthlyQuota} this month`;
-
       // Warn rather than log once most of the allowance is gone, so the ceiling
       // is visible before it is hit rather than only once mail stops arriving.
-      if (sentToday >= dailyQuota * 0.8 || sentThisMonth >= monthlyQuota * 0.8) {
-        this.logger.warn(`${line} — approaching the limit`);
-      } else {
-        this.logger.log(line);
-      }
+      const nearLimit = sentToday >= dailyQuota * 0.8 || sentThisMonth >= monthlyQuota * 0.8;
+      activity(
+        this.logger,
+        'mail.sent',
+        { provider: this.provider.name, tag, sentToday, dailyQuota, sentThisMonth, monthlyQuota, nearLimit },
+        nearLimit ? 'warn' : 'log',
+      );
     } catch {
       // Counting is observability, not delivery. Never let it surface.
     }

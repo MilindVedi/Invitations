@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { Logger, ValidationPipe } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import helmet from 'helmet';
@@ -9,8 +9,10 @@ import { REQUEST_ID_HEADER, requestContext } from './common/middleware/request-c
 import { requestLogger } from './common/middleware/request-logger';
 import { requireHttps } from './common/middleware/require-https';
 import { AppConfig } from './config/config.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { resolveTraceProject } from './shared/logging/gcp-project';
 import { StructuredLogger } from './shared/logging/structured-logger';
+import { describeUnhandledError } from './shared/logging/unhandled-error';
 
 /**
  * Money is stored as BigInt (minor units) throughout, and JSON.stringify throws
@@ -43,9 +45,11 @@ async function bootstrap(): Promise<void> {
   // Covers unhandled promise rejections too: Node raises those as uncaught
   // exceptions by default.
   process.on('uncaughtExceptionMonitor', (error, origin) => {
+    // Message and stack are redacted first: libraries quote their input in both.
+    const info = describeUnhandledError(error);
     structuredLogger.fatal(
-      error instanceof Error ? error : new Error(String(error)),
-      error instanceof Error ? error.stack : undefined,
+      { activity: 'process.crashed', origin, errorName: info.name, errorCode: info.code, message: info.message },
+      info.stack,
       `Process:${origin}`,
     );
   });
@@ -89,6 +93,9 @@ async function bootstrap(): Promise<void> {
     // Readable by a cross-origin caller, so an error screen can show it.
     exposedHeaders: [REQUEST_ID_HEADER],
   });
+
+  // Every unexpected error is logged once, redacted, with its stack; HttpExceptions are left to the request log.
+  app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost).httpAdapter));
 
   app.setGlobalPrefix('api');
 

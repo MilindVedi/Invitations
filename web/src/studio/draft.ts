@@ -189,6 +189,7 @@ export function localPhotoIds(content: InvitationContent): string[] {
     if (id?.startsWith("local-")) ids.add(id);
   };
   add(content.hero.coverMediaId);
+  add(content.hero.patternMediaId);
   content.hosts.forEach((h) => add(h.photoMediaId));
   content.story.forEach((s) => add(s.mediaId));
   content.gallery.forEach(add);
@@ -200,7 +201,11 @@ export function swapPhotoIds(content: InvitationContent, map: Record<string, str
   const swap = (id?: string | null) => (id?.startsWith("local-") ? (map[id] ?? null) : (id ?? null));
   return {
     ...content,
-    hero: { ...content.hero, coverMediaId: swap(content.hero.coverMediaId) },
+    hero: {
+      ...content.hero,
+      coverMediaId: swap(content.hero.coverMediaId),
+      ...(content.hero.patternMediaId !== undefined ? { patternMediaId: swap(content.hero.patternMediaId) } : {}),
+    },
     hosts: content.hosts.map((h) => ({ ...h, photoMediaId: swap(h.photoMediaId) })),
     story: content.story.map((s) => ({ ...s, mediaId: swap(s.mediaId) })),
     gallery: content.gallery.map((id) => swap(id)).filter((id): id is string => Boolean(id)),

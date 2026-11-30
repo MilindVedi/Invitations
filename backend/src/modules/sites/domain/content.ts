@@ -81,6 +81,12 @@ export const contentSchemaV1 = z
          */
         milestone: text(24).optional(),
         coverMediaId: mediaId.nullable().optional(),
+        /**
+         * A photo set into the design itself rather than shown as a cover —
+         * Phulkari shows it inside the embroidered panel. Templates that do not
+         * support it (TemplateMeta.features.patternPhoto) ignore it.
+         */
+        patternMediaId: mediaId.nullable().optional(),
       })
       .strict(),
     hosts: z
@@ -184,6 +190,7 @@ export function referencedMediaIds(content: InvitationContent): string[] {
     if (id) ids.add(id);
   };
   add(content.hero.coverMediaId);
+  add(content.hero.patternMediaId);
   content.hosts.forEach((host) => add(host.photoMediaId));
   content.story.forEach((item) => add(item.mediaId));
   content.gallery.forEach(add);

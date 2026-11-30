@@ -348,6 +348,37 @@ try {
   check('price changes audited', (await prisma.auditLog.count({ where: { action: 'plan.price_changed', actorUserId: adminLogin.json.user.id } })) >= 2);
   check('price below ₹1 refused', (await call('PUT', '/admin/pricing', { token: admin, body: { amountMinor: '50' } })).status === 400);
 
+  // The admin's ₹1 payment test (/test-a-payment): the real checkout, no site.
+  check('non-admin cannot start a payment test (403)', (await call('POST', '/admin/payment-test/checkout', { token })).status === 403);
+  const testCheckout = await call('POST', '/admin/payment-test/checkout', { token: admin });
+  check('payment test checkout is ₹1', testCheckout.status === 201 && testCheckout.json?.amountMinor === '100' && testCheckout.json?.planName === 'Payment test', JSON.stringify(testCheckout.json));
+  check('a second click resumes the same test order', (await call('POST', '/admin/payment-test/checkout', { token: admin })).json?.orderId === testCheckout.json?.orderId);
+  const testPaid = await call('POST', `/dev/orders/${testCheckout.json.orderId}/simulate-payment`, { token: admin });
+  check('test payment settles and activates nothing', testPaid.json?.status === 'PAID' && testPaid.json?.siteId === null && testPaid.json?.siteActivated === false, JSON.stringify(testPaid.json));
+  check('no receipt email for a test payment', !logContains(`receipt ${testCheckout.json.orderNumber}`));
+  const testList = await call('GET', '/admin/payment-test', { token: admin });
+  const testRow = testList.json?.items?.find((r) => r.orderId === testCheckout.json.orderId);
+  // Admin insights (the dashboard): read-only, ADMIN only, tests kept out of revenue.
+  check('non-admin cannot open insights (403)', (await call('GET', '/admin/insights/overview', { token })).status === 403);
+  const overviewNow = await call('GET', '/admin/insights/overview?range=7d', { token: admin });
+  check(
+    'insights overview: counts and a 7-day series',
+    overviewNow.status === 200 && overviewNow.json?.series?.labels?.length === 7 && overviewNow.json.users.total >= 2 && overviewNow.json.paymentTests.paid >= 1,
+    JSON.stringify(overviewNow.json)?.slice(0, 300),
+  );
+  check('insights refuses an unknown period (400)', (await call('GET', '/admin/insights/overview?range=forever', { token: admin })).status === 400);
+  const ordersNoTests = await call('GET', '/admin/insights/payments?page=1&search=smoke-admin', { token: admin });
+  const ordersWithTests = await call('GET', '/admin/insights/payments?page=1&search=smoke-admin&tests=true', { token: admin });
+  check(
+    'payments list hides ₹1 tests unless asked',
+    !ordersNoTests.json?.items?.some((o) => o.orderId === testCheckout.json.orderId) && ordersWithTests.json?.items?.some((o) => o.orderId === testCheckout.json.orderId && o.isTest),
+  );
+  const adminTimeline = await call('GET', `/admin/insights/users/${adminLogin.json.user.id}`, { token: admin });
+  check('user detail has a timeline', adminTimeline.status === 200 && adminTimeline.json?.timeline?.some((t) => t.what.startsWith('Signed up')), JSON.stringify(adminTimeline.json?.timeline?.slice(0, 3)));
+  check('guest details never in insights', !JSON.stringify((await call('GET', '/admin/insights/sites?page=1', { token: admin })).json).includes('"phone"'));
+
+  check('test payment listed with how it was recorded and its webhook', testRow?.status === 'PAID' && testRow.confirmedBy === 'webhook' && testRow.webhooks.length >= 1, JSON.stringify(testRow));
+
   console.log('Isolation & cleanup');
   const stranger = `smoke-other-${randomBytes(3).toString('hex')}@example.com`;
   await call('POST', '/auth/signup/start', { body: { email: stranger, password } });

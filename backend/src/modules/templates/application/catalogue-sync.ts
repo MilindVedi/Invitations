@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { parseContent } from '../../sites/domain/content';
+import { PAYMENT_TEST_AMOUNT_MINOR, PAYMENT_TEST_PLAN_KEY } from '../../billing/domain/plans';
 import { templateCatalogue } from '../domain/catalogue';
 
 type Db = Pick<PrismaClient, 'template' | 'plan'>;
@@ -8,6 +9,7 @@ export interface SyncResult {
   templates: number;
   retired: number;
   planCreated: boolean;
+  testPlanCreated: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface SyncResult {
  * `domain/catalogue.ts` is upserted (name, sections, default content, order),
  * templates no longer listed are retired (isActive=false, rows kept so
  * existing sites keep rendering), and the activation plan is created if it
- * does not exist yet.
+ * does not exist yet, as is the admin's ₹1 payment-test plan.
  *
  * Idempotent and safe to run concurrently — it runs on every API start
  * (CatalogueSyncService) and from `npm run seed`. It never changes the price
@@ -64,7 +66,22 @@ export async function syncCatalogue(
     );
   }
 
-  return { templates: catalogue.length, retired: retired.count, planCreated: !existingPlan };
+  const testPlan = await db.plan.findUnique({ where: { key: PAYMENT_TEST_PLAN_KEY }, select: { id: true } });
+  if (!testPlan) {
+    await ignoreRace(() =>
+      db.plan.create({
+        data: {
+          key: PAYMENT_TEST_PLAN_KEY,
+          name: 'Payment test',
+          description: 'Admin-only ₹1 payment through the live checkout. Activates nothing.',
+          amountMinor: PAYMENT_TEST_AMOUNT_MINOR,
+          currency: 'INR',
+        },
+      }),
+    );
+  }
+
+  return { templates: catalogue.length, retired: retired.count, planCreated: !existingPlan, testPlanCreated: !testPlan };
 }
 
 /** Two instances starting together both try to create the same row; the loser's unique violation is harmless. */

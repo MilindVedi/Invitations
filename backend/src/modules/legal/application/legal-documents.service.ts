@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   AuditActor,
   LegalChangeKind,
@@ -8,6 +8,7 @@ import {
   type LegalDocumentVersion,
 } from '@prisma/client';
 import { AuditService } from '../../../shared/audit/audit.service';
+import { activity } from '../../../shared/logging/activity';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { contentHash, nextVersion, normaliseSections, versionOrder, type LegalSection } from '../domain/legal-document';
 
@@ -71,6 +72,7 @@ const LIVE_DRAFT = { status: LegalVersionStatus.DRAFT, deletedAt: null } as cons
  */
 @Injectable()
 export class LegalDocumentsService {
+  private readonly logger = new Logger(LegalDocumentsService.name);
   private cached: { value: CurrentDocuments; expires: number } | null = null;
 
   constructor(
@@ -244,6 +246,12 @@ export class LegalDocumentsService {
       }
       throw error;
     });
+    activity(this.logger, existing ? 'legal.draft_updated' : 'legal.draft_created', {
+      userId: actorUserId,
+      type,
+      versionId: draft.id,
+      sections: sections.length,
+    });
     return draft;
   }
 
@@ -265,6 +273,7 @@ export class LegalDocumentsService {
         tx,
       );
     });
+    activity(this.logger, 'legal.draft_discarded', { userId: actorUserId, type, versionId: draft.id });
   }
 
   /**
@@ -337,6 +346,14 @@ export class LegalDocumentsService {
     );
 
     this.invalidate();
+    activity(this.logger, 'legal.version_published', {
+      userId: actorUserId,
+      type,
+      versionId: published.id,
+      version: published.version,
+      changeKind: published.changeKind,
+      scheduled: effectiveAt.getTime() > now.getTime() + 60_000,
+    });
     return published;
   }
 

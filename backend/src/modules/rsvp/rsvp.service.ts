@@ -40,7 +40,7 @@ export class RsvpService {
   ) {}
 
   async submit(rawSlug: string, input: RsvpInput): Promise<{ id: string; editKey: string }> {
-    const site = await this.openSite(rawSlug);
+    const site = await this.openSite(rawSlug, 'submit');
     const editKey = randomBytes(24).toString('base64url');
 
     const rsvp = await this.prisma.rsvp.create({
@@ -52,12 +52,22 @@ export class RsvpService {
   }
 
   async update(rawSlug: string, rsvpId: string, editKey: string, input: RsvpInput): Promise<{ id: string }> {
-    const site = await this.openSite(rawSlug);
+    const site = await this.openSite(rawSlug, 'edit');
     const existing = await this.prisma.rsvp.findFirst({ where: { id: rsvpId, siteId: site.id, deletedAt: null } });
     // Same answer for "no such RSVP" and "wrong key": nothing to learn by probing.
-    if (!existing || existing.editKeyHash !== hash(editKey)) throw new NotFoundException('RSVP not found');
+    if (!existing || existing.editKeyHash !== hash(editKey)) {
+      activity(this.logger, 'rsvp.edit_refused', { siteId: site.id, rsvpId, reason: existing ? 'wrong edit key' : 'no such rsvp' }, 'warn');
+      throw new NotFoundException('RSVP not found');
+    }
 
     await this.prisma.rsvp.update({ where: { id: existing.id }, data: clean(input) });
+    activity(this.logger, 'rsvp.edited', {
+      siteId: site.id,
+      rsvpId: existing.id,
+      response: input.response,
+      guests: input.guestCount,
+      responseChanged: existing.response !== input.response,
+    });
     return { id: existing.id };
   }
 
@@ -99,21 +109,26 @@ export class RsvpService {
         tx,
       );
     });
+    activity(this.logger, 'rsvp.removed', { siteId, userId, rsvpId: row.id });
   }
 
   /** A site guests can RSVP to right now: published, not locked, RSVP on and before its deadline. */
-  private async openSite(rawSlug: string) {
+  private async openSite(rawSlug: string, attempt: 'submit' | 'edit') {
     const site = await this.prisma.site.findFirst({
       where: { slug: normalizeSlug(rawSlug ?? ''), status: SiteStatus.PUBLISHED, deletedAt: null },
     });
     if (!site) throw new NotFoundException('Invitation not found');
 
     if (!isViewable(accessStateOf(site))) {
+      activity(this.logger, 'rsvp.rejected', { siteId: site.id, attempt, reason: 'locked' }, 'warn');
       throw new ForbiddenException('This invitation is waiting to be activated by its host.');
     }
 
     const content = parseContent(site.publishedContent);
-    if (!content.ok || !rsvpOpen(content.content)) throw new ForbiddenException('RSVPs are closed for this invitation.');
+    if (!content.ok || !rsvpOpen(content.content)) {
+      activity(this.logger, 'rsvp.rejected', { siteId: site.id, attempt, reason: content.ok ? 'closed' : 'content invalid' }, 'warn');
+      throw new ForbiddenException('RSVPs are closed for this invitation.');
+    }
     return site;
   }
 }

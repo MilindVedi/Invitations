@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { AuditActor, type Plan } from '@prisma/client';
 import { AppConfig } from '../../../config/config.module';
 import { AuditService } from '../../../shared/audit/audit.service';
+import { activity } from '../../../shared/logging/activity';
 import { formatRupees } from '../../../shared/mail/templates/site-templates';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 
@@ -28,6 +29,8 @@ export interface PlanView {
  */
 @Injectable()
 export class PlanService {
+  private readonly logger = new Logger(PlanService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
@@ -48,6 +51,7 @@ export class PlanService {
 
   async setPrice(amountMinor: bigint, actorUserId: string): Promise<PlanView> {
     if (amountMinor < MIN_PRICE_MINOR || amountMinor > MAX_PRICE_MINOR) {
+      activity(this.logger, 'billing.price_change_refused', { userId: actorUserId, reason: 'out of range' }, 'warn');
       throw new BadRequestException('The price must be between ₹1 and ₹1,00,000');
     }
     const plan = await this.current();
@@ -68,6 +72,12 @@ export class PlanService {
       );
       return row;
     });
+    activity(
+      this.logger,
+      'billing.price_changed',
+      { userId: actorUserId, plan: plan.key, fromMinor: plan.amountMinor, toMinor: amountMinor, currency: plan.currency },
+      'warn',
+    );
     return toView(updated);
   }
 }

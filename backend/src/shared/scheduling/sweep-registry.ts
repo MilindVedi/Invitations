@@ -1,4 +1,8 @@
 import { Global, Injectable, Logger, Module } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { activity, activityError } from '../logging/activity';
+import { runWithRequestContext } from '../logging/request-context';
+import { summariseSweepResult } from '../logging/safe-fields';
 
 /** A unit of periodic work: idempotent, safe to run every tick, never throws out. */
 export interface Sweep {
@@ -36,13 +40,25 @@ export class SweepRegistry {
     const results: Record<string, unknown> = {};
 
     for (const sweep of this.sweeps) {
-      try {
-        results[sweep.name] = await sweep.run();
-      } catch (cause) {
-        const message = cause instanceof Error ? cause.message : String(cause);
-        this.logger.error(`Sweep "${sweep.name}" failed: ${message}`);
-        results[sweep.name] = { error: message };
-      }
+      // Each sweep gets its own request id, so everything it logs — including
+      // the failures of single items — can be pulled up together.
+      await runWithRequestContext({ requestId: randomUUID() }, async () => {
+        const started = Date.now();
+        try {
+          results[sweep.name] = await sweep.run();
+          activity(this.logger, 'sweep.completed', {
+            sweep: sweep.name,
+            durationMs: Date.now() - started,
+            result: summariseSweepResult(results[sweep.name]),
+          });
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : String(cause);
+          activityError(this.logger, 'sweep.failed', cause, { sweep: sweep.name, durationMs: Date.now() - started });
+          // The response goes to the scheduler and to whoever triggered it by
+          // hand; it keeps the plain message, as before.
+          results[sweep.name] = { error: message };
+        }
+      });
     }
 
     return results;

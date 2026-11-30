@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, SiteStatus, type Occasion } from '@prisma/client';
 import { activity } from '../../../shared/logging/activity';
+import { issuePaths } from '../../../shared/logging/safe-fields';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { accessStateOf, type AccessState } from '../domain/access';
 import { parseContent, referencedMediaIds, rsvpOpen, type InvitationContent } from '../domain/content';
@@ -62,7 +63,7 @@ export class PublicSitesService {
     const site = await this.findPublished(rawSlug);
     const content = parseContent(site.publishedContent);
     if (!content.ok) {
-      this.logger.error(`Published content of site ${site.id} is invalid: ${content.issues.join('; ')}`);
+      activity(this.logger, 'site.published_content_invalid', { siteId: site.id, fields: issuePaths(content.issues) }, 'error');
       throw new NotFoundException('Invitation not found');
     }
 

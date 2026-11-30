@@ -59,6 +59,7 @@ export class AccountRecoveryService {
     const name = (input.name?.trim() || email.split('@')[0]).slice(0, 200);
 
     if (await this.prisma.user.findUnique({ where: { email } })) {
+      activity(this.logger, 'auth.signup_refused', { reason: 'email already registered', ip: context.ip }, 'warn');
       // Explicit: any signup form that refuses duplicates already reveals this.
       throw new ConflictException(
         'An account with this email already exists. Sign in instead, or use "Forgot password".',
@@ -77,6 +78,7 @@ export class AccountRecoveryService {
     const message = signupCodeEmail({ code, name: input.name?.trim() || undefined, expiresInMinutes: SIGNUP_CODE_TTL_MINUTES });
     await this.mail.send({ to: { email }, ...message, tag: 'signup-code' });
 
+    activity(this.logger, 'auth.signup_code_sent', { channel: 'email', ip: context.ip });
     return { channel: 'email', expiresInMinutes: SIGNUP_CODE_TTL_MINUTES };
   }
 
@@ -91,19 +93,25 @@ export class AccountRecoveryService {
   ): Promise<{ user: AuthenticatedUser; tokens: SessionTokens }> {
     const email = input.email.trim().toLowerCase();
 
-    const verified = await this.codes.consume({
-      purpose: VerificationPurpose.EMAIL_VERIFICATION,
-      subject: email,
-      code: input.code,
-    });
+    const verified = await this.codes
+      .consume({
+        purpose: VerificationPurpose.EMAIL_VERIFICATION,
+        subject: email,
+        code: input.code,
+      })
+      .catch((error: unknown) => {
+        activity(this.logger, 'auth.signup_verify_failed', { reason: 'code invalid or expired', ip: context.ip }, 'warn');
+        throw error;
+      });
 
     const { name, passwordHash } = verified.metadata as { name?: string; passwordHash?: string };
     if (!name || !passwordHash) {
-      this.logger.error(`EMAIL_VERIFICATION code for ${email} carried no signup details`);
+      activity(this.logger, 'auth.signup_verify_failed', { reason: 'code carried no signup details', ip: context.ip }, 'error');
       throw new ConflictException('That signup could not be completed. Please start again.');
     }
 
     if (await this.prisma.user.findUnique({ where: { email } })) {
+      activity(this.logger, 'auth.signup_verify_failed', { reason: 'email registered meanwhile', ip: context.ip }, 'warn');
       throw new ConflictException('An account with this email already exists. Sign in instead.');
     }
 
@@ -131,7 +139,7 @@ export class AccountRecoveryService {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (!user || user.status !== UserStatus.ACTIVE) {
-      this.logger.log('Password reset requested for an address with no resettable account');
+      activity(this.logger, 'auth.password_forgot_requested', { accountFound: false, ip: context.ip });
       return { channel: 'email', expiresInMinutes: RESET_CODE_TTL_MINUTES };
     }
 
@@ -151,16 +159,28 @@ export class AccountRecoveryService {
     });
     await this.mail.send({ to: { email }, ...message, tag: 'password-reset-code' });
 
+    activity(this.logger, 'auth.password_forgot_requested', {
+      accountFound: true,
+      userId: user.id,
+      firstPassword: user.passwordHash === null,
+      ip: context.ip,
+    });
     return { channel: 'email', expiresInMinutes: RESET_CODE_TTL_MINUTES };
   }
 
   /** Checks the code without consuming it, so the UI can validate before asking for the new password. */
-  async verifyResetCode(input: { email: string; code: string }): Promise<void> {
-    await this.codes.verify({
-      purpose: VerificationPurpose.PASSWORD_RESET,
-      subject: input.email.trim().toLowerCase(),
-      code: input.code,
-    });
+  async verifyResetCode(input: { email: string; code: string }, context: RequestContext = {}): Promise<void> {
+    const verified = await this.codes
+      .verify({
+        purpose: VerificationPurpose.PASSWORD_RESET,
+        subject: input.email.trim().toLowerCase(),
+        code: input.code,
+      })
+      .catch((error: unknown) => {
+        activity(this.logger, 'auth.reset_code_failed', { stage: 'verify', ip: context.ip }, 'warn');
+        throw error;
+      });
+    activity(this.logger, 'auth.reset_code_verified', { userId: verified.userId ?? undefined, ip: context.ip });
   }
 
   /**
@@ -173,10 +193,16 @@ export class AccountRecoveryService {
   ): Promise<{ user: AuthenticatedUser; tokens: SessionTokens }> {
     const email = input.email.trim().toLowerCase();
 
-    await this.codes.consume({ purpose: VerificationPurpose.PASSWORD_RESET, subject: email, code: input.code });
+    await this.codes
+      .consume({ purpose: VerificationPurpose.PASSWORD_RESET, subject: email, code: input.code })
+      .catch((error: unknown) => {
+        activity(this.logger, 'auth.reset_code_failed', { stage: 'reset', ip: context.ip }, 'warn');
+        throw error;
+      });
 
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.status !== UserStatus.ACTIVE) {
+      activity(this.logger, 'auth.password_reset_failed', { reason: 'account unavailable', ip: context.ip }, 'warn');
       throw new ConflictException('That account is no longer available.');
     }
 

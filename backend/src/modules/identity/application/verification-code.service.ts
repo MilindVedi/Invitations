@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma, VerificationPurpose } from '@prisma/client';
 import { randomBytes, randomInt } from 'node:crypto';
+import { activity } from '../../../shared/logging/activity';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { PasswordHasher } from '../domain/password-hasher.port';
 
@@ -100,7 +101,7 @@ export class VerificationCodeService {
     purpose: VerificationPurpose;
     subject: string;
     code: string;
-  }): Promise<void> {
+  }): Promise<{ userId: string | null }> {
     const rejected = (): never => {
       throw new BadRequestException('That code is invalid or has expired.');
     };
@@ -122,9 +123,7 @@ export class VerificationCodeService {
         where: { id: record.id },
         data: { consumedAt: new Date() },
       });
-      this.logger.warn(
-        `Verification code for ${input.purpose}/${input.subject} exhausted its attempts`,
-      );
+      activity(this.logger, 'auth.code_exhausted', { purpose: input.purpose, codeId: record.id, userId: record.userId ?? undefined }, 'warn');
       return rejected();
     }
 
@@ -133,8 +132,16 @@ export class VerificationCodeService {
         where: { id: record.id },
         data: { attempts: { increment: 1 } },
       });
+      activity(
+        this.logger,
+        'auth.code_attempt_failed',
+        { purpose: input.purpose, codeId: record.id, userId: record.userId ?? undefined, attempts: record.attempts + 1, maxAttempts: record.maxAttempts },
+        'warn',
+      );
       return rejected();
     }
+
+    return { userId: record.userId };
   }
 
   /**
@@ -170,9 +177,7 @@ export class VerificationCodeService {
         where: { id: record.id },
         data: { consumedAt: new Date() },
       });
-      this.logger.warn(
-        `Verification code for ${input.purpose}/${input.subject} exhausted its attempts`,
-      );
+      activity(this.logger, 'auth.code_exhausted', { purpose: input.purpose, codeId: record.id, userId: record.userId ?? undefined }, 'warn');
       return rejected();
     }
 
@@ -181,6 +186,12 @@ export class VerificationCodeService {
         where: { id: record.id },
         data: { attempts: { increment: 1 } },
       });
+      activity(
+        this.logger,
+        'auth.code_attempt_failed',
+        { purpose: input.purpose, codeId: record.id, userId: record.userId ?? undefined, attempts: record.attempts + 1, maxAttempts: record.maxAttempts },
+        'warn',
+      );
       return rejected();
     }
 

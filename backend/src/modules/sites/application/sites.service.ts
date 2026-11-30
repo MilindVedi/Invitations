@@ -9,6 +9,7 @@ import { AuditActor, Prisma, SiteStatus, type Site, type Template } from '@prism
 import { AppConfig } from '../../../config/config.module';
 import { AuditService } from '../../../shared/audit/audit.service';
 import { activity } from '../../../shared/logging/activity';
+import { changedKeys, issuePaths } from '../../../shared/logging/safe-fields';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { accessStateOf, trialEndOnPublish, type AccessState } from '../domain/access';
 import {
@@ -102,7 +103,7 @@ export class SitesService {
     const parsed = parseContent(template.defaultContent);
     if (!parsed.ok) {
       // A seed bug, not a user error — the domain spec checks every default.
-      this.logger.error(`Template ${template.key} has invalid default content: ${parsed.issues.join('; ')}`);
+      activity(this.logger, 'site.template_defaults_invalid', { template: template.key, fields: issuePaths(parsed.issues) }, 'error');
       throw new ConflictException('That template is temporarily unavailable.');
     }
 
@@ -149,15 +150,23 @@ export class SitesService {
     const site = await this.findOwnedOrThrow(userId, siteId);
     const data: Prisma.SiteUncheckedUpdateInput = {};
 
+    const changed: string[] = [];
+    let sections: string[] = [];
+    let templateChange: { from: string; to: string } | null = null;
+
     if (input.title !== undefined) {
       const title = input.title.trim();
       if (!title) throw new BadRequestException('Give your site a name.');
       data.title = title.slice(0, 200);
+      if (data.title !== site.title) changed.push('title');
     }
 
     if (input.slug !== undefined) {
       const slug = normalizeSlug(input.slug);
-      if (slug !== site.slug) data.slug = await this.requireAvailableSlug(slug, site.id);
+      if (slug !== site.slug) {
+        data.slug = await this.requireAvailableSlug(slug, site.id);
+        changed.push('slug');
+      }
     }
 
     if (input.templateKey !== undefined && input.templateKey !== site.template.key) {
@@ -166,12 +175,19 @@ export class SitesService {
       // Content is shared across templates, so switching keeps everything typed.
       data.templateId = template.id;
       data.occasion = template.occasion;
+      changed.push('template');
+      templateChange = { from: site.template.key, to: template.key };
     }
 
     if (input.content !== undefined) {
       const parsed = parseContent(input.content);
-      if (!parsed.ok) throw new BadRequestException({ message: 'Some details need fixing.', issues: parsed.issues });
+      if (!parsed.ok) {
+        activity(this.logger, 'site.save_rejected', { siteId: site.id, userId, fields: issuePaths(parsed.issues) }, 'warn');
+        throw new BadRequestException({ message: 'Some details need fixing.', issues: parsed.issues });
+      }
       await this.assertMediaBelongToSite(site.id, referencedMediaIds(parsed.content));
+      sections = changedKeys(site.content, parsed.content);
+      if (sections.length > 0) changed.push('content');
       data.content = parsed.content as Prisma.InputJsonValue;
       data.eventDate = primaryEventDate(parsed.content);
     }
@@ -198,9 +214,17 @@ export class SitesService {
         }
         return tx.site.update({ where: { id: site.id }, data, include: SITE_INCLUDE });
       });
+      activity(this.logger, 'site.updated', { siteId: site.id, userId, changed, sections });
+      if (data.slug !== undefined && data.slug !== site.slug) {
+        activity(this.logger, 'site.slug_changed', { siteId: site.id, userId, from: site.slug, to: data.slug });
+      }
+      if (templateChange) activity(this.logger, 'site.template_switched', { siteId: site.id, userId, ...templateChange });
       return this.toDetail(updated);
     } catch (error) {
-      if (isUniqueViolation(error)) throw new ConflictException('That address was just taken. Please choose another.');
+      if (isUniqueViolation(error)) {
+        activity(this.logger, 'site.save_conflict', { siteId: site.id, userId, reason: 'address taken' }, 'warn');
+        throw new ConflictException('That address was just taken. Please choose another.');
+      }
       throw error;
     }
   }
@@ -213,10 +237,16 @@ export class SitesService {
     const site = await this.findOwnedOrThrow(userId, siteId);
 
     const parsed = parseContent(site.content);
-    if (!parsed.ok) throw new BadRequestException({ message: 'Some details need fixing.', issues: parsed.issues });
+    if (!parsed.ok) {
+      activity(this.logger, 'site.publish_refused', { siteId: site.id, userId, problems: issuePaths(parsed.issues) }, 'warn');
+      throw new BadRequestException({ message: 'Some details need fixing.', issues: parsed.issues });
+    }
 
     const problems = publishProblems(parsed.content);
-    if (problems.length) throw new BadRequestException({ message: 'Almost there!', issues: problems });
+    if (problems.length) {
+      activity(this.logger, 'site.publish_refused', { siteId: site.id, userId, problems: publishProblemCodes(parsed.content) }, 'warn');
+      throw new BadRequestException({ message: 'Almost there!', issues: problems });
+    }
 
     await this.assertMediaBelongToSite(site.id, referencedMediaIds(parsed.content));
 
@@ -343,7 +373,7 @@ export class SitesService {
   private toDetail(site: SiteWithRelations): SiteDetail {
     const parsed = parseContent(site.content);
     if (!parsed.ok) {
-      this.logger.error(`Site ${site.id} holds invalid content: ${parsed.issues.join('; ')}`);
+      activity(this.logger, 'site.content_invalid', { siteId: site.id, fields: issuePaths(parsed.issues) }, 'error');
       throw new ConflictException('This site could not be loaded. Please contact support.');
     }
     return { ...this.toView(site), content: parsed.content };
@@ -372,6 +402,14 @@ export class SitesService {
       throw new BadRequestException('Some photos in this invitation no longer exist. Please re-select them.');
     }
   }
+}
+
+/** Stable codes for the reasons publishing is refused (the messages are user-facing text). */
+function publishProblemCodes(content: InvitationContent): string[] {
+  const codes: string[] = [];
+  if (!content.hero.title) codes.push('hero.title_missing');
+  if (content.events.length === 0) codes.push('events_missing');
+  return codes;
 }
 
 function isUniqueViolation(error: unknown): boolean {

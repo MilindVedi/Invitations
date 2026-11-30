@@ -25,7 +25,8 @@ export class CatalogueSyncService implements OnApplicationBootstrap {
     this.logger.log(
       `Catalogue synced: ${result.templates} templates` +
         (result.retired ? `, ${result.retired} retired` : '') +
-        (result.planCreated ? ', activation plan created' : ''),
+        (result.planCreated ? ', activation plan created' : '') +
+        (result.testPlanCreated ? ', payment-test plan created' : ''),
     );
   }
 }

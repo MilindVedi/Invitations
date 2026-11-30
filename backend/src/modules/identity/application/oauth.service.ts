@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, HttpException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { OAuthProvider, UserStatus, VerificationPurpose } from '@prisma/client';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { AppConfig } from '../../../config/config.module';
 import { activity } from '../../../shared/logging/activity';
+import { errorSummary } from '../../../shared/logging/safe-fields';
+import { redactSecrets } from '../../../shared/logging/redact';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { GoogleOAuthClient, type GoogleIdentity } from '../infrastructure/google-oauth.client';
 import {
@@ -49,21 +51,47 @@ export class OAuthService {
   ) {}
 
   startGoogle(input: { redirect?: string }): string {
-    if (!this.google.isEnabled) throw new BadRequestException('Google sign-in is not enabled.');
+    if (!this.google.isEnabled) {
+      activity(this.logger, 'auth.google_failed', { stage: 'start', reason: 'google sign-in disabled' }, 'warn');
+      throw new BadRequestException('Google sign-in is not enabled.');
+    }
 
-    return this.google.buildConsentUrl(
+    const url = this.google.buildConsentUrl(
       this.signState({
         redirect: this.resolveRedirect(input.redirect),
         nonce: randomBytes(16).toString('base64url'),
         iat: Date.now(),
       }),
     );
+    activity(this.logger, 'auth.google_started', {});
+    return url;
   }
 
   async completeGoogle(input: { code: string; state: string }, context: RequestContext): Promise<string> {
-    const state = this.verifyState(input.state);
-    const identity = await this.google.exchangeCode(input.code);
-    const user = await this.resolveUser(identity);
+    let stage = 'state';
+    let user: AuthenticatedUser;
+    let state: OAuthState;
+    try {
+      state = this.verifyState(input.state);
+      stage = 'google exchange';
+      const identity = await this.google.exchangeCode(input.code);
+      stage = 'account';
+      user = await this.resolveUser(identity);
+    } catch (cause) {
+      // The message of an HttpException is our own text for the user; anything
+      // else is cleaned before it is written.
+      activity(
+        this.logger,
+        'auth.google_failed',
+        {
+          stage,
+          reason: cause instanceof HttpException ? String(cause.message).slice(0, 120) : errorSummary(cause, redactSecrets),
+          ip: context.ip,
+        },
+        cause instanceof HttpException ? 'warn' : 'error',
+      );
+      throw cause;
+    }
 
     const handoff = await this.codes.issue({
       purpose: VerificationPurpose.OAUTH_HANDOFF,
@@ -74,6 +102,7 @@ export class OAuthService {
       ip: context.ip ?? null,
     });
 
+    activity(this.logger, 'auth.google_callback_completed', { userId: user.id, ip: context.ip });
     const url = new URL(state.redirect);
     url.searchParams.set('code', `${user.id}.${handoff}`);
     return url.toString();
@@ -83,7 +112,10 @@ export class OAuthService {
     handoffCode: string,
     context: RequestContext,
   ): Promise<{ user: AuthenticatedUser; tokens: SessionTokens }> {
-    const invalid = () => new UnauthorizedException('That sign-in link is invalid or has expired.');
+    const invalid = (reason = 'invalid or expired code') => {
+      activity(this.logger, 'auth.google_exchange_failed', { reason, ip: context.ip }, 'warn');
+      return new UnauthorizedException('That sign-in link is invalid or has expired.');
+    };
 
     const separator = handoffCode.indexOf('.');
     if (separator <= 0) throw invalid();
@@ -100,8 +132,9 @@ export class OAuthService {
     }
 
     const user = await this.auth.findAuthenticatedUser(userId);
-    if (!user) throw invalid();
+    if (!user) throw invalid('account not active');
 
+    activity(this.logger, 'auth.google_exchanged', { userId: user.id, ip: context.ip });
     return { user, tokens: await this.auth.startSessionFor(user, context) };
   }
 
@@ -134,7 +167,10 @@ export class OAuthService {
     });
 
     if (linked) {
-      if (linked.user.status !== UserStatus.ACTIVE) throw new UnauthorizedException('This account is not active');
+      if (linked.user.status !== UserStatus.ACTIVE) {
+        activity(this.logger, 'auth.login_failed', { method: 'google', userId: linked.userId, reason: 'account not active' }, 'warn');
+        throw new UnauthorizedException('This account is not active');
+      }
 
       const [, user] = await this.prisma.$transaction([
         this.prisma.oAuthAccount.update({ where: { id: linked.id }, data: { lastLoginAt: now } }),
@@ -148,6 +184,7 @@ export class OAuthService {
     }
 
     if (!identity.emailVerified) {
+      activity(this.logger, 'auth.login_failed', { method: 'google', reason: 'google email not verified' }, 'warn');
       throw new BadRequestException(
         'Google has not verified that email address, so it cannot be used to sign in. Please use another account.',
       );
@@ -156,7 +193,10 @@ export class OAuthService {
     const existing = await this.prisma.user.findUnique({ where: { email: identity.email } });
 
     if (existing) {
-      if (existing.status !== UserStatus.ACTIVE) throw new UnauthorizedException('This account is not active');
+      if (existing.status !== UserStatus.ACTIVE) {
+        activity(this.logger, 'auth.login_failed', { method: 'google', userId: existing.id, reason: 'account not active' }, 'warn');
+        throw new UnauthorizedException('This account is not active');
+      }
 
       // Linking, not creating: the person already has an email account and is
       // now also signing in with Google. Two accounts for one human is what
@@ -180,6 +220,7 @@ export class OAuthService {
           },
         }),
       ]);
+      activity(this.logger, 'auth.google_linked', { userId: user.id });
       activity(this.logger, 'auth.login', { method: 'google', userId: user.id, linkedGoogleToExistingAccount: true });
       return toAuthenticatedUser(user);
     }
@@ -216,7 +257,8 @@ export class OAuthService {
     const allowed = this.config.get('OAUTH_ALLOWED_REDIRECTS');
     if (!requested) return allowed[0];
     if (!allowed.includes(requested)) {
-      this.logger.warn(`Rejected OAuth redirect to non-allowlisted target: ${requested}`);
+      // Only the host: the rest of an attacker-chosen URL has no place in a log.
+      activity(this.logger, 'auth.google_failed', { stage: 'start', reason: 'redirect not allowlisted', host: hostOf(requested) }, 'warn');
       throw new BadRequestException('That sign-in redirect target is not allowed.');
     }
     return requested;
@@ -238,12 +280,15 @@ export class OAuthService {
     const presented = Buffer.from(raw.slice(separator + 1), 'utf8');
     const expected = Buffer.from(this.stateSignature(payload), 'utf8');
     if (presented.length !== expected.length || !timingSafeEqual(presented, expected)) {
-      this.logger.warn('Rejected an OAuth callback with a tampered state parameter');
+      activity(this.logger, 'auth.google_failed', { stage: 'state', reason: 'state signature mismatch' }, 'warn');
       throw failed();
     }
 
     const state = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as OAuthState;
-    if (!state.iat || Date.now() - state.iat > STATE_MAX_AGE_MS) throw failed();
+    if (!state.iat || Date.now() - state.iat > STATE_MAX_AGE_MS) {
+      activity(this.logger, 'auth.google_failed', { stage: 'state', reason: 'state expired' }, 'warn');
+      throw failed();
+    }
 
     // Re-checked on the way back: the allowlist may have changed meanwhile.
     state.redirect = this.resolveRedirect(state.redirect);
@@ -252,5 +297,13 @@ export class OAuthService {
 
   private stateSignature(payload: string): string {
     return createHmac('sha256', this.config.get('OAUTH_STATE_SECRET')).update(payload).digest('base64url');
+  }
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.slice(0, 100);
+  } catch {
+    return 'invalid url';
   }
 }

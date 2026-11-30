@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Request } from 'express';
+import { activity } from '../../shared/logging/activity';
 
 /**
  * Set by every frontend's middleware (main-web, pdf-web, web) on each request
@@ -34,7 +35,13 @@ export class InternalOnlyGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
 
     if (request.headers[VIA_FRONTEND_HEADER] !== undefined) {
-      this.logger.warn(`Refused ${request.method} ${request.originalUrl} arriving through a frontend proxy`);
+      // Path only: a query string is not logged anywhere.
+      activity(
+        this.logger,
+        'http.internal_refused',
+        { method: request.method, path: request.originalUrl.split('?')[0], reason: 'arrived through a frontend proxy' },
+        'warn',
+      );
       throw new NotFoundException();
     }
 

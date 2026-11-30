@@ -99,8 +99,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Check a password code without consuming it' })
-  async verifyResetCode(@Body() dto: VerifyResetCodeDto): Promise<{ valid: true }> {
-    await this.recovery.verifyResetCode(dto);
+  async verifyResetCode(@Body() dto: VerifyResetCodeDto, @Req() request: Request): Promise<{ valid: true }> {
+    await this.recovery.verifyResetCode(dto, contextOf(request));
     return { valid: true };
   }
 

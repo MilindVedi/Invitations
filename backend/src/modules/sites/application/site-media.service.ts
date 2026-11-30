@@ -9,6 +9,9 @@ import {
 import { AuditActor, type SiteMedia } from '@prisma/client';
 import { AppConfig } from '../../../config/config.module';
 import { AuditService } from '../../../shared/audit/audit.service';
+import { activity } from '../../../shared/logging/activity';
+import { errorSummary } from '../../../shared/logging/safe-fields';
+import { redactSecrets } from '../../../shared/logging/redact';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { StorageService } from '../../storage/application/storage.service';
 import { objectRefOf } from '../../storage/domain/storage-provider.port';
@@ -74,11 +77,18 @@ export class SiteMediaService {
 
     const maxBytes = this.config.get('MAX_IMAGE_UPLOAD_SIZE_MB') * 1024 * 1024;
     if (file.size > maxBytes) {
+      activity(this.logger, 'media.upload_refused', { siteId: site.id, userId, reason: 'too large', sizeBytes: file.size }, 'warn');
       throw new PayloadTooLargeException(`Photos can be at most ${this.config.get('MAX_IMAGE_UPLOAD_SIZE_MB')} MB.`);
     }
 
     const kind = sniffImage(file.buffer);
     if (!kind) {
+      activity(
+        this.logger,
+        'media.upload_refused',
+        { siteId: site.id, userId, reason: looksLikeHeic(file.buffer) ? 'heic' : 'unsupported type', sizeBytes: file.size },
+        'warn',
+      );
       throw new BadRequestException(
         looksLikeHeic(file.buffer)
           ? 'HEIC photos are not supported by most browsers. Please upload a JPEG or PNG.'
@@ -88,19 +98,31 @@ export class SiteMediaService {
 
     const count = await this.prisma.siteMedia.count({ where: { siteId: site.id, deletedAt: null } });
     if (count >= this.config.get('MAX_MEDIA_PER_SITE')) {
+      activity(this.logger, 'media.upload_refused', { siteId: site.id, userId, reason: 'photo limit reached', count }, 'warn');
       throw new ConflictException(
         `A site can hold up to ${this.config.get('MAX_MEDIA_PER_SITE')} photos. Remove one to add another.`,
       );
     }
 
-    const stored = await this.storage.upload({
-      content: file.buffer,
-      // The extension comes from the sniffed type, not the uploader's filename.
-      originalFilename: `photo${kind.extension}`,
-      mimeType: kind.mimeType,
-      visibility: 'PUBLIC',
-      keyPrefix: `sites/${site.id}`,
-    });
+    let stored: Awaited<ReturnType<StorageService['upload']>>;
+    try {
+      stored = await this.storage.upload({
+        content: file.buffer,
+        // The extension comes from the sniffed type, not the uploader's filename.
+        originalFilename: `photo${kind.extension}`,
+        mimeType: kind.mimeType,
+        visibility: 'PUBLIC',
+        keyPrefix: `sites/${site.id}`,
+      });
+    } catch (cause) {
+      activity(
+        this.logger,
+        'media.upload_failed',
+        { siteId: site.id, userId, sizeBytes: file.size, mimeType: kind.mimeType, error: errorSummary(cause, redactSecrets) },
+        'error',
+      );
+      throw cause;
+    }
 
     const media = await this.prisma.siteMedia.create({
       data: {
@@ -115,6 +137,13 @@ export class SiteMediaService {
       },
     });
 
+    activity(this.logger, 'media.uploaded', {
+      siteId: site.id,
+      userId,
+      mediaId: media.id,
+      sizeBytes: media.sizeBytes,
+      mimeType: media.mimeType,
+    });
     return this.toView(media);
   }
 
@@ -135,6 +164,7 @@ export class SiteMediaService {
     const media = await this.prisma.siteMedia.findFirst({ where: { id: mediaId, siteId, deletedAt: null } });
     if (!media) throw new NotFoundException('Photo not found');
     await this.archive(media, { actor: AuditActor.USER, actorUserId: userId, reason: 'photo removed' });
+    activity(this.logger, 'media.removed', { siteId, userId, mediaId: media.id });
   }
 
   /** Every live photo of a site, archived — when the site itself is deleted. */
@@ -143,6 +173,7 @@ export class SiteMediaService {
     for (const row of rows) {
       await this.archive(row, { actor: AuditActor.USER, actorUserId, reason: 'site deleted' });
     }
+    if (rows.length > 0) activity(this.logger, 'media.archived_with_site', { siteId, userId: actorUserId, count: rows.length });
   }
 
   /**
@@ -160,8 +191,11 @@ export class SiteMediaService {
     try {
       to = await this.storage.archive(from, row.originalFilename, `trash/sites/${row.siteId}`);
     } catch (cause) {
-      this.logger.error(
-        `Could not archive ${row.bucket}/${row.objectKey}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      activity(
+        this.logger,
+        'media.archive_failed',
+        { siteId: row.siteId, mediaId: row.id, bucket: row.bucket, error: errorSummary(cause, redactSecrets) },
+        'error',
       );
     }
 

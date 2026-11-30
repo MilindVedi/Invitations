@@ -49,6 +49,9 @@ export type MailProviderName = 'log' | 'smtp' | 'resend' | 'msg91';
  * about our mail account.
  */
 export class MailDeliveryError extends Error {
+  /** The provider's HTTP status, when it answered at all — logged, never shown to a user. */
+  status?: number;
+
   constructor(
     message: string,
     readonly provider: MailProviderName,
@@ -68,6 +71,9 @@ export class MailDeliveryError extends Error {
  * outgrowing the free tier?" rather than burying it among genuine errors.
  */
 export class MailQuotaExceededError extends Error {
+  /** The provider's HTTP status, when it answered at all. */
+  status?: number;
+
   constructor(
     message: string,
     readonly provider: MailProviderName,

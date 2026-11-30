@@ -89,7 +89,7 @@ export class Msg91MailAdapter extends MailProvider {
     const body = (await response.json().catch(() => null)) as Msg91EmailResponse | null;
 
     if (!response.ok || body?.hasError || body?.status === 'fail') {
-      throw classify(describeError(body, response.status), this.name);
+      throw Object.assign(classify(describeError(body, response.status), this.name), { status: response.status });
     }
 
     return { messageId: body?.data?.unique_id ?? 'unknown', provider: this.name };

@@ -9,13 +9,16 @@ import {
 import { AuditActor, OrderStatus, PaymentStatus, Prisma, SiteStatus, type Order, type Payment } from '@prisma/client';
 import { AppConfig } from '../../../config/config.module';
 import { AuditService } from '../../../shared/audit/audit.service';
-import { activity } from '../../../shared/logging/activity';
+import { activity, activityError } from '../../../shared/logging/activity';
+import { errorSummary } from '../../../shared/logging/safe-fields';
+import { redactSecrets } from '../../../shared/logging/redact';
 import { MailService } from '../../../shared/mail/application/mail.service';
 import { activationReceiptEmail, formatRupees, refundEmail } from '../../../shared/mail/templates/site-templates';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { PaymentProvider, type PaymentWebhookEvent } from '../../payments/domain/payment-provider.port';
 import { SiteUrls } from '../../sites/application/site-urls';
 import { SitesService } from '../../sites/application/sites.service';
+import { PAYMENT_TEST_PLAN_KEY } from '../domain/plans';
 
 export function orderNumberOf(order: Pick<Order, 'number'>): string {
   return `WM-${String(order.number).padStart(6, '0')}`;
@@ -59,6 +62,7 @@ type SettleSource = 'checkout' | 'webhook' | 'reconciliation';
 
 /** A pending order this recent is handed back instead of opening a second one (double clicks, a reopened tab). */
 const REUSE_PENDING_ORDER_MS = 30 * 60_000;
+
 
 /**
  * The one-time activation payment — modelled on JSMF's PaymentService, which
@@ -132,13 +136,32 @@ export class ActivationService {
     }
 
     const plan = await this.currentPlan();
+    return this.openCheckout(user, plan, { id: site.id, slug: site.slug });
+  }
 
+  /** Starts (or resumes) the admin's ₹1 payment test. See PAYMENT_TEST_PLAN_KEY. */
+  async startTestCheckout(user: { id: string; name: string; email: string }): Promise<CheckoutSession> {
+    const plan = await this.prisma.plan.findUnique({ where: { key: PAYMENT_TEST_PLAN_KEY } });
+    if (!plan) throw new ServiceUnavailableException('The payment test is not set up yet. Restart the API to sync its plan.');
+    return this.openCheckout(user, plan, null);
+  }
+
+  /**
+   * The order and provider order behind a checkout, shared by activation and
+   * the payment test so the test exercises exactly the code real buyers use.
+   */
+  private async openCheckout(
+    user: { id: string; name: string; email: string },
+    plan: { id: string; name: string; amountMinor: bigint; currency: string },
+    site: { id: string; slug: string } | null,
+  ): Promise<CheckoutSession> {
     // A second click, or the same buyer coming back within half an hour, gets
     // the checkout already open — one Razorpay order per intent, so the same
     // site is not paid for twice by accident.
     const reusable = await this.prisma.order.findFirst({
       where: {
-        siteId: site.id,
+        siteId: site?.id ?? null,
+        planId: plan.id,
         userId: user.id,
         status: OrderStatus.PENDING,
         amountMinor: plan.amountMinor,
@@ -150,7 +173,7 @@ export class ActivationService {
     });
     const open = reusable?.payments[0];
     if (reusable && open && (await this.providerStillHas(open.providerOrderId, reusable))) {
-      activity(this.logger, 'checkout.reused', { orderNumber: orderNumberOf(reusable), siteId: site.id, userId: user.id });
+      activity(this.logger, 'checkout.reused', { orderNumber: orderNumberOf(reusable), siteId: site?.id ?? null, userId: user.id });
       return {
         orderId: reusable.id,
         orderNumber: orderNumberOf(reusable),
@@ -170,7 +193,7 @@ export class ActivationService {
     const order = await this.prisma.order.create({
       data: {
         userId: user.id,
-        siteId: site.id,
+        siteId: site?.id ?? null,
         planId: plan.id,
         planName: plan.name,
         buyerName: user.name,
@@ -192,7 +215,7 @@ export class ActivationService {
         amountMinor: order.amountMinor,
         currency: order.currency,
         customerEmail: user.email,
-        notes: { site_id: site.id, site_slug: site.slug },
+        notes: site ? { site_id: site.id, site_slug: site.slug } : { purpose: 'payment_test' },
       });
     } catch (error) {
       // The buyer sees "could not start the payment"; this line says why —
@@ -200,7 +223,7 @@ export class ActivationService {
       activity(
         this.logger,
         'checkout.provider_error',
-        { orderNumber, userId: user.id, siteId: site.id, reason: error instanceof Error ? error.message : String(error) },
+        { orderNumber, userId: user.id, siteId: site?.id ?? null, reason: error instanceof Error ? error.message : String(error) },
         'error',
       );
       throw error;
@@ -218,7 +241,7 @@ export class ActivationService {
 
     activity(this.logger, 'checkout.started', {
       orderNumber,
-      siteId: site.id,
+      siteId: site?.id ?? null,
       userId: user.id,
       amountMinor: order.amountMinor,
       providerOrderId: providerOrder.providerOrderId,
@@ -341,7 +364,7 @@ export class ActivationService {
       // redelivery is the retry. Every handler below is idempotent.
       const seen = await this.prisma.paymentWebhookEvent.findUnique({ where: key, select: { processedAt: true } });
       if (seen?.processedAt) return { processed: false, duplicate: true };
-      this.logger.warn(`Webhook ${event.eventId} (${event.eventType}) redelivered before it was processed — retrying it`);
+      activity(this.logger, 'webhook.retrying', { eventId: event.eventId, eventType: event.eventType }, 'warn');
     }
 
     try {
@@ -353,12 +376,11 @@ export class ActivationService {
       // The row stays with the reason, so a failure is visible and replayable
       // rather than vanishing into a log line.
       await this.prisma.paymentWebhookEvent.update({ where: key, data: { error: reason.slice(0, 1000) } });
-      activity(
-        this.logger,
-        'webhook.failed',
-        { eventId: event.eventId, eventType: event.eventType, providerOrderId: event.providerOrderId, reason },
-        'error',
-      );
+      activityError(this.logger, 'webhook.failed', cause, {
+        eventId: event.eventId,
+        eventType: event.eventType,
+        providerOrderId: event.providerOrderId,
+      });
       throw cause;
     }
   }
@@ -381,7 +403,7 @@ export class ActivationService {
           activity(
             this.logger,
             'webhook.foreign_payment_ignored',
-            { eventId: event.eventId, providerOrderId: event.providerOrderId, reason: error.message },
+            { eventId: event.eventId, providerOrderId: event.providerOrderId, reason: errorSummary(error, redactSecrets) },
             'warn',
           );
           return;
@@ -429,7 +451,11 @@ export class ActivationService {
         activity(
           this.logger,
           'payment.failed',
-          { providerOrderId: event.providerOrderId, errorCode: event.errorCode, errorDescription: event.errorDescription },
+          {
+            providerOrderId: event.providerOrderId,
+            errorCode: event.errorCode,
+            errorDescription: event.errorDescription ? redactSecrets(event.errorDescription).slice(0, 200) : undefined,
+          },
           'warn',
         );
         return;
@@ -461,7 +487,7 @@ export class ActivationService {
       throw new ForeignProviderOrderError(`Provider order ${providerOrderId} carries no welcomeme_order_id — not a WelcomeMe checkout`);
     }
 
-    this.logger.warn(`No payments row for provider order ${providerOrderId} — rebuilding it from the provider`);
+    activity(this.logger, 'payment.record_rebuilt', { providerOrderId }, 'warn');
 
     return this.prisma.$transaction(async (tx) => {
       // provider_order_id is UNIQUE, but locking the order first makes two
@@ -560,7 +586,7 @@ export class ActivationService {
       order.status === OrderStatus.PARTIALLY_REFUNDED ||
       payment.status === PaymentStatus.REFUNDED
     ) {
-      this.logger.warn(`Ignoring settlement of ${orderNumberOf(order)} via ${source}: it is already refunded`);
+      activity(this.logger, 'payment.settlement_ignored', { orderNumber: orderNumberOf(order), source, reason: 'already refunded' }, 'warn');
       return false;
     }
 
@@ -668,7 +694,10 @@ export class ActivationService {
       publicUrl: this.urls.publicUrl(order.site.slug),
     });
     // Best effort: the activation already happened; a bounced receipt must not undo it.
-    await this.mail.sendBestEffort({ to: { email: order.user.email, name: order.user.name }, ...message, tag: 'activation-receipt' });
+    const receipt = await this.mail.sendBestEffort({ to: { email: order.user.email, name: order.user.name }, ...message, tag: 'activation-receipt' });
+    if (!receipt.delivered) {
+      activity(this.logger, 'payment.receipt_not_delivered', { orderNumber: orderNumberOf(order), siteId: order.siteId, reason: receipt.reason }, 'warn');
+    }
   }
 
   /**
@@ -799,7 +828,10 @@ export class ActivationService {
       activationRemoved,
       dashboardUrl: order.siteId ? this.urls.dashboardUrl(order.siteId) : this.urls.dashboardHomeUrl(),
     });
-    await this.mail.sendBestEffort({ to: { email: order.user.email, name: order.user.name }, ...message, tag: 'refund-confirmation' });
+    const confirmation = await this.mail.sendBestEffort({ to: { email: order.user.email, name: order.user.name }, ...message, tag: 'refund-confirmation' });
+    if (!confirmation.delivered) {
+      activity(this.logger, 'payment.refund_email_not_delivered', { orderNumber: orderNumberOf(order), reason: confirmation.reason }, 'warn');
+    }
   }
 
   /**
@@ -835,7 +867,7 @@ export class ActivationService {
           );
           if (remote) {
             captured = true;
-            this.logger.warn(`Reconciliation found an unsettled capture on ${orderNumberOf(order)} — settling it now`);
+            activity(this.logger, 'reconciliation.capture_found', { orderNumber: orderNumberOf(order) }, 'warn');
             if (
               await this.settle(
                 payment,
@@ -859,14 +891,17 @@ export class ActivationService {
       } catch (cause) {
         // One unreachable order must not stop the sweep reaching the others.
         errored += 1;
-        this.logger.error(
-          `Reconciliation of ${orderNumberOf(order)} failed: ${cause instanceof Error ? cause.message : String(cause)}`,
-        );
+        activityError(this.logger, 'reconciliation.order_failed', cause, { orderNumber: orderNumberOf(order) });
       }
     }
 
     if (orders.length) {
-      this.logger.log(`Reconciliation: ${orders.length} checked, ${settled} settled, ${expired} expired, ${errored} errored`);
+      activity(
+        this.logger,
+        'reconciliation.completed',
+        { checked: orders.length, settled, expired, errored },
+        errored > 0 ? 'warn' : 'log',
+      );
     }
     return { checked: orders.length, settled, expired, errored };
   }

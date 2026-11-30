@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { LegalAcceptanceContext, LegalDocumentType, LegalVersionStatus, Prisma, UserStatus } from '@prisma/client';
+import { activity } from '../../../shared/logging/activity';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ACCEPTABLE_DOCUMENTS, ACCEPTANCE_KIND, REQUIRED_DOCUMENTS, versionOrder } from '../domain/legal-document';
 import { LegalDocumentsService } from './legal-documents.service';
@@ -38,6 +39,7 @@ export interface RequestMeta {
 export class LegalAcceptanceService {
   /** Users found to have nothing pending, until when — so the guard costs no query per request. */
   private readonly clear = new Map<string, number>();
+  private readonly logger = new Logger(LegalAcceptanceService.name);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -167,6 +169,12 @@ export class LegalAcceptanceService {
       });
       recorded.push({ type, version: live.version!, acceptedAt: row.acceptedAt });
     }
+    activity(this.logger, 'legal.accepted', {
+      userId,
+      context: input.context,
+      orderId: input.orderId,
+      documents: recorded.map((r) => `${r.type}@${r.version}`),
+    });
     return { recorded };
   }
 

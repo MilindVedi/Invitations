@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { AuditActor } from '@prisma/client';
 import { AuditService } from '../../../shared/audit/audit.service';
+import { activity } from '../../../shared/logging/activity';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 
 /** The `platform_settings` key for mandatory acceptance. Absent = off. */
@@ -16,6 +17,7 @@ const CACHE_TTL_MS = 30_000;
  */
 @Injectable()
 export class LegalSettingsService {
+  private readonly logger = new Logger(LegalSettingsService.name);
   private cached: { value: boolean; expires: number } | null = null;
 
   constructor(
@@ -55,6 +57,7 @@ export class LegalSettingsService {
       }
     });
     this.cached = { value, expires: Date.now() + CACHE_TTL_MS };
+    activity(this.logger, 'legal.acceptance_required_changed', { userId: actorUserId, required: value }, 'warn');
     return value;
   }
 }

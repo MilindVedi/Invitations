@@ -158,6 +158,31 @@ column, left-aligned so it reads against the panel.
 - The field is ~1,800 rects in the server HTML (the phone renders ~420 of them; the rest are `display:none`
   below 640px). It is a client component only so the RSC payload carries its few props, not the stitches.
 
+## Photo in the pattern (optional)
+
+The owner can set one of their photos into the bagh itself (`hero.patternMediaId` → `KitModel.patternPhoto`;
+offered in the editor's Photos section because `meta.features.patternPhoto` is set). Chosen after a mock-up of
+four treatments (photo under see-through stitches, a veil, a luminosity blend, a window): **the window** — the
+couple clear in the middle, the photo dissolving into the embroidery at the edges, the stitches faintly over it.
+It is *not* the rejected "photo in a diamond": no hard crop, nothing clipped to a motif. With no photo chosen
+nothing is rendered and the template is exactly as before.
+
+- `.pk-window`: an `<img>` absolutely over the field (above the bagh SVG, below the desktop hashiya), `object-fit:
+  cover`, `object-position: center 22%` (portraits keep their faces in a landscape band), `opacity: .95`.
+- Mask (both `mask-image` and `-webkit-mask-image`): `radial-gradient(ellipse 46% 62% at 50% 45%, #000 45%,
+  transparent 100%)` — the same on the phone band (~412×302) and the desktop panel; on the landscape band the
+  ellipse is nearly a circle, on the tall panel a portrait oval, both of which suit a couple photo.
+- Width: the phone band is full width; a wide band (640–1023px) caps the window at 1.5× the band's height so a
+  portrait is not cropped to foreheads; on desktop it stops at the vertical hashiya (`calc(100% - 36px)`).
+- Timing: the stitching stays the opening. The window surfaces only when the last *visible* stitch has landed,
+  computed in CSS from the stitching tokens — `--pk-window-at = t0 + last-row × row-ms + last-step × col-ms +
+  240ms` (phone: row 32, step 21 ≈ 2.26s; ≥640px step 26; desktop row 79 ≈ 2.40s) — then a 1400ms ease-out from
+  `opacity: 0; blur(6px)` to rest. No script, so it runs from the server HTML.
+- `pk-still` (editor preview / `skipIntro`): shown at once. Reduced motion: a 300ms fade with no wait (the bagh
+  is already stitched).
+- The window may cover the nazar stitch when its seeded spot is near the centre; the cloth keeps it, the photo
+  sits over it.
+
 ## Editor preview (`skipIntro`)
 
 `skipIntro` adds `pk-still` to the root: the bagh is shown stitched, the names, beats and hashiya appear at
@@ -166,6 +191,8 @@ once. There is no gate, so nothing is inert and nothing locks scroll in either m
 ## Edge cases designed for
 
 - No cover photo: the patch is not rendered; the hero is bagh + names, which is complete on its own.
+- No pattern photo (the default): the bagh is all embroidery, as designed. The same photo may be both cover and
+  pattern photo.
 - Single honoree / long name: one satin line, sized by its longest word, wraps at spaces.
 - One event or five: patches stack; accent thread cycles gold → magenta → green.
 - No story / gallery / contacts / compliments / message: sections drop out; the countdown band and hashiyas keep rhythm.

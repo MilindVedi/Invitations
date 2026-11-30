@@ -8,6 +8,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { LegalAcceptanceGuard } from './common/guards/legal-acceptance.guard';
 import { AppConfig, AppConfigModule } from './config/config.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
@@ -51,6 +52,7 @@ import { SchedulingModule } from './shared/scheduling/sweep-registry';
     TemplatesModule,
     LegalModule,
     BillingModule,
+    AnalyticsModule,
     NotificationsModule,
     SweepsModule,
     HealthModule,

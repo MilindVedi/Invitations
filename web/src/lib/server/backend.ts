@@ -1,3 +1,5 @@
+import { pathOnly, serverLog, serverLogOnce } from "@/lib/server/log";
+
 /**
  * Server-side calls to the backend, for server components (the published site
  * page and its link-preview metadata). The browser goes through src/proxy.ts;
@@ -18,11 +20,16 @@ async function getGoogleIdToken(audience: string): Promise<string | null> {
   try {
     const url = `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${encodeURIComponent(audience)}`;
     const res = await fetch(url, { headers: { "Metadata-Flavor": "Google" } });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      serverLogOnce("idtoken-status", "WARNING", "web.id_token_unavailable", { status: res.status });
+      return null;
+    }
     const token = await res.text();
     cachedToken = { token, expiry: Date.now() + 55 * 60 * 1000 };
     return token;
   } catch {
+    // Expected off GCP (local development); on Cloud Run it means the backend call will be refused.
+    serverLogOnce("idtoken-network", "WARNING", "web.id_token_unavailable", { reason: "metadata server unreachable" });
     return null;
   }
 }
@@ -37,6 +44,7 @@ export type BackendResult<T> = { ok: true; data: T } | { ok: false; status: numb
  */
 export async function backendGet<T>(path: string, options: { revalidate?: number } = {}): Promise<BackendResult<T>> {
   const origin = backendOrigin();
+  const started = Date.now();
   try {
     const token = await getGoogleIdToken(origin);
     const response = await fetch(`${origin}/api${path}`, {
@@ -47,9 +55,25 @@ export async function backendGet<T>(path: string, options: { revalidate?: number
       ...(options.revalidate !== undefined ? { next: { revalidate: options.revalidate } } : { cache: "no-store" as const }),
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return { ok: false, status: response.status };
+    if (!response.ok) {
+      // A 404 is an ordinary answer (an unknown slug); anything else is worth a line.
+      if (response.status !== 404) {
+        serverLog(response.status >= 500 ? "ERROR" : "WARNING", "web.backend_call_failed", {
+          path: pathOnly(path),
+          status: response.status,
+          durationMs: Date.now() - started,
+        });
+      }
+      return { ok: false, status: response.status };
+    }
     return { ok: true, data: (await response.json()) as T };
-  } catch {
+  } catch (cause) {
+    serverLog("ERROR", "web.backend_call_failed", {
+      path: pathOnly(path),
+      status: 503,
+      reason: cause instanceof Error && cause.name === "TimeoutError" ? "timeout" : "network error or invalid response",
+      durationMs: Date.now() - started,
+    });
     return { ok: false, status: 503 };
   }
 }

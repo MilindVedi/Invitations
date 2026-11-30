@@ -1,5 +1,6 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { activity } from '../../shared/logging/activity';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { SKIP_LEGAL_CHECK_KEY } from '../decorators/skip-legal-check.decorator';
 import { LegalAcceptanceService } from '../../modules/legal/application/legal-acceptance.service';
@@ -17,6 +18,8 @@ import type { AuthenticatedUser } from '../../modules/identity/application/auth.
  */
 @Injectable()
 export class LegalAcceptanceGuard implements CanActivate {
+  private readonly logger = new Logger(LegalAcceptanceGuard.name);
+
   constructor(
     private readonly reflector: Reflector,
     private readonly acceptance: LegalAcceptanceService,
@@ -35,6 +38,7 @@ export class LegalAcceptanceGuard implements CanActivate {
     const pending = await this.acceptance.pending(user.id);
     if (pending.length === 0) return true;
 
+    activity(this.logger, 'legal.acceptance_required', { userId: user.id, documents: pending }, 'warn');
     throw new ForbiddenException({
       statusCode: 403,
       code: 'LEGAL_ACCEPTANCE_REQUIRED',

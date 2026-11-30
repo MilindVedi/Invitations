@@ -5,6 +5,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../common/decorators/public.decorator';
 import { InternalOnlyGuard } from '../../common/guards/internal-only.guard';
 import { AppConfig } from '../../config/config.module';
+import { activity, activityError } from '../../shared/logging/activity';
 import { SweepRegistry } from '../../shared/scheduling/sweep-registry';
 
 /**
@@ -22,14 +23,18 @@ export class SweepRunner {
   ) {}
 
   async run(trigger: 'cron' | 'http'): Promise<{ ran: boolean; reason?: string; results?: Record<string, unknown> }> {
-    if (this.running) return { ran: false, reason: 'already-running' };
+    if (this.running) {
+      activity(this.logger, 'sweep.skipped', { trigger, reason: 'already running' }, 'warn');
+      return { ran: false, reason: 'already-running' };
+    }
     this.running = true;
     try {
       const results = await this.registry.runAll();
-      this.logger.debug?.(`Sweeps (${trigger}) finished: ${JSON.stringify(results)}`);
+      const failed = Object.values(results).filter((r) => r !== null && typeof r === 'object' && 'error' in r).length;
+      activity(this.logger, 'sweep.run_completed', { trigger, sweeps: Object.keys(results).length, failed }, failed > 0 ? 'warn' : 'log');
       return { ran: true, results };
     } catch (cause) {
-      this.logger.error(`Sweeps (${trigger}) failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+      activityError(this.logger, 'sweep.run_failed', cause, { trigger });
       return { ran: false, reason: 'failed' };
     } finally {
       this.running = false;
