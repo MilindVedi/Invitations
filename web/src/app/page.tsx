@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { YourAddress } from "@/components/home/your-address";
 import { SiteFooter } from "@/components/site-footer";
 import { trialLength } from "@/lib/business";
 import { getActivationPlan } from "@/lib/server/legal";
@@ -11,6 +12,9 @@ import "@/studio/studio.css";
  * The fetch itself is cached for a minute.
  */
 export const dynamic = "force-dynamic";
+
+/** The domain guests see; locally ROOT_DOMAIN is "localhost", so fall back to the real one. */
+const DOMAIN = process.env.ROOT_DOMAIN?.includes(".") ? process.env.ROOT_DOMAIN : "welcomeme.in";
 
 /**
  * The front door: one promise, one button into the studio, the occasions as a
@@ -35,6 +39,7 @@ export default async function Home() {
           <p className="st-mist max-w-xl text-lg">
             Pick your occasion and a design, type your names and dates, and watch your invitation come to life — then share it on WhatsApp.
           </p>
+          <YourAddress domain={DOMAIN} />
           <Link href="/create" className="st-btn !min-h-14 !px-8 text-lg">
             Create your invitation
           </Link>

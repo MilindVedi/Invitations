@@ -128,7 +128,6 @@ export function SiteEditor({ id }: { id: string }) {
       hero: {
         ...content.hero,
         coverMediaId: content.hero.coverMediaId === mediaId ? null : content.hero.coverMediaId,
-        ...(content.hero.patternMediaId === mediaId ? { patternMediaId: null } : {}),
       },
       hosts: content.hosts.map((h) => (h.photoMediaId === mediaId ? { ...h, photoMediaId: null } : h)),
       story: content.story.map((s) => (s.mediaId === mediaId ? { ...s, mediaId: null } : s)),
@@ -286,7 +285,7 @@ export function SiteEditor({ id }: { id: string }) {
 
           <HeadlineSection content={content} edit={edit} occasion={site.occasion} />
           <EventsSection content={content} edit={edit} />
-          <PhotosSection content={content} edit={edit} templateKey={site.templateKey} media={media} upload={upload} removeMedia={(m) => void removeMedia(m)} uploading={uploading} />
+          <PhotosSection content={content} edit={edit} media={media} upload={upload} removeMedia={(m) => void removeMedia(m)} uploading={uploading} />
           <MessageSection content={content} edit={edit} />
           <HostsSection content={content} edit={edit} />
           <StorySection content={content} edit={edit} media={media} />

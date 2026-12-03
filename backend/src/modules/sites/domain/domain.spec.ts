@@ -106,25 +106,13 @@ describe('content', () => {
     );
   });
 
-  it('accepts an optional pattern photo and counts it as a media reference', () => {
+  it('drops the retired hero.patternMediaId so content saved with it still loads', () => {
     const id1 = '0190f0f0-0000-7000-8000-000000000001';
-    const id3 = '0190f0f0-0000-7000-8000-000000000003';
     const base = templateCatalogue()[1].defaultContent;
-    const withPattern = parseContent({ ...base, hero: { title: 'A & B', coverMediaId: id1, patternMediaId: id3 } });
-    if (!withPattern.ok) throw new Error(withPattern.issues.join('\n'));
-    expect(withPattern.content.hero.patternMediaId).toBe(id3);
-    expect(referencedMediaIds(withPattern.content).sort()).toEqual([id1, id3]);
-
-    // The same photo as cover and pattern is one reference.
-    const same = parseContent({ ...base, hero: { title: 'A & B', coverMediaId: id1, patternMediaId: id1 } });
-    if (!same.ok) throw new Error(same.issues.join('\n'));
-    expect(referencedMediaIds(same.content)).toEqual([id1]);
-
-    const cleared = parseContent({ ...base, hero: { title: 'A & B', patternMediaId: null } });
-    if (!cleared.ok) throw new Error(cleared.issues.join('\n'));
-    expect(cleared.content.hero.patternMediaId).toBeNull();
-    expect(referencedMediaIds({ ...cleared.content, gallery: [], story: [], hosts: [] })).toEqual([]);
-    expect(parseContent({ ...base, hero: { title: 'A & B', patternMediaId: 'not-a-media-id' } }).ok).toBe(false);
+    const parsed = parseContent({ ...base, hero: { title: 'A & B', coverMediaId: id1, patternMediaId: id1 } });
+    if (!parsed.ok) throw new Error(parsed.issues.join(', '));
+    expect('patternMediaId' in parsed.content.hero).toBe(false);
+    expect(referencedMediaIds(parsed.content)).toContain(id1);
   });
 
   it('demands a headline and an event before publishing', () => {

@@ -14,7 +14,7 @@ Validated at boot by `backend/src/config/env.ts` — the API refuses to start on
 | `PASSWORD_SIGNUP_ENABLED` | `true` | env |
 | `GOOGLE_OAUTH_ENABLED` | `true` | env |
 | `GOOGLE_CLIENT_ID` | OAuth client id | env |
-| `GOOGLE_CLIENT_SECRET` | `GOCSPX-…` | secret |
+| `GOOGLE_CLIENT_SECRET` | `GOCSPX-…` | secret `WELCOMEME_GOOGLE_CLIENT_SECRET` |
 | `GOOGLE_CALLBACK_URL` | `https://welcomeme.in/api/auth/google/callback` | env |
 | `OAUTH_STATE_SECRET` | random | secret |
 | `OAUTH_ALLOWED_REDIRECTS` | `https://welcomeme.in/auth/callback` | env |

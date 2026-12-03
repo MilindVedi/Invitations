@@ -79,11 +79,6 @@ export interface KitModel {
   /** "A" or "A & M" — for seals, monograms and favicons. */
   initials: string[];
   cover?: string;
-  /**
-   * hero.patternMediaId resolved — a photo set into the design itself (Phulkari:
-   * inside the bagh). Only templates with meta.features.patternPhoto draw it.
-   */
-  patternPhoto?: string;
   message?: string;
   /** Every host, in the owner's order, with photos resolved. */
   hosts: KitPerson[];
@@ -164,7 +159,6 @@ export function toKitModel(site: ViewableSite, now: Date = new Date()): KitModel
     honorees,
     initials: pair ? [initialOf(pair[0]), initialOf(pair[1])] : honorees[0] ? [initialOf(honorees[0])] : [],
     cover: photo(content.hero.coverMediaId),
-    patternPhoto: photo(content.hero.patternMediaId),
     message: content.message?.trim() || undefined,
     hosts,
     family,

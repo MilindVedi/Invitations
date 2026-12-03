@@ -372,6 +372,104 @@ textarea.st-input {
   }
 }
 
+/* ---------- the address bar (homepage) ---------- */
+
+.st-address {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: var(--st-ivory);
+  color: var(--st-ink);
+  box-shadow: 0 0 0 1px rgb(246 176 75 / 0.35), 0 18px 50px -20px rgb(246 176 75 / 0.55);
+  cursor: text;
+  transition: box-shadow 200ms ease;
+}
+
+.st-address:focus-within {
+  box-shadow: 0 0 0 2px var(--st-lamp), 0 18px 50px -16px rgb(246 176 75 / 0.7);
+}
+
+.st-address-lock {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: #2f7d4f;
+}
+
+.st-address-host {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+  font-size: clamp(1.15rem, 4.6vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Input and an invisible copy of its text share one grid cell, so the field is exactly as wide as its words. */
+.st-address-field {
+  position: relative;
+  display: inline-grid;
+  min-width: 1ch;
+}
+
+.st-address-field > input,
+.st-address-sizer {
+  grid-area: 1 / 1;
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0;
+  white-space: pre;
+}
+
+.st-address-sizer {
+  visibility: hidden;
+}
+
+.st-address-field > input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--st-marigold-ink);
+}
+
+.st-address-field > input::placeholder {
+  color: rgb(138 75 11 / 0.4);
+}
+
+.st-address-domain {
+  color: var(--st-ink-soft);
+}
+
+.st-address-caret {
+  position: absolute;
+  right: -3px;
+  top: 12%;
+  bottom: 12%;
+  width: 2px;
+  background: var(--st-marigold-ink);
+  animation: st-caret 1s steps(1) infinite;
+}
+
+@keyframes st-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-address-caret {
+    animation: none;
+  }
+}
+
 /* ---------- the phone ---------- */
 
 .st-phone {

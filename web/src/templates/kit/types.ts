@@ -50,11 +50,4 @@ export interface TemplateMeta {
   palettes: PaletteOption[];
   /** Picker order within the occasion; lower comes first. */
   sortOrder: number;
-  /** Optional abilities the editor offers only for this template. */
-  features?: TemplateFeatures;
-}
-
-export interface TemplateFeatures {
-  /** Draws content.hero.patternMediaId inside the design (KitModel.patternPhoto). */
-  patternPhoto?: boolean;
 }

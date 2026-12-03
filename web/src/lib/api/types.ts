@@ -54,8 +54,6 @@ export interface InvitationContent {
     invocation?: string;
     milestone?: string;
     coverMediaId?: string | null;
-    /** A photo set into the design (templates with features.patternPhoto); others ignore it. */
-    patternMediaId?: string | null;
   };
   hosts: { name: string; role?: string; photoMediaId?: string | null }[];
   message?: string;

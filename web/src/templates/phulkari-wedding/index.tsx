@@ -34,11 +34,6 @@ export function PhulkariWedding({ site, preview = false, skipIntro = false }: Te
           <div className="pk-aside">
             <div className="pk-field">
               <BaghField motif={colours.motif} nazar={colours.nazar} seed={model.slug} />
-              {showHero && model.patternPhoto ? (
-                // The couple in a window of the bagh — surfaces once the stitching is done (phulkari.css).
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="pk-window" src={model.patternPhoto} alt={model.displayNames} decoding="async" fetchPriority="high" />
-              ) : null}
               <span className="pk-hashiya pk-hashiya-v pk-hashiya-sew" style={delay(TIMING.hashiya)} aria-hidden="true" />
             </div>
             <span className="pk-hashiya pk-hashiya-h pk-hashiya-sew" style={delay(TIMING.hashiya)} aria-hidden="true" />

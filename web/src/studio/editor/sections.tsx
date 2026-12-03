@@ -109,44 +109,6 @@ function Thumb({ media, selected, onClick, label }: { media: MediaView; selected
   );
 }
 
-/** Templates with features.patternPhoto set one photo into the design itself (Phulkari: inside the bagh). */
-function PatternPhotoChoice({ content, edit, media }: SectionProps & { media: MediaView[] }) {
-  const chosen = content.hero.patternMediaId ?? null;
-  const set = (id: string | null) => edit({ ...content, hero: { ...content.hero, patternMediaId: id } });
-  return (
-    <div className="border-t border-[#e6d7c4] pt-5">
-      <p className="st-label" id="pattern-photo-label">
-        Photo in the pattern
-      </p>
-      <p className="st-hint !mt-0 mb-3">
-        {media.length ? "Shown inside the embroidered panel, fading into the stitches." : "Shown inside the embroidered panel, fading into the stitches. Upload a photo first."}
-      </p>
-      {media.length ? (
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5" role="group" aria-labelledby="pattern-photo-label">
-          <button
-            type="button"
-            onClick={() => set(null)}
-            aria-pressed={!chosen}
-            className="grid aspect-square place-items-center rounded-xl border border-dashed border-[#d9c6ad] bg-(--st-ivory-deep) px-1 text-sm text-(--st-ink-soft) transition-transform duration-150 active:scale-[0.97]"
-            style={!chosen ? { boxShadow: "0 0 0 3px var(--st-marigold-ink)" } : undefined}
-          >
-            No photo
-          </button>
-          {media.map((m) => (
-            <Thumb
-              key={m.id}
-              media={m}
-              selected={m.id === chosen}
-              label={m.id === chosen ? "Photo in the pattern" : "Show this photo in the pattern"}
-              onClick={() => set(m.id === chosen ? null : m.id)}
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function UploadButton({ onFiles, uploading, multiple, children }: { onFiles: (files: File[]) => void; uploading: boolean; multiple?: boolean; children: ReactNode }) {
   return (
     <label className="st-ghost cursor-pointer self-start">
@@ -167,9 +129,8 @@ function UploadButton({ onFiles, uploading, multiple, children }: { onFiles: (fi
   );
 }
 
-export function PhotosSection({ content, edit, media, upload, removeMedia, uploading, templateKey }: SectionProps & PhotoProps & { templateKey: string }) {
+export function PhotosSection({ content, edit, media, upload, removeMedia, uploading }: SectionProps & PhotoProps) {
   const cover = content.hero.coverMediaId;
-  const patternPhoto = Boolean(catalogEntry(templateKey)?.meta.features?.patternPhoto);
   const inGallery = new Set(content.gallery);
   const setCover = (id: string | null) => edit({ ...content, hero: { ...content.hero, coverMediaId: id } });
   const toggleGallery = (id: string) =>
@@ -195,7 +156,6 @@ export function PhotosSection({ content, edit, media, upload, removeMedia, uploa
         </div>
       </div>
 
-      {patternPhoto ? <PatternPhotoChoice content={content} edit={edit} media={media} /> : null}
 
       <div className="border-t border-[#e6d7c4] pt-5">
         <p className="st-label">Gallery</p>

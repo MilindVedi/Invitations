@@ -81,12 +81,6 @@ export const contentSchemaV1 = z
          */
         milestone: text(24).optional(),
         coverMediaId: mediaId.nullable().optional(),
-        /**
-         * A photo set into the design itself rather than shown as a cover —
-         * Phulkari shows it inside the embroidered panel. Templates that do not
-         * support it (TemplateMeta.features.patternPhoto) ignore it.
-         */
-        patternMediaId: mediaId.nullable().optional(),
       })
       .strict(),
     hosts: z
@@ -162,9 +156,23 @@ export type ContentParseResult =
   | { ok: true; content: InvitationContent }
   | { ok: false; issues: string[] };
 
+/**
+ * Fields that existed briefly and were withdrawn, dropped before validation so
+ * content saved while they existed still loads under the strict schema:
+ * - `hero.patternMediaId` — a photo inside Phulkari's embroidered panel, live
+ *   for about an hour on 2026-11-30 and removed at the owner's request.
+ */
+function withoutRetiredFields(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return raw;
+  const hero = (raw as { hero?: unknown }).hero;
+  if (!hero || typeof hero !== 'object' || !('patternMediaId' in hero)) return raw;
+  const { patternMediaId: _retired, ...rest } = hero as Record<string, unknown>;
+  return { ...(raw as Record<string, unknown>), hero: rest };
+}
+
 /** Validates and normalises content. Used for every save and for the seed's template defaults. */
 export function parseContent(raw: unknown): ContentParseResult {
-  const result = contentSchemaV1.safeParse(raw);
+  const result = contentSchemaV1.safeParse(withoutRetiredFields(raw));
   if (result.success) return { ok: true, content: result.data };
   return {
     ok: false,
@@ -190,7 +198,6 @@ export function referencedMediaIds(content: InvitationContent): string[] {
     if (id) ids.add(id);
   };
   add(content.hero.coverMediaId);
-  add(content.hero.patternMediaId);
   content.hosts.forEach((host) => add(host.photoMediaId));
   content.story.forEach((item) => add(item.mediaId));
   content.gallery.forEach(add);

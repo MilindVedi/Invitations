@@ -14,6 +14,4 @@ export const meta: TemplateMeta = {
     { key: "raat", label: "Indigo & silks (Raat)", swatch: ["#1E2757", "#F0B43C", "#E04C8C", "#86C046"] },
   ],
   sortOrder: 30,
-  /** The owner can set a photo inside the bagh panel (hero.patternMediaId). */
-  features: { patternPhoto: true },
 };
