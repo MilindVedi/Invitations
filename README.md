@@ -38,6 +38,9 @@ docs/      Product, architecture, data model, security, operations, GCP infrastr
   | Engagement | Mehendi — a henna mandala that hides the couple's initials | `engagement-mehendi` |
   | Wedding | Kolam — a rice-flour kolam in one continuous line, Kanjeevaram silk | `wedding-kolam` |
   | Wedding | Phulkari — a bagh that stitches itself, names embroidered | `wedding-phulkari` |
+  | Wedding | Banarasi — brocade weaves itself, names in zari | `wedding-banarasi` |
+  | Wedding | Noor — girih tilework assembles under a crescent (nikah, walima) | `wedding-noor` |
+  | Wedding | Kasavu — ivory handloom, one gold line threads the whole page | `wedding-kasavu` |
   | Birthday | Neon Night — a neon sign that flickers on | `birthday-neon` |
   | Birthday | Balloon Pop — pop the balloons to reveal the party | `birthday-balloons` |
   | Anniversary | Silver Screen — curtains part on a 70s title card | `anniversary-cinema` |

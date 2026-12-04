@@ -1,0 +1,807 @@
+/*
+ * Noor template. Layout that utilities express well lives in the components;
+ * this file holds the night, the girih and its assembly, the lamplight, and
+ * the template's own pieces. Every class is prefixed nr-. Layered so Tailwind
+ * utilities on the same element still win.
+ */
+@layer components {
+  .nr-root {
+    --nr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --nr-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    /* One tile of the girih, on screen. */
+    --nr-cell: clamp(62px, 7vw, 96px);
+    /* The assembly: when the first line starts, the step per ring, one line's draw. */
+    --nr-t0: 480ms;
+    --nr-ring-ms: 150ms;
+    --nr-draw-ms: 760ms;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--nr-ground);
+    color: var(--nr-ink);
+    font-family: var(--nr-font-text), serif;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nr-display {
+    font-family: var(--nr-font-display), serif;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  .nr-root :focus-visible {
+    outline: 2px solid var(--nr-metal);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------------------------------------------------------- the hero */
+
+  .nr-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    overflow: hidden;
+    background: radial-gradient(120% 80% at 50% 0%, var(--nr-ground-deep) 0%, var(--nr-ground) 70%);
+  }
+
+  .nr-sky {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .nr-sky > span {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--nr-moon);
+  }
+
+  .nr-field-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .nr-field {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--nr-cell) * 22);
+    height: calc(var(--nr-cell) * 22);
+    max-width: none;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Each line of the tiling, as gold leaf. Hidden (undrawn) until the stage moves on. */
+  .nr-tile {
+    --fo: 0.5;
+    fill: var(--nr-glaze);
+    fill-opacity: 0;
+    stroke: var(--nr-metal);
+    stroke-width: 2.2;
+    stroke-linejoin: miter;
+    stroke-opacity: 0.85;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  .nr-tile-corner {
+    --fo: 0.22;
+    fill: var(--nr-metal);
+  }
+  [data-nr-stage="assembling"] .nr-tile {
+    animation: nr-draw var(--nr-draw-ms) var(--nr-ease-out) both;
+    animation-delay: calc(var(--nr-t0) + var(--ring) * var(--nr-ring-ms));
+  }
+  [data-nr-stage="open"] .nr-tile {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    fill-opacity: var(--fo);
+  }
+  @keyframes nr-draw {
+    0% {
+      stroke-dashoffset: 1;
+      fill-opacity: 0;
+    }
+    65% {
+      fill-opacity: 0;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      fill-opacity: var(--fo);
+    }
+  }
+
+  /* The lamplight: rises in the middle and pushes the pattern back from the names. */
+  .nr-noor {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 1;
+    width: min(128vw, 1080px);
+    height: min(86svh, 780px);
+    pointer-events: none;
+    background:
+      radial-gradient(closest-side, rgb(var(--nr-lamp) / 0.2), rgb(var(--nr-lamp) / 0.06) 55%, transparent 80%),
+      radial-gradient(closest-side, var(--nr-lit) 0%, var(--nr-lit) 56%, transparent 100%);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  [data-nr-stage="assembling"] .nr-noor {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    transition:
+      opacity 1300ms var(--nr-ease-out) 950ms,
+      transform 1700ms var(--nr-ease-out) 750ms;
+  }
+  [data-nr-stage="open"] .nr-noor {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    transition:
+      opacity 350ms ease,
+      transform 350ms var(--nr-ease-out);
+  }
+
+  /* The frame: a double gold rule round the hero, closing the tiling like a panel's border. */
+  .nr-frame {
+    position: absolute;
+    inset: 12px;
+    z-index: 2;
+    border: 1px solid color-mix(in oklab, var(--nr-metal) 80%, transparent);
+    outline: 1px solid color-mix(in oklab, var(--nr-metal) 45%, transparent);
+    outline-offset: -6px;
+    pointer-events: none;
+    opacity: 0;
+  }
+  [data-nr-stage="assembling"] .nr-frame {
+    opacity: 1;
+    transition: opacity 900ms ease 1900ms;
+  }
+  [data-nr-stage="open"] .nr-frame {
+    opacity: 1;
+  }
+  .nr-frame-star {
+    position: absolute;
+    transform: translate(-50%, -50%);
+  }
+  .nr-frame-star .nr-star-body {
+    stroke: var(--nr-ground-deep);
+    stroke-width: 10;
+  }
+  .nr-frame-tl {
+    left: 0;
+    top: 0;
+  }
+  .nr-frame-tr {
+    left: 100%;
+    top: 0;
+  }
+  .nr-frame-bl {
+    left: 0;
+    top: 100%;
+  }
+  .nr-frame-br {
+    left: 100%;
+    top: 100%;
+  }
+
+  .nr-hero-words {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 44rem;
+    padding: 5rem 1.75rem;
+    outline: none;
+  }
+
+  /* Words come out of the light: from a soft blur, settling to size. */
+  .nr-w {
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(1.04);
+  }
+  [data-nr-stage="assembling"] .nr-w {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+    transition:
+      opacity 1000ms var(--nr-ease-out) var(--w, 0ms),
+      filter 1000ms var(--nr-ease-out) var(--w, 0ms),
+      transform 1300ms var(--nr-ease-out) var(--w, 0ms);
+  }
+  [data-nr-stage="open"] .nr-w {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition:
+      opacity 300ms ease,
+      filter 300ms ease,
+      transform 300ms var(--nr-ease-out);
+  }
+
+  .nr-crescent .nr-crescent-body {
+    fill: var(--nr-moon);
+  }
+  .nr-crescent {
+    filter: drop-shadow(0 0 12px rgb(var(--nr-lamp) / 0.5));
+  }
+  .nr-hero-moon {
+    margin-bottom: 0.75rem;
+  }
+
+  .nr-invocation {
+    font-size: 1.25rem;
+    line-height: 1.4;
+    color: var(--nr-metal);
+  }
+  .nr-invocation[dir="rtl"] {
+    font-size: 1.6rem;
+  }
+
+  .nr-names {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 1.1rem;
+    font-family: var(--nr-font-display), serif;
+    font-weight: 400;
+    /* Sized by the longest word so a long name still fits on one line. */
+    font-size: clamp(2.5rem, calc(130vw / var(--len)), 5.75rem);
+    line-height: 1.04;
+    color: var(--nr-metal-lit);
+    text-shadow: 0 0 28px rgb(var(--nr-lamp) / 0.35);
+    overflow-wrap: anywhere;
+  }
+  .nr-amp {
+    margin: 0.1em 0 0.05em;
+    font-family: var(--nr-font-text), serif;
+    font-style: italic;
+    font-size: 0.5em;
+    line-height: 1;
+    color: var(--nr-metal);
+  }
+  .nr-subtitle {
+    margin-top: 1.4rem;
+    font-style: italic;
+    font-size: 1.3rem;
+    line-height: 1.4;
+    color: var(--nr-ink);
+  }
+  .nr-dateline {
+    margin-top: 1.6rem;
+    font-size: clamp(1.3rem, 5.4vw, 1.6rem);
+    color: var(--nr-metal);
+  }
+  .nr-placeline {
+    margin-top: 0.3rem;
+    font-size: 1.15rem;
+    color: var(--nr-ink-soft);
+  }
+
+  /* The gate: one star, the seed of the tiling, exactly over the field's centre star. */
+  .nr-gate {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 4;
+    width: calc(var(--nr-cell) * 1.08);
+    height: calc(var(--nr-cell) * 1.08);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+  }
+  .nr-gate-star {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scale(1.8);
+    transition: transform 160ms var(--nr-ease-out);
+  }
+  .nr-gate-star .nr-star-body {
+    fill: var(--nr-metal);
+  }
+  .nr-gate-star .nr-star-inner {
+    fill: none;
+    stroke: var(--nr-ground-deep);
+    stroke-width: 3;
+  }
+  .nr-gate:active .nr-gate-star {
+    transform: scale(1.72);
+  }
+  .nr-gate-glow {
+    position: absolute;
+    inset: -160%;
+    background: radial-gradient(closest-side, rgb(var(--nr-lamp) / 0.3), rgb(var(--nr-lamp) / 0.08) 50%, transparent);
+    animation: nr-breathe 3.4s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes nr-breathe {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  [data-nr-stage="assembling"] .nr-gate-star {
+    transform: rotate(45deg);
+    opacity: 0;
+    transition:
+      transform 620ms var(--nr-ease-in-out),
+      opacity 500ms ease 560ms;
+  }
+  [data-nr-stage="assembling"] .nr-gate-glow {
+    animation: none;
+    opacity: 0;
+    transition: opacity 600ms ease 300ms;
+  }
+  .nr-hint {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + var(--nr-cell) * 1.55);
+    z-index: 4;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--nr-ink-soft);
+    pointer-events: none;
+  }
+  [data-nr-stage="assembling"] .nr-hint {
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+
+  /* ---------------------------------------------------------- the page */
+
+  .nr-page {
+    background-color: var(--nr-ground);
+  }
+
+  .nr-section {
+    max-width: 42rem;
+    margin-inline: auto;
+    padding: 4.25rem 1.5rem;
+  }
+  .nr-cover-wrap {
+    padding-top: 3.5rem;
+    padding-bottom: 0;
+  }
+
+  .nr-h2 {
+    font-size: clamp(1.9rem, 7.6vw, 2.45rem);
+    line-height: 1.15;
+    color: var(--nr-ink);
+    text-wrap: balance;
+  }
+
+  .nr-rule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .nr-rule-line {
+    width: 3.5rem;
+    height: 1px;
+    background: color-mix(in oklab, var(--nr-metal) 60%, transparent);
+  }
+
+  .nr-star-body {
+    fill: var(--nr-metal);
+  }
+  .nr-star-inner {
+    fill: var(--nr-ground);
+  }
+
+  .nr-kicker {
+    font-style: italic;
+    font-size: 1.25rem;
+    color: var(--nr-metal);
+  }
+  .nr-families {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.75rem;
+    margin-top: 1.75rem;
+  }
+  @media (min-width: 640px) {
+    .nr-families-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+      gap: 2rem;
+    }
+  }
+  .nr-message {
+    max-width: 34ch;
+    margin-inline: auto;
+    font-size: 1.28rem;
+    line-height: 1.75;
+    color: var(--nr-ink);
+    text-wrap: pretty;
+  }
+
+  .nr-band {
+    position: relative;
+    padding: 3.75rem 1.5rem;
+    background-color: var(--nr-raised);
+    border-block: 1px solid color-mix(in oklab, var(--nr-metal) 55%, transparent);
+  }
+  .nr-band::before,
+  .nr-band::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: color-mix(in oklab, var(--nr-metal) 28%, transparent);
+  }
+  .nr-band::before {
+    top: 6px;
+  }
+  .nr-band::after {
+    bottom: 6px;
+  }
+  .nr-count .nr-num {
+    font-variant-numeric: tabular-nums;
+    transition: opacity 300ms ease;
+  }
+  .nr-count[data-ready="false"] .nr-num {
+    opacity: 0;
+  }
+
+  /* Chamfered panels: the octagon's cut corners, a hairline of leaf round the edge. */
+  .nr-panel,
+  .nr-octo {
+    --cut: 16px;
+    position: relative;
+    padding: 1px;
+    background: color-mix(in oklab, var(--nr-metal) 75%, transparent);
+    clip-path: polygon(
+      var(--cut) 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut)),
+      0 var(--cut)
+    );
+  }
+  .nr-panel-inner,
+  .nr-octo > img {
+    --cut-in: calc(var(--cut) - 0.6px);
+    clip-path: polygon(
+      var(--cut-in) 0,
+      calc(100% - var(--cut-in)) 0,
+      100% var(--cut-in),
+      100% calc(100% - var(--cut-in)),
+      calc(100% - var(--cut-in)) 100%,
+      var(--cut-in) 100%,
+      0 calc(100% - var(--cut-in)),
+      0 var(--cut-in)
+    );
+  }
+  .nr-panel-inner {
+    padding: 1.75rem 1.5rem 1.6rem;
+    background-color: var(--nr-raised);
+  }
+  .nr-octo {
+    --cut: 20px;
+    padding: 1.5px;
+  }
+
+  .nr-event-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .nr-date {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--nr-metal) 30%, transparent);
+  }
+  .nr-date-day {
+    font-size: 2.9rem;
+    line-height: 0.9;
+    color: var(--nr-metal-lit);
+  }
+  .nr-date-rest {
+    display: flex;
+    flex-direction: column;
+    font-size: 1.02rem;
+    line-height: 1.25;
+    color: var(--nr-ink-soft);
+  }
+
+  .nr-cover {
+    max-width: 26rem;
+    aspect-ratio: 4 / 5;
+    margin-inline: auto;
+  }
+  .nr-octo > img {
+    display: block;
+    background-color: var(--nr-raised);
+  }
+
+  .nr-story {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+    max-width: 34rem;
+    margin-inline: auto;
+    padding-left: 2.25rem;
+  }
+  .nr-story::before {
+    content: "";
+    position: absolute;
+    left: 0.55rem;
+    top: 0.6rem;
+    bottom: 0.6rem;
+    width: 1px;
+    background: color-mix(in oklab, var(--nr-metal) 40%, transparent);
+  }
+  .nr-moment {
+    position: relative;
+  }
+  .nr-moment-star {
+    position: absolute;
+    left: calc(-2.25rem + 0.55rem - 9px);
+    top: 0.3rem;
+  }
+  .nr-moment-star .nr-star-body {
+    stroke: var(--nr-ground);
+    stroke-width: 12;
+  }
+  .nr-story-photo {
+    max-width: 22rem;
+    aspect-ratio: 3 / 2;
+  }
+
+  .nr-gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .nr-gallery-one {
+    grid-template-columns: 1fr;
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+  @media (min-width: 900px) {
+    .nr-gallery:not(.nr-gallery-one) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .nr-tile-photo {
+    --cut: 14px;
+    aspect-ratio: 4 / 5;
+  }
+
+  /* ---------------------------------------------------------- controls */
+
+  .nr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.45rem 1.15rem;
+    border: 1px solid color-mix(in oklab, var(--nr-metal) 70%, transparent);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--nr-metal-lit);
+    font: inherit;
+    font-size: 1.06rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      background-color 180ms ease,
+      transform 160ms var(--nr-ease-out);
+  }
+  .nr-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .nr-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nr-btn:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--nr-metal) 14%, transparent);
+    }
+    .nr-btn-primary:hover:not(:disabled) {
+      background-color: var(--nr-metal-lit);
+    }
+  }
+  .nr-btn-primary {
+    min-height: 3.1rem;
+    border-color: var(--nr-metal);
+    background-color: var(--nr-metal);
+    color: var(--nr-ground-deep);
+    font-size: 1.12rem;
+  }
+  .nr-round {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.4rem;
+  }
+
+  .nr-label {
+    font-size: 1.06rem;
+    color: var(--nr-ink-soft);
+  }
+  .nr-input {
+    display: block;
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid color-mix(in oklab, var(--nr-metal) 35%, transparent);
+    border-radius: 2px;
+    background-color: color-mix(in oklab, var(--nr-ground-deep) 70%, transparent);
+    color: var(--nr-ink);
+    font: inherit;
+    font-size: 1.125rem;
+    transition: border-color 180ms ease;
+  }
+  .nr-input:focus {
+    border-color: var(--nr-metal);
+  }
+
+  .nr-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 3.25rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid color-mix(in oklab, var(--nr-ink) 25%, transparent);
+    border-radius: 2px;
+    color: var(--nr-ink);
+    cursor: pointer;
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      transform 160ms var(--nr-ease-out);
+  }
+  .nr-choice:active {
+    transform: scale(0.98);
+  }
+  .nr-choice:has(.nr-choice-input:focus-visible) {
+    outline: 2px solid var(--nr-metal);
+    outline-offset: 3px;
+  }
+  .nr-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .nr-choice-star {
+    flex: none;
+    pointer-events: none;
+    transition: transform 240ms var(--nr-ease-out);
+  }
+  .nr-choice-star .nr-star-body {
+    fill: transparent;
+    stroke: color-mix(in oklab, var(--nr-ink) 60%, transparent);
+    stroke-width: 7;
+    transition:
+      fill 200ms ease,
+      stroke 200ms ease;
+  }
+  .nr-choice[data-checked="true"] {
+    border-color: var(--nr-metal);
+    background-color: color-mix(in oklab, var(--nr-metal) 9%, transparent);
+  }
+  .nr-choice[data-checked="true"] .nr-choice-star {
+    transform: rotate(45deg);
+  }
+  .nr-choice[data-checked="true"] .nr-choice-star .nr-star-body {
+    fill: var(--nr-metal);
+    stroke: var(--nr-metal);
+  }
+
+  .nr-error {
+    padding: 0.65rem 0.9rem;
+    border-left: 3px solid #e8848c;
+    background-color: color-mix(in oklab, var(--nr-ground-deep) 80%, #e8848c);
+    color: var(--nr-ink);
+    font-size: 1.06rem;
+  }
+
+  .nr-closing {
+    margin-top: 2rem;
+  }
+  .nr-strip {
+    display: block;
+    width: 100%;
+    height: 54px;
+    border-block: 1px solid color-mix(in oklab, var(--nr-metal) 55%, transparent);
+    background-color: var(--nr-ground-deep);
+  }
+  .nr-strip path {
+    fill: color-mix(in oklab, var(--nr-glaze) 55%, transparent);
+    stroke: var(--nr-metal);
+    stroke-width: 2.4;
+    stroke-opacity: 0.85;
+  }
+  .nr-closing-words {
+    padding-bottom: 2.5rem;
+  }
+  .nr-footer {
+    padding: 1rem 1.5rem 2.75rem;
+    text-align: center;
+  }
+  .nr-made {
+    font-size: 0.98rem;
+    color: var(--nr-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .nr-made:hover {
+    text-decoration: underline;
+  }
+
+  @media (min-width: 1024px) {
+    .nr-frame {
+      inset: 20px;
+    }
+    .nr-section {
+      padding-block: 5rem;
+    }
+  }
+
+  /* ---------------------------------------------------------- reduced motion: no drawing, no movement — light still rises */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-nr-stage="assembling"] .nr-tile {
+      stroke-dasharray: none;
+      stroke-dashoffset: 0;
+      fill-opacity: var(--fo);
+      animation: nr-fade 500ms ease both !important;
+    }
+    .nr-w {
+      transform: none !important;
+    }
+    [data-nr-stage="assembling"] .nr-gate-star {
+      transform: scale(1.8) !important;
+      transition: opacity 300ms ease !important;
+    }
+    .nr-noor {
+      transform: translate(-50%, -50%) !important;
+    }
+    .nr-w {
+      filter: none !important;
+    }
+    [data-nr-stage="assembling"] .nr-w,
+    [data-nr-stage="assembling"] .nr-noor,
+    [data-nr-stage="assembling"] .nr-frame {
+      transition: opacity 500ms ease !important;
+    }
+    .nr-gate-glow {
+      animation: none !important;
+    }
+    .nr-choice-star,
+    .nr-choice[data-checked="true"] .nr-choice-star {
+      transform: none;
+      transition: none;
+    }
+  }
+  @keyframes nr-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

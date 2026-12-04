@@ -3,12 +3,15 @@ import { catalogEntry } from "./catalog";
 import type { TemplateProps, ViewableSite } from "./kit/types";
 import { PlaceholderTemplate } from "./placeholder";
 import { BalloonPop } from "./balloon-birthday";
+import { BanarasiWedding } from "./banarasi-wedding";
 import { CinemaAnniversary } from "./cinema-anniversary";
 import { DiyaCelebration } from "./diya-celebration";
+import { KasavuWedding } from "./kasavu-wedding";
 import { KolamWedding } from "./kolam-wedding";
 import { LullabyBabyShower } from "./lullaby-babyshower";
 import { MehendiEngagement } from "./mehendi-engagement";
 import { NeonBirthday } from "./neon-birthday";
+import { NoorWedding } from "./noor-wedding";
 import { PhulkariWedding } from "./phulkari-wedding";
 import { ToranHousewarming } from "./toran-housewarming";
 import { RoyalEngagement } from "./royal-engagement";
@@ -27,6 +30,9 @@ const COMPONENTS: Record<string, TemplateComponent> = {
   "engagement-mehendi": MehendiEngagement,
   "wedding-kolam": KolamWedding,
   "wedding-phulkari": PhulkariWedding,
+  "wedding-kasavu": KasavuWedding,
+  "wedding-banarasi": BanarasiWedding,
+  "wedding-noor": NoorWedding,
   "birthday-neon": NeonBirthday,
   "birthday-balloons": BalloonPop,
   "anniversary-cinema": CinemaAnniversary,

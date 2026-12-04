@@ -1,11 +1,15 @@
 import type { Occasion } from "@/lib/api/types";
 import type { TemplateMeta, ViewableSite } from "./kit/types";
 import { demo as balloonDemo } from "./balloon-birthday/demo";
+import { demo as banarasiDemo } from "./banarasi-wedding/demo";
+import { meta as banarasiMeta } from "./banarasi-wedding/meta";
 import { meta as balloonMeta } from "./balloon-birthday/meta";
 import { demo as cinemaDemo } from "./cinema-anniversary/demo";
 import { meta as cinemaMeta } from "./cinema-anniversary/meta";
 import { demo as diyaDemo } from "./diya-celebration/demo";
 import { meta as diyaMeta } from "./diya-celebration/meta";
+import { demo as kasavuDemo } from "./kasavu-wedding/demo";
+import { meta as kasavuMeta } from "./kasavu-wedding/meta";
 import { demo as kolamDemo } from "./kolam-wedding/demo";
 import { meta as kolamMeta } from "./kolam-wedding/meta";
 import { demo as lullabyDemo } from "./lullaby-babyshower/demo";
@@ -14,6 +18,8 @@ import { demo as mehendiDemo } from "./mehendi-engagement/demo";
 import { meta as mehendiMeta } from "./mehendi-engagement/meta";
 import { demo as neonDemo } from "./neon-birthday/demo";
 import { meta as neonMeta } from "./neon-birthday/meta";
+import { demo as noorDemo } from "./noor-wedding/demo";
+import { meta as noorMeta } from "./noor-wedding/meta";
 import { demo as phulkariDemo } from "./phulkari-wedding/demo";
 import { meta as phulkariMeta } from "./phulkari-wedding/meta";
 import { demo as toranDemo } from "./toran-housewarming/demo";
@@ -36,6 +42,9 @@ export const CATALOG: CatalogEntry[] = [
   { meta: mehendiMeta, demo: mehendiDemo },
   { meta: kolamMeta, demo: kolamDemo },
   { meta: phulkariMeta, demo: phulkariDemo },
+  { meta: kasavuMeta, demo: kasavuDemo },
+  { meta: banarasiMeta, demo: banarasiDemo },
+  { meta: noorMeta, demo: noorDemo },
   { meta: neonMeta, demo: neonDemo },
   { meta: balloonMeta, demo: balloonDemo },
   { meta: cinemaMeta, demo: cinemaDemo },

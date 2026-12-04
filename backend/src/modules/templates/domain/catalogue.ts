@@ -163,6 +163,42 @@ export function templateCatalogue(): TemplateSeed[] {
       defaultContent: starter({ ...WEDDING, palette: 'bagh' }),
     },
     {
+      key: 'wedding-kasavu',
+      occasion: 'WEDDING',
+      name: 'Kasavu',
+      description:
+        'A quiet, modern wedding invitation on unbleached handloom ivory — a single gold zari border weaves in around your names, then threads down the page as guests scroll.',
+      sections: ALL_SECTIONS,
+      sortOrder: 60,
+      defaultContent: starter({ ...WEDDING, palette: 'kasavu' }),
+    },
+    {
+      key: 'wedding-banarasi',
+      occasion: 'WEDDING',
+      name: 'Banarasi',
+      description:
+        'A North Indian wedding invitation on Banarasi silk: gold zari threads weave the brocade, its butis and pallu border, then the couple’s names appear woven in gold.',
+      sections: ALL_SECTIONS,
+      sortOrder: 40,
+      defaultContent: starter({ ...WEDDING, palette: 'lal' }),
+    },
+    {
+      key: 'wedding-noor',
+      occasion: 'WEDDING',
+      name: 'Noor',
+      description:
+        'A nikah and walima invitation under a crescent moon: gold girih tilework assembles itself outward from a single star, and the couple’s names appear in the lamplight at its centre.',
+      sections: ALL_SECTIONS,
+      sortOrder: 50,
+      defaultContent: starter({
+        ...WEDDING,
+        title: 'Ayesha & Zayan',
+        subtitle: 'invite you to celebrate their nikah',
+        event: 'Nikah',
+        palette: 'zumurrud',
+      }),
+    },
+    {
       key: 'birthday-neon',
       occasion: 'BIRTHDAY',
       name: 'Neon Night',

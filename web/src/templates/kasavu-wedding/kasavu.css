@@ -1,0 +1,814 @@
+/*
+ * Kasavu template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the cloth, the zari and its weave, the names
+ * and the form. Every class is ks-. Layered so utilities on the same element
+ * still win.
+ *
+ * Geometry: one column. --ks-sel is where the selvedge (the zari line) runs,
+ * measured from the column's left padding edge; content starts at --ks-pad-l.
+ * Everything that branches off the line is positioned from those two values,
+ * so the hero frame, heading rules, event knots and gallery frame all meet the
+ * same thread.
+ */
+@layer components {
+  .ks-root {
+    --ks-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    /* Zari: a 3px band, a gap, a 1px companion line. */
+    --ks-zw: 6px;
+    --ks-sel: 1rem;
+    --ks-sel-r: 1rem;
+    --ks-pad-l: 3.6rem;
+    --ks-pad-r: 1.6rem;
+    --ks-col-w: 44rem;
+    /* Time for the thread to run the hero's full height while weaving in. */
+    --ks-weave: 2000ms;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--ks-cloth);
+    background-image:
+      var(--ks-grain),
+      repeating-linear-gradient(0deg, transparent 0 37px, var(--ks-slub) 37px 38.5px, transparent 38.5px 83px),
+      repeating-linear-gradient(0deg, var(--ks-warp) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, var(--ks-warp) 0 1px, transparent 1px 3px);
+    color: var(--ks-ink);
+    font-family: var(--ks-font-text), sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (min-width: 768px) {
+    .ks-root {
+      --ks-sel: 0rem;
+      --ks-sel-r: 0rem;
+      --ks-pad-l: 4.75rem;
+      --ks-pad-r: 0rem;
+      --ks-weave: 2200ms;
+      --ks-name-max: 7rem;
+    }
+  }
+
+  .ks-display {
+    font-family: var(--ks-font-display), var(--ks-font-text), serif;
+    font-weight: 400;
+    font-optical-sizing: auto;
+    line-height: 1.12;
+  }
+  .ks-italic {
+    font-style: italic;
+  }
+  .ks-ml {
+    font-family: var(--ks-font-text), sans-serif;
+    font-weight: 700;
+  }
+  .ks-root :focus-visible {
+    outline: 2px solid var(--ks-gold);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  .ks-hero,
+  .ks-col {
+    position: relative;
+    width: min(100%, var(--ks-col-w));
+    margin-inline: auto;
+  }
+  @media (min-width: 768px) {
+    .ks-hero,
+    .ks-col {
+      width: min(calc(100% - 5rem), var(--ks-col-w));
+    }
+  }
+  .ks-col {
+    padding-left: var(--ks-pad-l);
+    padding-right: var(--ks-pad-r);
+  }
+
+  /* ---------------------------------------------------------- the zari */
+
+  /*
+   * Twisted metallic thread: a rounded band (shadow, highlight, body) with a
+   * fine diagonal twist across it, then the companion line. One class per
+   * side the band sits on — the broad band is always on the cloth's outer edge.
+   */
+  .ks-zari-v,
+  .ks-zari-vr,
+  .ks-zari-h,
+  .ks-zari-hb {
+    --twist: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 1px, transparent 1px 3px);
+  }
+  .ks-zari-v {
+    background:
+      var(--twist) 0 0 / 3px 100% no-repeat,
+      linear-gradient(
+        90deg,
+        var(--ks-gold-deep) 0,
+        var(--ks-gold-lit) 1.1px,
+        var(--ks-gold) 2.1px,
+        var(--ks-gold-deep) 3px,
+        transparent 3px 4.5px,
+        var(--ks-companion) 4.5px 5.5px,
+        transparent 5.5px
+      );
+  }
+  .ks-zari-vr {
+    background:
+      var(--twist) 100% 0 / 3px 100% no-repeat,
+      linear-gradient(
+        270deg,
+        var(--ks-gold-deep) 0,
+        var(--ks-gold-lit) 1.1px,
+        var(--ks-gold) 2.1px,
+        var(--ks-gold-deep) 3px,
+        transparent 3px 4.5px,
+        var(--ks-companion) 4.5px 5.5px,
+        transparent 5.5px
+      );
+  }
+  .ks-zari-h {
+    background:
+      var(--twist) 0 0 / 100% 3px no-repeat,
+      linear-gradient(
+        180deg,
+        var(--ks-gold-deep) 0,
+        var(--ks-gold-lit) 1.1px,
+        var(--ks-gold) 2.1px,
+        var(--ks-gold-deep) 3px,
+        transparent 3px 4.5px,
+        var(--ks-companion) 4.5px 5.5px,
+        transparent 5.5px
+      );
+  }
+  .ks-zari-hb {
+    background:
+      var(--twist) 0 100% / 100% 3px no-repeat,
+      linear-gradient(
+        0deg,
+        var(--ks-gold-deep) 0,
+        var(--ks-gold-lit) 1.1px,
+        var(--ks-gold) 2.1px,
+        var(--ks-gold-deep) 3px,
+        transparent 3px 4.5px,
+        var(--ks-companion) 4.5px 5.5px,
+        transparent 5.5px
+      );
+  }
+
+  /* A length of thread inside a clip: it is drawn by sliding in, never by stretching (the twist stays true). */
+  .ks-seg {
+    position: absolute;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .ks-seg > i {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ks-down > i {
+    transform: translate3d(0, -101%, 0);
+  }
+  .ks-right > i {
+    transform: translate3d(-101%, 0, 0);
+  }
+  .ks-left > i {
+    transform: translate3d(101%, 0, 0);
+  }
+
+  /* ---------------------------------------------------------- hero and the weave */
+
+  .ks-hero {
+    --ks-ft: 0.25;
+    --ks-fw: 0.45;
+    --ks-fh: 0.4;
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2.25rem;
+    padding: 4.5rem 0 7rem;
+    overflow: clip;
+  }
+  .ks-hero-sel {
+    top: 0;
+    bottom: 0;
+    left: var(--ks-sel);
+    width: var(--ks-zw);
+  }
+  .ks-invocation {
+    margin-inline: calc(var(--ks-sel) + 1.5rem) calc(var(--ks-sel-r) + 1rem);
+    text-align: center;
+    font-size: 1.05rem;
+    line-height: 1.4;
+    color: var(--ks-ink-soft);
+  }
+  .ks-frame {
+    position: relative;
+    margin-left: var(--ks-sel);
+    margin-right: var(--ks-sel-r);
+    padding: clamp(2.5rem, 10vw, 4.25rem) clamp(1.5rem, 6vw, 3.25rem);
+  }
+  .ks-f-top {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--ks-zw);
+  }
+  .ks-f-right {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--ks-zw);
+  }
+  .ks-f-bottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--ks-zw);
+  }
+
+  .ks-names {
+    --fit: calc((min(100vw, var(--ks-col-w)) - var(--ks-sel) - var(--ks-sel-r) - 5rem) / (var(--len) * 0.66));
+    display: flex;
+    flex-direction: column;
+    font-size: clamp(2.2rem, var(--fit), var(--ks-name-max, 5.75rem));
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.012em;
+    overflow-wrap: anywhere;
+  }
+  .ks-names:focus {
+    outline: none;
+  }
+  .ks-name-a {
+    align-self: flex-start;
+  }
+  .ks-name-b {
+    align-self: flex-end;
+    text-align: right;
+  }
+  .ks-amp {
+    align-self: center;
+    margin: 0.12em 0 0.06em;
+    font-size: 0.42em;
+    font-style: italic;
+    line-height: 1;
+    color: var(--ks-accent);
+  }
+  .ks-names-single {
+    align-items: center;
+    text-align: center;
+  }
+  .ks-subtitle {
+    margin-top: 1.75rem;
+    text-align: center;
+    font-family: var(--ks-font-display), serif;
+    font-style: italic;
+    font-size: clamp(1.15rem, 4.6vw, 1.35rem);
+    color: var(--ks-ink-soft);
+  }
+  .ks-hero-meta {
+    margin-left: calc(var(--ks-sel) + 1rem);
+    margin-right: calc(var(--ks-sel-r) + 1rem);
+    text-align: center;
+  }
+  .ks-hero-date {
+    font-size: clamp(1.35rem, 5.4vw, 1.65rem);
+  }
+
+  .ks-open-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.75rem;
+    display: flex;
+    justify-content: center;
+  }
+  .ks-open {
+    position: relative;
+    min-height: 48px;
+    padding: 0.6rem 1.25rem 0.9rem;
+    border: 0;
+    background: none;
+    color: var(--ks-ink);
+    font-family: var(--ks-font-display), serif;
+    font-style: italic;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: transform 160ms var(--ks-ease-out);
+  }
+  .ks-open::after {
+    content: "";
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 0.5rem;
+    height: 2px;
+    background: var(--ks-gold);
+    transform-origin: left center;
+    transition: transform 240ms var(--ks-ease-out);
+  }
+  .ks-open:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ks-open:hover::after {
+      transform: scaleX(1.12);
+    }
+  }
+
+  /* Closed: names on bare ivory, a stub of zari hanging from the top edge. */
+  [data-ks-stage="closed"] .ks-hero-sel > i {
+    transform: translate3d(0, calc(-100% + 2.5rem), 0);
+  }
+  [data-ks-stage="weaving"] .ks-hero .ks-seg > i,
+  [data-ks-stage="open"] .ks-hero .ks-seg > i {
+    transform: none;
+  }
+  .ks-after {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  [data-ks-stage="weaving"] .ks-after,
+  [data-ks-stage="open"] .ks-after {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The weave: one thread speed. The selvedge runs the hero's height in --ks-weave; the frame's
+     legs start as its tip passes the frame and run at the same speed down, twice as fast across
+     (the shuttle flies across the warp). Proportions are measured on open (loom.tsx). */
+  [data-ks-stage="weaving"] .ks-hero-sel > i {
+    transition: transform var(--ks-weave) linear;
+  }
+  [data-ks-stage="weaving"] .ks-f-top > i {
+    transition: transform calc(var(--ks-fw) * var(--ks-weave) * 0.5) linear calc(var(--ks-ft) * var(--ks-weave));
+  }
+  [data-ks-stage="weaving"] .ks-f-right > i {
+    transition: transform calc(var(--ks-fh) * var(--ks-weave)) linear calc((var(--ks-ft) + var(--ks-fw) * 0.5) * var(--ks-weave));
+  }
+  [data-ks-stage="weaving"] .ks-f-bottom > i {
+    transition: transform calc(var(--ks-fw) * var(--ks-weave) * 0.5) linear
+      calc((var(--ks-ft) + var(--ks-fw) * 0.5 + var(--ks-fh)) * var(--ks-weave));
+  }
+  [data-ks-stage="weaving"] .ks-after {
+    transition:
+      opacity 700ms var(--ks-ease-out),
+      transform 700ms var(--ks-ease-out);
+    transition-delay: calc((var(--ks-ft) + var(--ks-fh)) * var(--ks-weave) + var(--k, 0) * 180ms);
+  }
+
+  /* ---------------------------------------------------------- the selvedge down the page */
+
+  .ks-run {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--ks-sel);
+    width: var(--ks-zw);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .ks-run > i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: translate3d(0, -100%, 0);
+  }
+
+  .ks-cover {
+    padding-top: 0.5rem;
+  }
+  .ks-cover img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+  @media (min-width: 768px) {
+    .ks-cover img {
+      aspect-ratio: 3 / 2;
+    }
+  }
+
+  .ks-section {
+    padding-block: 3.75rem;
+  }
+  @media (min-width: 768px) {
+    .ks-section {
+      padding-block: 5rem;
+    }
+  }
+  .ks-h2 {
+    font-size: clamp(1.95rem, 7.8vw, 2.6rem);
+    line-height: 1.12;
+  }
+  .ks-message {
+    max-width: 30ch;
+    font-family: var(--ks-font-display), serif;
+    font-style: italic;
+    font-size: clamp(1.3rem, 5.2vw, 1.6rem);
+    line-height: 1.5;
+    --ks-by: 0.75em;
+  }
+
+  /* A heading rule: the thread turns off the selvedge and runs up to the first line. */
+  .ks-branched {
+    position: relative;
+  }
+  .ks-branch {
+    left: calc(var(--ks-sel) - var(--ks-pad-l));
+    width: calc(var(--ks-pad-l) - var(--ks-sel) - 0.9rem);
+    top: calc(var(--ks-by, 0.56em) - var(--ks-zw) / 2);
+    height: var(--ks-zw);
+  }
+  [data-ks-knot] .ks-seg > i {
+    transition: transform 480ms var(--ks-ease-out);
+  }
+  [data-ks-knot][data-on="true"] .ks-seg > i {
+    transform: none;
+  }
+
+  /* Events and story: knots tied on the selvedge. */
+  .ks-event {
+    position: relative;
+  }
+  .ks-knot-mark {
+    position: absolute;
+    top: 0.5rem;
+    left: calc(var(--ks-sel) - var(--ks-pad-l) + 1.5px - 6px);
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    background: var(--ks-gold);
+    box-shadow: 0 0 0 3px var(--ks-cloth);
+    opacity: 0;
+    transform: rotate(45deg) scale(0.6);
+    transition:
+      opacity 300ms ease,
+      transform 420ms var(--ks-ease-out);
+  }
+  .ks-knot-open {
+    border: 1.5px solid var(--ks-gold);
+    background: var(--ks-cloth);
+  }
+  [data-on="true"] > .ks-knot-mark {
+    opacity: 1;
+    transform: rotate(45deg);
+  }
+  .ks-event-name {
+    margin-top: 0.15rem;
+    font-size: clamp(1.75rem, 6.8vw, 2.15rem);
+    line-height: 1.1;
+  }
+  .ks-story-title {
+    margin-top: 0.15rem;
+    font-size: clamp(1.5rem, 5.8vw, 1.8rem);
+    line-height: 1.15;
+  }
+  .ks-story-photo {
+    max-width: 26rem;
+  }
+  .ks-story-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  /* Countdown */
+  .ks-count-wrap {
+    --ks-num: clamp(2.7rem, 13vw, 4.25rem);
+    --ks-by: calc(var(--ks-num) * 0.52);
+  }
+  .ks-count {
+    display: flex;
+    gap: clamp(1.1rem, 5.5vw, 2.75rem);
+  }
+  .ks-num {
+    font-size: var(--ks-num);
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    transition: opacity 400ms ease;
+  }
+  .ks-count[data-ready="false"] .ks-num {
+    opacity: 0;
+  }
+
+  /* Gallery: the thread leaves the selvedge, runs round the photographs and comes back. */
+  .ks-gallery {
+    position: relative;
+    margin-left: calc(var(--ks-sel) - var(--ks-pad-l));
+    margin-right: calc(var(--ks-sel-r) - var(--ks-pad-r));
+    padding: 1rem 1rem 1rem calc(var(--ks-zw) + 1rem);
+  }
+  @media (min-width: 768px) {
+    .ks-gallery {
+      padding: 1.5rem 1.5rem 1.5rem calc(var(--ks-zw) + 1.5rem);
+    }
+  }
+  .ks-g-top {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--ks-zw);
+  }
+  .ks-g-right {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--ks-zw);
+  }
+  .ks-g-bottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--ks-zw);
+  }
+  .ks-gallery[data-ks-knot] .ks-g-top > i {
+    transition: transform 650ms linear;
+  }
+  .ks-gallery[data-ks-knot] .ks-g-right > i {
+    transition: transform 900ms linear 650ms;
+  }
+  .ks-gallery[data-ks-knot] .ks-g-bottom > i {
+    transition: transform 650ms linear 1550ms;
+  }
+  .ks-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .ks-tile-full {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 2;
+  }
+  .ks-tile-half {
+    aspect-ratio: 4 / 5;
+  }
+  .ks-tiles img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ---------------------------------------------------------- links and the form */
+
+  .ks-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ks-ink);
+    font: inherit;
+    font-size: 1.02rem;
+    text-decoration: underline;
+    text-decoration-color: var(--ks-gold);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 6px;
+    cursor: pointer;
+    transition:
+      text-decoration-color 160ms ease,
+      transform 160ms var(--ks-ease-out);
+  }
+  .ks-link:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ks-link:hover {
+      text-decoration-color: var(--ks-ink);
+    }
+  }
+
+  .ks-label {
+    font-size: 0.98rem;
+    color: var(--ks-ink-soft);
+  }
+  .ks-input {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--ks-ink) 32%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ks-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .ks-input:focus,
+  .ks-input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--ks-gold);
+    box-shadow: 0 1.5px 0 var(--ks-gold);
+  }
+
+  .ks-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3rem;
+    cursor: pointer;
+  }
+  .ks-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ks-choice:has(.ks-choice-input:focus-visible) {
+    outline: 2px solid var(--ks-gold);
+    outline-offset: 2px;
+  }
+  .ks-choice-mark {
+    position: relative;
+    width: 1.75rem;
+    height: var(--ks-zw);
+    flex: none;
+    pointer-events: none;
+  }
+  .ks-choice-mark::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 0.5px);
+    height: 1px;
+    background: color-mix(in oklab, var(--ks-ink) 35%, transparent);
+  }
+  .ks-choice-mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      var(--ks-gold-deep) 0,
+      var(--ks-gold-lit) 1.1px,
+      var(--ks-gold) 2.1px,
+      var(--ks-gold-deep) 3px,
+      transparent 3px 4.5px,
+      var(--ks-companion) 4.5px 5.5px,
+      transparent 5.5px
+    );
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 220ms var(--ks-ease-out);
+  }
+  .ks-choice[data-checked="true"] .ks-choice-mark::after {
+    transform: none;
+  }
+
+  .ks-step {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid color-mix(in oklab, var(--ks-ink) 30%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ks-ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 140ms var(--ks-ease-out);
+  }
+  .ks-step:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .ks-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .ks-submit {
+    min-height: 3.25rem;
+    width: 100%;
+    border: 0;
+    border-radius: 2px;
+    background: var(--ks-ink);
+    color: var(--ks-cloth);
+    font-family: var(--ks-font-display), serif;
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: transform 160ms var(--ks-ease-out);
+  }
+  .ks-submit:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .ks-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .ks-error {
+    padding: 0.55rem 0.85rem;
+    border-left: 2px solid #b4432f;
+    background: var(--ks-cloth-deep);
+  }
+
+  /* ---------------------------------------------------------- the end of the cloth */
+
+  .ks-closing {
+    position: relative;
+    padding: 4.5rem 0 2.5rem;
+  }
+  .ks-fringe {
+    position: absolute;
+    top: 0;
+    left: calc(var(--ks-sel) - var(--ks-pad-l));
+    display: flex;
+    gap: 0.5px;
+    width: var(--ks-zw);
+  }
+  .ks-fringe i {
+    display: block;
+    width: 1px;
+    height: 20px;
+    background: var(--ks-gold);
+    transform-origin: top center;
+    transform: rotate(var(--r, 0deg)) scaleY(0);
+    transition: transform 520ms var(--ks-ease-out) var(--d, 0ms);
+  }
+  .ks-fringe i:nth-child(1) {
+    --r: 7deg;
+    height: 18px;
+  }
+  .ks-fringe i:nth-child(2) {
+    --r: 3deg;
+    --d: 40ms;
+    height: 24px;
+  }
+  .ks-fringe i:nth-child(3) {
+    --r: 0deg;
+    --d: 80ms;
+    height: 15px;
+  }
+  .ks-fringe i:nth-child(4) {
+    --r: -3deg;
+    --d: 120ms;
+    height: 22px;
+    background: var(--ks-companion);
+  }
+  .ks-fringe i:nth-child(5) {
+    --r: -7deg;
+    --d: 160ms;
+    height: 17px;
+    background: var(--ks-companion);
+  }
+  .ks-fringe[data-on="true"] i {
+    transform: rotate(var(--r, 0deg));
+  }
+
+  .ks-made {
+    font-size: 0.9rem;
+    color: var(--ks-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .ks-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- reduced motion: the thread is simply there */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ks-run > i {
+      transform: none !important;
+    }
+    .ks-seg > i {
+      transform: none !important;
+      opacity: 0;
+      transition: opacity 400ms ease !important;
+    }
+    [data-ks-stage="weaving"] .ks-hero .ks-seg > i,
+    [data-ks-stage="open"] .ks-hero .ks-seg > i,
+    [data-ks-knot][data-on="true"] .ks-seg > i {
+      opacity: 1;
+    }
+    .ks-after {
+      transform: none !important;
+      transition: opacity 400ms ease !important;
+    }
+    .ks-knot-mark {
+      transform: rotate(45deg) !important;
+    }
+    .ks-fringe i {
+      transform: rotate(var(--r, 0deg)) !important;
+      opacity: 0;
+      transition: opacity 300ms ease !important;
+    }
+    .ks-fringe[data-on="true"] i {
+      opacity: 1;
+    }
+    .ks-choice-mark::after {
+      transition: none;
+    }
+  }
+}
