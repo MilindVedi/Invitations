@@ -2,10 +2,13 @@ import { createElement, type ComponentType, type ReactElement } from "react";
 import { catalogEntry } from "./catalog";
 import type { TemplateProps, ViewableSite } from "./kit/types";
 import { PlaceholderTemplate } from "./placeholder";
+import { AnguthiEngagement } from "./anguthi-engagement";
 import { BalloonPop } from "./balloon-birthday";
 import { BanarasiWedding } from "./banarasi-wedding";
+import { BandhaniEngagement } from "./bandhani-engagement";
 import { CinemaAnniversary } from "./cinema-anniversary";
 import { DiyaCelebration } from "./diya-celebration";
+import { InstantEngagement } from "./instant-engagement";
 import { KasavuWedding } from "./kasavu-wedding";
 import { KolamWedding } from "./kolam-wedding";
 import { LullabyBabyShower } from "./lullaby-babyshower";
@@ -28,6 +31,9 @@ export type TemplateComponent = ComponentType<TemplateProps>;
 const COMPONENTS: Record<string, TemplateComponent> = {
   "engagement-royal": RoyalEngagement,
   "engagement-mehendi": MehendiEngagement,
+  "engagement-bandhani": BandhaniEngagement,
+  "engagement-anguthi": AnguthiEngagement,
+  "engagement-instant": InstantEngagement,
   "wedding-kolam": KolamWedding,
   "wedding-phulkari": PhulkariWedding,
   "wedding-kasavu": KasavuWedding,

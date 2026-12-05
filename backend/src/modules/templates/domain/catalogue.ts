@@ -143,6 +143,36 @@ export function templateCatalogue(): TemplateSeed[] {
       defaultContent: starter({ ...ENGAGEMENT, palette: 'henna' }),
     },
     {
+      key: 'engagement-bandhani',
+      occasion: 'ENGAGEMENT',
+      name: 'Bandhani',
+      description:
+        'A Gujarati–Marwari engagement invitation on tie-dyed cloth: tap the knotted white chunri and dye floods out from the centre, leaving a bandhani pattern of tiny dots around the couple’s names.',
+      sections: ALL_SECTIONS,
+      sortOrder: 40,
+      defaultContent: starter({ ...ENGAGEMENT, palette: 'laal-peela' }),
+    },
+    {
+      key: 'engagement-anguthi',
+      occasion: 'ENGAGEMENT',
+      name: 'Anguthi',
+      description:
+        'A modern ring-ceremony invitation on calm champagne: two fine rings glide in and interlock, your names are engraved inside the bands and the date is stamped beneath like a hallmark.',
+      sections: ALL_SECTIONS,
+      sortOrder: 30,
+      defaultContent: starter({ ...ENGAGEMENT, palette: 'champagne' }),
+    },
+    {
+      key: 'engagement-instant',
+      occasion: 'ENGAGEMENT',
+      name: 'Instant',
+      description:
+        'A playful engagement scrapbook: an instant photo slides out of the camera and develops into the two of you, with your names handwritten in its border.',
+      sections: ALL_SECTIONS,
+      sortOrder: 50,
+      defaultContent: starter({ ...ENGAGEMENT, palette: 'kraft' }),
+    },
+    {
       key: 'wedding-kolam',
       occasion: 'WEDDING',
       name: 'Kolam',

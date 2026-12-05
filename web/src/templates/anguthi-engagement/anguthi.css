@@ -1,0 +1,696 @@
+/*
+ * Anguthi template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the surface, the rings and their moment, the
+ * hallmark, the catalogue details and the form. Every class is ag-. Layered
+ * so utilities on the same element still win.
+ *
+ * Motion is driven by data-ag-stage on the root (stage.tsx): "closed" →
+ * "joining" → "open". Every beat of "joining" is a one-off animation with its
+ * own delay (--d, from model.ts); "open" is the same final state with nothing
+ * running, which is where skipIntro starts.
+ */
+@layer components {
+  .ag-root {
+    --ag-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ag-ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
+    --ag-col-w: 38rem;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--ag-surface);
+    color: var(--ag-ink);
+    font-family: var(--ag-font-text), system-ui, sans-serif;
+    font-weight: 300;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ag-display {
+    font-family: var(--ag-font-display), var(--ag-font-text), serif;
+    font-weight: 400;
+    line-height: 1.12;
+  }
+  .ag-root :focus-visible {
+    outline: 1.5px solid var(--ag-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------------------------------------------------------- hero */
+
+  .ag-hero {
+    position: relative;
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem 6rem;
+    text-align: center;
+    background: radial-gradient(ellipse 70% 46% at 50% 36%, var(--ag-surface-lit), transparent 72%);
+  }
+  .ag-invocation {
+    margin-bottom: 1.5rem;
+    font-size: 1rem;
+    color: var(--ag-ink-soft);
+  }
+  .ag-stage {
+    position: relative;
+    width: min(100%, 30rem);
+    padding: 0.75rem 0.5rem;
+  }
+  @media (min-width: 768px) {
+    .ag-stage {
+      width: min(34rem, 64svh);
+    }
+    .ag-root {
+      --ag-name-max: 4.75rem;
+    }
+  }
+  /* Catalogue corner ticks round the plate the rings sit on. */
+  .ag-ticks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --t: linear-gradient(var(--ag-line), var(--ag-line));
+    background:
+      var(--t) left top / 16px 1px no-repeat,
+      var(--t) left top / 1px 16px no-repeat,
+      var(--t) right top / 16px 1px no-repeat,
+      var(--t) right top / 1px 16px no-repeat,
+      var(--t) left bottom / 16px 1px no-repeat,
+      var(--t) left bottom / 1px 16px no-repeat,
+      var(--t) right bottom / 16px 1px no-repeat,
+      var(--t) right bottom / 1px 16px no-repeat;
+  }
+  .ag-rings {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* The rings: apart and a little turned while closed; together when joined. */
+  .ag-ring {
+    transform-box: view-box;
+  }
+  .ag-ring-a {
+    transform-origin: 137.5px 130px;
+  }
+  .ag-ring-b {
+    transform-origin: 262.5px 130px;
+  }
+  [data-ag-stage="closed"] .ag-ring-a {
+    transform: translate(-50px, 0) rotate(-24deg);
+  }
+  [data-ag-stage="closed"] .ag-ring-b {
+    transform: translate(50px, 0) rotate(16deg);
+  }
+  [data-ag-stage="joining"] .ag-ring {
+    transition: transform 1500ms var(--ag-ease-glide);
+  }
+  /* Closed, the caption below is not there yet: the rings rest lower, at the optical centre, and rise as they link. */
+  [data-ag-stage="closed"] .ag-stage,
+  [data-ag-stage="closed"] .ag-invocation {
+    transform: translate3d(0, clamp(3rem, 21svh, 11rem), 0);
+  }
+  [data-ag-stage="joining"] .ag-stage,
+  [data-ag-stage="joining"] .ag-invocation {
+    transition: transform 1500ms var(--ag-ease-glide);
+  }
+
+  .ag-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+  }
+  [data-ag-stage="joining"] .ag-glint {
+    animation: ag-glint 950ms var(--ag-ease-out) 1250ms both;
+  }
+
+  .ag-engrave {
+    font-family: var(--ag-font-display), serif;
+    letter-spacing: 0.08em;
+    white-space: pre;
+    fill: var(--ag-accent);
+  }
+  [data-ag-stage="closed"] .ag-letter {
+    fill-opacity: 0;
+  }
+  [data-ag-stage="joining"] .ag-letter {
+    animation: ag-engrave 320ms ease-out var(--d, 0ms) both;
+  }
+
+  .ag-hallmark {
+    display: flex;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-top: 1.1rem;
+    color: var(--ag-accent);
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .ag-stamp {
+    display: inline-block;
+    padding: 0.36rem 0.55rem 0.34rem;
+    border: 1px solid color-mix(in oklab, currentColor 70%, transparent);
+  }
+  .ag-stamp-month {
+    padding-inline: 0.75rem;
+    border-radius: 999px;
+  }
+  .ag-stamp-year {
+    border: 3px double color-mix(in oklab, currentColor 70%, transparent);
+    padding: 0.3rem 0.5rem 0.28rem;
+  }
+  [data-ag-stage="closed"] .ag-stamp {
+    opacity: 0;
+  }
+  [data-ag-stage="joining"] .ag-stamp {
+    animation: ag-punch 340ms var(--ag-ease-out) var(--d, 0ms) both;
+  }
+
+  .ag-names {
+    --fit: calc((min(100vw, var(--ag-col-w)) - 2.75rem) / (var(--len) * 0.6));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 1.9rem;
+    font-size: clamp(2.2rem, var(--fit), var(--ag-name-max, 4.5rem));
+    line-height: 1.02;
+    letter-spacing: 0.01em;
+    overflow-wrap: anywhere;
+  }
+  .ag-names:focus {
+    outline: none;
+  }
+  .ag-amp {
+    margin: 0.1em 0 0.04em;
+    font-size: 0.5em;
+    line-height: 1;
+    color: var(--ag-accent);
+  }
+  .ag-subtitle {
+    margin-top: 1rem;
+    font-size: 1.12rem;
+    color: var(--ag-ink-soft);
+  }
+  .ag-hero-meta {
+    margin-top: 0.4rem;
+    font-size: 1.02rem;
+    color: var(--ag-ink-soft);
+  }
+  [data-ag-stage="closed"] .ag-after {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  [data-ag-stage="joining"] .ag-after {
+    animation: ag-rise 800ms var(--ag-ease-out) var(--d, 0ms) both;
+  }
+
+  /* Pinned to the first screen, however tall the (still hidden) caption makes the hero. */
+  /* Fixed, so the one control is on screen whatever the hero's height; it goes once the rings move. */
+  .ag-open-wrap {
+    position: fixed;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    top: calc(100svh - 5.5rem);
+    display: flex;
+    justify-content: center;
+  }
+  .ag-open {
+    position: relative;
+    min-height: 48px;
+    padding: 0.6rem 1.25rem 0.9rem;
+    border: 0;
+    background: none;
+    color: var(--ag-ink);
+    font-family: var(--ag-font-display), serif;
+    font-size: 1.35rem;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: transform 160ms var(--ag-ease-out);
+  }
+  .ag-open::after {
+    content: "";
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 0.55rem;
+    height: 1px;
+    background: var(--ag-metal-deep);
+    transition: transform 240ms var(--ag-ease-out);
+  }
+  .ag-open:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ag-open:hover::after {
+      transform: scaleX(1.1);
+    }
+  }
+
+  /* ---------------------------------------------------------- the column */
+
+  .ag-col {
+    width: min(calc(100% - 2rem), var(--ag-col-w));
+    margin-inline: auto;
+    text-align: center;
+  }
+  .ag-section {
+    padding-block: 3.25rem;
+  }
+  @media (min-width: 768px) {
+    .ag-section {
+      padding-block: 4.25rem;
+    }
+  }
+  .ag-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.25rem;
+  }
+  .ag-divider::before,
+  .ag-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--ag-line);
+  }
+  .ag-emblem {
+    display: block;
+    width: 3.4rem;
+    height: auto;
+    flex: none;
+  }
+  .ag-emblem-large {
+    width: 7.5rem;
+    margin-inline: auto;
+  }
+  .ag-emblem-thanks {
+    width: 4.5rem;
+  }
+  .ag-h2 {
+    font-size: clamp(2rem, 8.4vw, 2.7rem);
+    line-height: 1.12;
+  }
+
+  .ag-plate {
+    padding: 8px;
+    border: 1px solid var(--ag-line);
+  }
+  .ag-plate img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ag-cover {
+    margin-top: 0.5rem;
+  }
+  .ag-cover img {
+    aspect-ratio: 4 / 5;
+  }
+  @media (min-width: 768px) {
+    .ag-cover img {
+      aspect-ratio: 3 / 2;
+    }
+  }
+
+  .ag-message {
+    max-width: 30ch;
+    margin-inline: auto;
+    font-size: clamp(1.15rem, 4.6vw, 1.32rem);
+    line-height: 1.65;
+  }
+  .ag-families {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  /* Countdown: numerals between hairlines, like a ring-size scale. */
+  .ag-count {
+    display: flex;
+    justify-content: center;
+  }
+  .ag-count-unit {
+    display: flex;
+    min-width: 4.4rem;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.3rem clamp(0.6rem, 3vw, 1.6rem) 0.1rem;
+  }
+  .ag-count-unit + .ag-count-unit {
+    border-left: 1px solid var(--ag-line);
+  }
+  .ag-num {
+    font-size: clamp(2.6rem, 12.5vw, 4rem);
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    transition: opacity 400ms ease;
+  }
+  .ag-count[data-ready="false"] .ag-num {
+    opacity: 0;
+  }
+
+  /* Events: a jeweller’s specification sheet. */
+  .ag-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 3.25rem;
+    margin-top: 2.5rem;
+    text-align: left;
+  }
+  .ag-entry-name {
+    font-size: clamp(1.8rem, 7vw, 2.25rem);
+    line-height: 1.1;
+  }
+  .ag-spec {
+    margin-top: 1rem;
+    border-top: 1px solid var(--ag-line);
+  }
+  .ag-spec > div {
+    display: grid;
+    grid-template-columns: 4.75rem 1fr;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--ag-line);
+  }
+  .ag-spec dt {
+    padding-top: 0.12rem;
+    font-size: 0.92rem;
+    color: var(--ag-ink-soft);
+  }
+  .ag-spec dd {
+    margin: 0;
+    line-height: 1.5;
+    font-weight: 400;
+  }
+
+  .ag-story {
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+    margin-top: 2.5rem;
+  }
+  .ag-moment {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .ag-moment-title {
+    margin-top: 0.2rem;
+    font-size: clamp(1.6rem, 6.2vw, 1.95rem);
+  }
+  .ag-story-photo {
+    width: min(100%, 26rem);
+  }
+  .ag-story-photo img {
+    aspect-ratio: 3 / 2;
+  }
+
+  .ag-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+  }
+  .ag-tiles > li {
+    padding: 5px;
+  }
+  .ag-tile-full {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 2;
+  }
+  .ag-tile-half {
+    aspect-ratio: 4 / 5;
+  }
+
+  .ag-compliments {
+    margin-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    font-size: 1.4rem;
+    line-height: 1.3;
+  }
+
+  /* ---------------------------------------------------------- links and the form */
+
+  .ag-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ag-ink);
+    font: inherit;
+    font-weight: 400;
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-color: var(--ag-metal-deep);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+    cursor: pointer;
+    transition:
+      text-decoration-color 160ms ease,
+      transform 160ms var(--ag-ease-out);
+  }
+  .ag-link:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ag-link:hover {
+      text-decoration-color: var(--ag-ink);
+    }
+  }
+
+  .ag-form-wrap {
+    width: min(100%, 26rem);
+    margin: 2.25rem auto 0;
+    text-align: left;
+  }
+  .ag-label {
+    font-size: 0.96rem;
+    color: var(--ag-ink-soft);
+  }
+  .ag-input {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--ag-ink) 30%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ag-ink);
+    font: inherit;
+    font-weight: 400;
+    font-size: 1.08rem;
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .ag-input:focus,
+  .ag-input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--ag-metal-deep);
+    box-shadow: 0 1px 0 var(--ag-metal-deep);
+  }
+
+  .ag-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3rem;
+    cursor: pointer;
+  }
+  .ag-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ag-choice:has(.ag-choice-input:focus-visible) {
+    outline: 1.5px solid var(--ag-accent);
+    outline-offset: 2px;
+  }
+  /* A small ring that closes round the chosen answer. */
+  .ag-choice-mark {
+    position: relative;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: none;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--ag-ink) 35%, transparent);
+    pointer-events: none;
+  }
+  .ag-choice-mark::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 999px;
+    border: 3px solid var(--ag-metal);
+    box-shadow:
+      inset 0 0 0 1px var(--ag-metal-deep),
+      0 0 0 1px var(--ag-metal-deep);
+    background: radial-gradient(circle, var(--ag-metal-deep) 0 22%, transparent 26%);
+    opacity: 0;
+    transform: scale(0.7);
+    transition:
+      opacity 180ms ease,
+      transform 240ms var(--ag-ease-out);
+  }
+  .ag-choice[data-checked="true"] .ag-choice-mark::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ag-step {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid color-mix(in oklab, var(--ag-ink) 28%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ag-ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 140ms var(--ag-ease-out);
+  }
+  .ag-step:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .ag-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .ag-submit {
+    min-height: 3.25rem;
+    width: 100%;
+    border: 0;
+    border-radius: 2px;
+    background: var(--ag-ink);
+    color: var(--ag-surface);
+    font: inherit;
+    font-weight: 400;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform 160ms var(--ag-ease-out);
+  }
+  .ag-submit:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .ag-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .ag-error {
+    padding: 0.55rem 0.85rem;
+    border-left: 2px solid #b4432f;
+    background: var(--ag-surface-deep);
+  }
+
+  /* ---------------------------------------------------------- the end */
+
+  .ag-closing {
+    padding: 4rem 0 2.5rem;
+    border-top: 1px solid var(--ag-line);
+  }
+  .ag-made {
+    font-size: 0.88rem;
+    color: var(--ag-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .ag-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- reduced motion: the rings are simply linked */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-ag-stage] .ag-stage,
+    [data-ag-stage] .ag-invocation,
+    [data-ag-stage] .ag-ring {
+      transform: none !important;
+      transition: none !important;
+    }
+    .ag-glint {
+      display: none;
+    }
+    [data-ag-stage="joining"] .ag-after,
+    [data-ag-stage="joining"] .ag-stamp {
+      animation-name: ag-fade;
+      animation-duration: 500ms;
+    }
+    [data-ag-stage="closed"] .ag-after {
+      transform: none;
+    }
+    .ag-choice-mark::after {
+      transform: none;
+    }
+  }
+
+  @keyframes ag-glint {
+    0% {
+      opacity: 0;
+      transform: scale(0.3) rotate(0deg);
+    }
+    35% {
+      opacity: 1;
+      transform: scale(1.1) rotate(40deg);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.5) rotate(90deg);
+    }
+  }
+  @keyframes ag-engrave {
+    from {
+      fill-opacity: 0;
+    }
+    to {
+      fill-opacity: 1;
+    }
+  }
+  @keyframes ag-punch {
+    from {
+      opacity: 0;
+      transform: scale(1.18);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ag-rise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ag-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

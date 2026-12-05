@@ -1,6 +1,10 @@
 import type { Occasion } from "@/lib/api/types";
 import type { TemplateMeta, ViewableSite } from "./kit/types";
+import { demo as anguthiDemo } from "./anguthi-engagement/demo";
+import { meta as anguthiMeta } from "./anguthi-engagement/meta";
 import { demo as balloonDemo } from "./balloon-birthday/demo";
+import { demo as bandhaniDemo } from "./bandhani-engagement/demo";
+import { meta as bandhaniMeta } from "./bandhani-engagement/meta";
 import { demo as banarasiDemo } from "./banarasi-wedding/demo";
 import { meta as banarasiMeta } from "./banarasi-wedding/meta";
 import { meta as balloonMeta } from "./balloon-birthday/meta";
@@ -8,6 +12,8 @@ import { demo as cinemaDemo } from "./cinema-anniversary/demo";
 import { meta as cinemaMeta } from "./cinema-anniversary/meta";
 import { demo as diyaDemo } from "./diya-celebration/demo";
 import { meta as diyaMeta } from "./diya-celebration/meta";
+import { demo as instantDemo } from "./instant-engagement/demo";
+import { meta as instantMeta } from "./instant-engagement/meta";
 import { demo as kasavuDemo } from "./kasavu-wedding/demo";
 import { meta as kasavuMeta } from "./kasavu-wedding/meta";
 import { demo as kolamDemo } from "./kolam-wedding/demo";
@@ -40,6 +46,9 @@ export interface CatalogEntry {
 export const CATALOG: CatalogEntry[] = [
   { meta: royalMeta, demo: royalDemoSite },
   { meta: mehendiMeta, demo: mehendiDemo },
+  { meta: bandhaniMeta, demo: bandhaniDemo },
+  { meta: anguthiMeta, demo: anguthiDemo },
+  { meta: instantMeta, demo: instantDemo },
   { meta: kolamMeta, demo: kolamDemo },
   { meta: phulkariMeta, demo: phulkariDemo },
   { meta: kasavuMeta, demo: kasavuDemo },

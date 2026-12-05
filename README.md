@@ -36,6 +36,9 @@ docs/      Product, architecture, data model, security, operations, GCP infrastr
   | :-- | :-- | :-- |
   | Engagement | Jharokha — velvet envelope and wax seal | `engagement-royal` |
   | Engagement | Mehendi — a henna mandala that hides the couple's initials | `engagement-mehendi` |
+  | Engagement | Anguthi — two rings glide in and interlock, names engraved inside | `engagement-anguthi` |
+  | Engagement | Bandhani — dye floods white cloth, tie-dye dots appear (sagai, chunri) | `engagement-bandhani` |
+  | Engagement | Instant — an instant photo develops, names handwritten on its border | `engagement-instant` |
   | Wedding | Kolam — a rice-flour kolam in one continuous line, Kanjeevaram silk | `wedding-kolam` |
   | Wedding | Phulkari — a bagh that stitches itself, names embroidered | `wedding-phulkari` |
   | Wedding | Banarasi — brocade weaves itself, names in zari | `wedding-banarasi` |
