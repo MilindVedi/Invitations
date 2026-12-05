@@ -91,6 +91,7 @@ function Hero({ model }: { model: AnguthiModel }) {
       <div className="ag-stage">
         <span className="ag-ticks" aria-hidden="true" />
         <HeroRings engraving={model.engraving} start={beats.engraveA} startB={beats.engraveB} step={beats.step} />
+        <OpenButton label={COPY.open} />
       </div>
 
       {model.hallmark ? (
@@ -139,7 +140,6 @@ function Hero({ model }: { model: AnguthiModel }) {
         </div>
       ) : null}
 
-      <OpenButton label={COPY.open} />
     </header>
   );
 }

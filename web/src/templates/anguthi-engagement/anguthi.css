@@ -114,6 +114,10 @@
   [data-ag-stage="closed"] .ag-invocation {
     transform: translate3d(0, clamp(3rem, 21svh, 11rem), 0);
   }
+  /* The open button rides inside the plate; keep it above the not-yet-visible names it overlaps. */
+  [data-ag-stage="closed"] .ag-stage {
+    z-index: 2;
+  }
   [data-ag-stage="joining"] .ag-stage,
   [data-ag-stage="joining"] .ag-invocation {
     transition: transform 1500ms var(--ag-ease-glide);
@@ -213,12 +217,13 @@
 
   /* Pinned to the first screen, however tall the (still hidden) caption makes the hero. */
   /* Fixed, so the one control is on screen whatever the hero's height; it goes once the rings move. */
+  /* Inside the ring plate, just under it: it rides down with the rings at rest, so it never strands at the screen's foot. */
   .ag-open-wrap {
-    position: fixed;
+    position: absolute;
     z-index: 2;
     left: 0;
     right: 0;
-    top: calc(100svh - 5.5rem);
+    top: calc(100% + 0.75rem);
     display: flex;
     justify-content: center;
   }

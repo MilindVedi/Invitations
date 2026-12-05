@@ -180,13 +180,21 @@
     background: var(--bd-cloth);
     color: var(--bd-ink);
   }
-  .bd-tag::before {
-    content: "";
+  /* The SVG's edge is the dots' centre line: 6.5px out, so 3px dots sit 5px off the pill (TagEdge in ornaments.tsx). */
+  .bd-tag-edge {
     position: absolute;
-    inset: -8px;
-    border: 3px dotted var(--bd-cloth);
-    border-radius: calc(var(--bd-tag-r) + 8px);
+    inset: -6.5px;
+    width: calc(100% + 13px);
+    height: calc(100% + 13px);
+    overflow: visible;
     pointer-events: none;
+  }
+  .bd-tag-edge rect {
+    fill: none;
+    stroke: var(--bd-cloth);
+    stroke-width: 3.2px;
+    stroke-linecap: round;
+    stroke-dasharray: 0 7.5px;
   }
   .bd-hero-meta {
     --bd-tag-r: 1.6rem;

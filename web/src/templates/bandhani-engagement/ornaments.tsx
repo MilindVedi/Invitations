@@ -74,3 +74,17 @@ export function DotRing({
 export function DotRow({ className = "" }: { className?: string }) {
   return <span className={`bd-dotrow ${className}`} aria-hidden="true" />;
 }
+
+/**
+ * The tied-off edge round a word pill: a run of round dots just outside it.
+ * A CSS `dotted` border draws squares in Chrome, so this is an SVG outline
+ * with zero-length dashes and round caps; `rx` larger than half the height
+ * clamps to a full pill.
+ */
+export function TagEdge({ radius }: { radius: number }) {
+  return (
+    <svg className="bd-tag-edge" aria-hidden="true" focusable="false">
+      <rect width="100%" height="100%" rx={radius} ry={radius} />
+    </svg>
+  );
+}

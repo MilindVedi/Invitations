@@ -96,5 +96,6 @@ italic "&" between.
   cotton and colour, not metal.
 - **Cream page with red accents.** The whole page stays dyed. The invitation *is* the chunri, and the undyed
   parts (names, date, invocation) are resist shapes.
-- **Text over the dotted field.** Words outside the medallion sit in small undyed pills edged with a dotted
-  white border, so they read cleanly and still look tied off.
+- **Text over the dotted field.** Words outside the medallion sit in small undyed pills edged with a row of
+  round white dots, so they read cleanly and still look tied off. The dots are an SVG outline (`TagEdge`) with
+  zero-length round-capped dashes, because a CSS `dotted` border draws squares in Chrome.

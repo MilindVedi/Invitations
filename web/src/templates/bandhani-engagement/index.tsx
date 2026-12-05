@@ -6,7 +6,7 @@ import { Countdown } from "./countdown";
 import { displayFont, textFont } from "./fonts";
 import { langOf, toBandhaniModel, type BandhaniModel } from "./model";
 import { MotionRoot } from "./motion-root";
-import { DotRing, Tikki } from "./ornaments";
+import { DotRing, TagEdge, Tikki } from "./ornaments";
 import { BandhaniRsvp } from "./rsvp";
 import "./bandhani.css";
 
@@ -81,6 +81,7 @@ function Hero({ model }: { model: BandhaniModel }) {
       <div className="bd-hero-top">
         {model.invocation ? (
           <p className="bd-tag bd-invocation" lang={langOf(model.invocation)}>
+            <TagEdge radius={999} />
             {model.invocation}
           </p>
         ) : null}
@@ -118,6 +119,7 @@ function Hero({ model }: { model: BandhaniModel }) {
       <div className="bd-hero-bottom">
         {model.dateRange || model.placeLine ? (
           <div className="bd-tag bd-hero-meta bd-after" style={delay(TIMING.beats[1])}>
+            <TagEdge radius={32} />
             {model.dateRange ? <p className="bd-display bd-hero-date">{model.dateRange}</p> : null}
             {model.placeLine ? <p className="bd-hero-place">{model.placeLine}</p> : null}
           </div>
