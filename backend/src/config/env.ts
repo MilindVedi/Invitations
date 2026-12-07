@@ -98,7 +98,7 @@ const schema = z
       .refine((value) => value.includes('{slug}'), 'must contain {slug}')
       .default('http://{slug}.localhost:3100'),
     /** The free window after first publish before the site locks. */
-    TRIAL_DURATION_MINUTES: z.coerce.number().int().min(1).max(7 * 24 * 60).default(40),
+    TRIAL_DURATION_MINUTES: z.coerce.number().int().min(1).max(7 * 24 * 60).default(120),
     /** The plan charged for activation (a row in `plans`). */
     ACTIVATION_PLAN_KEY: z.string().default('LIFETIME'),
     /** Price (paise) of the plan when it is first created. Later changes are made in /admin/pricing. */

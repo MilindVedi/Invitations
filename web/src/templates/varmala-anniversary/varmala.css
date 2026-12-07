@@ -1,0 +1,627 @@
+/*
+ * Varmala template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the ground, the flowers' colours, the hero and
+ * the exchange, the thread and the form. Every class is vm-. Layered so
+ * utilities on the same element still win.
+ *
+ * Hero geometry: two columns (--vm-col) either side of a gap (--vm-gap). Each
+ * person is a box the shape of their loop (200 × 252); the name is centred on
+ * the loop's widest line, 72/252 of the way down. --vm-d is how far each
+ * person sits from the page's centre line, which is how the closed garlands
+ * are parked at the far edges.
+ */
+@layer components {
+  .vm-root {
+    --vm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --vm-col: min(43vw, 19rem);
+    --vm-gap: min(7.5vw, 4.5rem);
+    --vm-solo: min(88vw, 27rem);
+    --vm-d: calc((var(--vm-col) + var(--vm-gap)) / 2);
+    /* How much of a parked garland shows at the edge. */
+    --vm-peek: clamp(2.6rem, 6vw, 5.5rem);
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--vm-ground);
+    color: var(--vm-ink);
+    font-family: var(--vm-font-text), sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .vm-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  .vm-display {
+    font-family: var(--vm-font-display), var(--vm-font-text), serif;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+  .vm-root :focus-visible {
+    outline: 2px solid var(--vm-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ---------------------------------------------------------- flower colours */
+
+  .vm-md {
+    fill: var(--vm-mari-d);
+  }
+  .vm-mm {
+    fill: var(--vm-mari-m);
+  }
+  .vm-ml {
+    fill: var(--vm-mari-l);
+  }
+  .vm-rd {
+    fill: var(--vm-rose-d);
+  }
+  .vm-rm {
+    fill: var(--vm-rose-m);
+  }
+  .vm-rl-s {
+    fill: none;
+    stroke: var(--vm-rose-l);
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+  .vm-soft {
+    opacity: 0.75;
+  }
+  .vm-bud {
+    fill: var(--vm-bud);
+    stroke: var(--vm-bud-edge);
+    stroke-width: 0.7;
+  }
+  .vm-bt {
+    fill: var(--vm-bud-tip);
+  }
+  .vm-lf {
+    fill: var(--vm-leaf);
+  }
+  .vm-lr-s {
+    fill: none;
+    stroke: var(--vm-leaf-rib);
+    stroke-width: 0.7;
+    stroke-linecap: round;
+  }
+  .vm-bead {
+    fill: var(--vm-bead);
+  }
+  .vm-strings line {
+    stroke: var(--vm-bead);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    opacity: 0.8;
+  }
+  /* Behind the nape: in the person's shadow. */
+  .vm-back {
+    filter: brightness(0.8) saturate(0.92);
+  }
+  .vm-garland {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    /* A soft contact shadow so the loop sits on the ground rather than being printed on it. */
+    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.22));
+  }
+
+  /* ---------------------------------------------------------- hero */
+
+  .vm-hero {
+    display: flex;
+    /* A screen tall, but not a tall phone's worth of empty ground around the names. */
+    min-height: min(100svh, 48rem);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 0.5rem 1.5rem;
+    text-align: center;
+  }
+  .vm-invocation {
+    margin-bottom: 1.4rem;
+    font-size: 1.02rem;
+    color: var(--vm-accent);
+  }
+  .vm-lead {
+    font-size: clamp(1.3rem, 5.4vw, 1.6rem);
+    color: var(--vm-accent);
+  }
+  .vm-names {
+    display: grid;
+    grid-template-columns: var(--vm-col) var(--vm-gap) var(--vm-col);
+    justify-content: center;
+    margin-top: 1.1rem;
+    outline: none;
+  }
+  .vm-names.vm-solo {
+    grid-template-columns: var(--vm-solo);
+    --vm-d: 0px;
+  }
+  .vm-person {
+    position: relative;
+    display: block;
+    aspect-ratio: 200 / 252;
+  }
+  .vm-solo .vm-person {
+    aspect-ratio: 320 / 256;
+  }
+  .vm-travel,
+  .vm-swing {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .vm-swing {
+    /* The nape: a garland swings from where it rests on the shoulders. */
+    transform-origin: 50% 10%;
+  }
+  .vm-name {
+    position: absolute;
+    left: 9%;
+    right: 9%;
+    top: calc(72 / 252 * 100%);
+    display: block;
+    container-type: inline-size;
+    transform: translateY(-50%);
+  }
+  .vm-solo .vm-name {
+    left: 11%;
+    right: 11%;
+    top: calc(76 / 256 * 100%);
+  }
+  .vm-name-text {
+    display: block;
+    font-family: var(--vm-font-display), var(--vm-font-text), serif;
+    /* Sized to its loop: the longest word fills the line, short names stop at a generous maximum. */
+    font-size: clamp(1rem, calc(100cqi / (var(--len, 6) * 0.72)), 3.2rem);
+    line-height: 1.04;
+    color: var(--vm-ink);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    text-shadow:
+      0 0 0.12em var(--vm-ground),
+      0 0 0.3em var(--vm-ground);
+  }
+  .vm-solo .vm-name-text {
+    font-size: clamp(1.15rem, calc(100cqi / (var(--len, 8) * 0.72)), 3.6rem);
+  }
+  .vm-amp {
+    align-self: start;
+    /* Level with the names: the loop's widest line, less half a line. */
+    margin-top: calc(var(--vm-col) * 72 / 200 - 0.62em);
+    font-size: clamp(1.5rem, 6vw, 2.1rem);
+    line-height: 1.2;
+    color: var(--vm-accent);
+  }
+  .vm-subtitle {
+    max-width: 30ch;
+    margin-top: 1.1rem;
+    font-size: 1.12rem;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .vm-hero-meta {
+    margin-top: 1.4rem;
+  }
+  .vm-hero-date {
+    font-size: clamp(1.4rem, 5.8vw, 1.7rem);
+    color: var(--vm-accent);
+  }
+  .vm-open-slot {
+    display: flex;
+    min-height: 5.5rem;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .vm-open {
+    min-height: 48px;
+    padding: 0.7rem 1.6rem;
+    border-radius: 999px;
+    background: var(--vm-accent);
+    color: var(--vm-ground);
+    font-size: 1.05rem;
+    font-weight: 600;
+    transition: transform 160ms var(--vm-ease-out);
+    animation: vm-in 600ms ease 400ms both;
+  }
+  .vm-open:active {
+    transform: scale(0.97);
+  }
+  @keyframes vm-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ---------------------------------------------------------- the exchange */
+
+  /*
+   * Closed: each garland is parked at the far edge — held by the other
+   * person, only its side showing — lifted a little and hanging at an angle.
+   * Exchanging: the travel and the swing are separate transitions on nested
+   * elements, each on its own spring curve (springs.ts), so the garland
+   * crosses, lands and swings about the nape to rest.
+   */
+  [data-vm-stage="closed"] .vm-from-right {
+    transform: translate3d(calc(50vw - var(--vm-peek) + 50% + var(--vm-d)), -12%, 0);
+  }
+  [data-vm-stage="closed"] .vm-from-left {
+    transform: translate3d(calc(-50vw + var(--vm-peek) - 50% - var(--vm-d)), -12%, 0);
+  }
+  [data-vm-stage="closed"] .vm-from-right .vm-swing {
+    transform: rotate(-20deg);
+  }
+  [data-vm-stage="closed"] .vm-from-left .vm-swing {
+    transform: rotate(20deg);
+  }
+  [data-vm-stage="exchanging"] .vm-travel {
+    transition: transform var(--vm-travel-ms) var(--vm-travel-ease) var(--vm-delay, 0ms);
+  }
+  [data-vm-stage="exchanging"] .vm-swing {
+    transition: transform var(--vm-swing-ms) var(--vm-swing-ease) calc(var(--vm-delay, 0ms) + 80ms);
+  }
+
+  /* ---------------------------------------------------------- page */
+
+  .vm-col {
+    width: min(calc(100% - 2.5rem), 36rem);
+    margin-inline: auto;
+  }
+  .vm-wide {
+    width: min(calc(100% - 2rem), 50rem);
+    margin-inline: auto;
+  }
+  .vm-section {
+    padding-block: 4.5rem;
+  }
+  .vm-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    text-align: center;
+  }
+  .vm-heading-ladi {
+    width: 5.5rem;
+  }
+  .vm-ladi {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+  .vm-h2 {
+    font-size: clamp(1.9rem, 7.4vw, 2.5rem);
+    text-wrap: balance;
+  }
+  .vm-cover {
+    width: min(calc(100% - 4rem), 20rem);
+    aspect-ratio: 4 / 5;
+    margin: 1rem auto 0;
+    padding: 0.45rem;
+    border: 1.5px solid var(--vm-rule);
+    /* The oval of a studio portrait on a family's wall. */
+    border-radius: 50%;
+  }
+  .vm-cover img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .vm-message {
+    max-width: 34ch;
+    margin-inline: auto;
+    font-size: 1.14rem;
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  /* Compliments: the band the whole family reads for its own name. */
+  .vm-compliments {
+    padding-block: 3.75rem 4.25rem;
+    background: var(--vm-ground-deep);
+  }
+  .vm-compliments-ladi {
+    width: 8rem;
+    margin: 0 auto 1.25rem;
+  }
+  .vm-compliments-title {
+    font-size: clamp(1.3rem, 5.4vw, 1.6rem);
+    color: var(--vm-accent);
+  }
+  .vm-compliments-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: 1.6rem;
+  }
+  .vm-compliments-list li {
+    max-width: 22ch;
+    font-size: clamp(1.55rem, 6.6vw, 2rem);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .vm-count {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 4.6rem));
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  .vm-num {
+    font-size: clamp(2.3rem, 11vw, 3.4rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 300ms ease;
+  }
+  .vm-count[data-ready="false"] .vm-num {
+    opacity: 0;
+  }
+
+  /* The thread: the programme and the years hang on one string, a flower at each knot. */
+  .vm-day {
+    margin-bottom: 1.25rem;
+    color: var(--vm-accent);
+    text-align: center;
+  }
+  .vm-thread {
+    display: flex;
+    flex-direction: column;
+  }
+  .vm-item {
+    display: grid;
+    grid-template-columns: 6.2rem minmax(0, 1fr);
+    column-gap: 1.1rem;
+  }
+  .vm-thread-story .vm-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vm-time {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-top: 0.2rem;
+    text-align: right;
+  }
+  .vm-time .vm-display {
+    white-space: nowrap;
+    font-size: 1.25rem;
+    line-height: 1.1;
+    color: var(--vm-accent);
+  }
+  .vm-time-end {
+    margin-top: 0.2rem;
+    font-size: 0.95rem;
+    color: var(--vm-ink-soft);
+  }
+  .vm-item-body {
+    position: relative;
+    padding: 0 0 2.6rem 1.6rem;
+    border-left: 1.5px solid var(--vm-rule);
+  }
+  .vm-item:last-child .vm-item-body {
+    padding-bottom: 0.25rem;
+    border-left-color: transparent;
+    background: linear-gradient(var(--vm-rule), var(--vm-rule)) 0 0 / 1.5px 1.1rem no-repeat;
+  }
+  .vm-knot {
+    position: absolute;
+    top: 0.05rem;
+    left: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    overflow: visible;
+    transform: translateX(calc(-50% - 0.75px));
+  }
+  .vm-item-title {
+    font-size: 1.6rem;
+    line-height: 1.12;
+  }
+  .vm-photo {
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--vm-ground-deep);
+  }
+  .vm-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .vm-story-photo {
+    max-width: 24rem;
+    aspect-ratio: 4 / 3;
+  }
+  .vm-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .vm-gallery li {
+    aspect-ratio: 4 / 5;
+  }
+  .vm-gallery .vm-tile-wide {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 10;
+  }
+
+  .vm-closing {
+    padding-block: 3rem 4rem;
+  }
+  .vm-closing-ladi {
+    width: 10rem;
+    margin-inline: auto;
+  }
+  .vm-made {
+    font-size: 0.95rem;
+    color: var(--vm-ink-soft);
+    text-decoration: underline;
+    text-decoration-color: var(--vm-rule);
+    text-underline-offset: 4px;
+  }
+
+  /* ---------------------------------------------------------- buttons and form */
+
+  .vm-btn {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1.15rem;
+    border: 1.5px solid var(--vm-rule);
+    border-radius: 999px;
+    color: var(--vm-ink);
+    font-size: 1rem;
+    font-weight: 500;
+    transition:
+      transform 160ms var(--vm-ease-out),
+      border-color 200ms ease;
+  }
+  .vm-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .vm-btn:disabled {
+    opacity: 0.45;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .vm-btn:hover:not(:disabled) {
+      border-color: var(--vm-accent);
+    }
+  }
+  .vm-btn-primary {
+    min-height: 50px;
+    border-color: var(--vm-accent);
+    background: var(--vm-accent);
+    color: var(--vm-ground);
+    font-weight: 600;
+  }
+  .vm-round {
+    width: 44px;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+  .vm-label {
+    font-size: 1rem;
+    color: var(--vm-ink-soft);
+  }
+  .vm-input {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid var(--vm-rule);
+    border-radius: 10px;
+    background: var(--vm-ground-deep);
+    color: var(--vm-ink);
+    font-size: 1.05rem;
+  }
+  .vm-input:focus-visible {
+    border-color: var(--vm-accent);
+    outline-offset: 1px;
+  }
+  .vm-choice {
+    position: relative;
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.55rem 1rem;
+    border: 1.5px solid var(--vm-rule);
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 1.06rem;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease;
+  }
+  .vm-choice[data-checked="true"] {
+    border-color: var(--vm-accent);
+    background: var(--vm-ground-deep);
+  }
+  .vm-choice:has(:focus-visible) {
+    outline: 2px solid var(--vm-accent);
+    outline-offset: 3px;
+  }
+  .vm-choice-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .vm-choice-mark {
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: none;
+    overflow: visible;
+  }
+  .vm-choice-ring {
+    fill: none;
+    stroke: var(--vm-rule);
+    stroke-width: 1.4;
+  }
+  /* The chosen answer gets a marigold pinned on it. */
+  .vm-choice-flower {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    opacity: 0;
+    transform: scale(0.6) rotate(-40deg);
+    transition:
+      opacity 180ms ease,
+      transform 320ms var(--vm-ease-out);
+  }
+  .vm-choice[data-checked="true"] .vm-choice-flower {
+    opacity: 1;
+    transform: none;
+  }
+  .vm-error {
+    color: var(--vm-ink);
+    padding: 0.6rem 0.9rem;
+    border-left: 3px solid var(--vm-accent);
+    background: var(--vm-ground-deep);
+  }
+
+  @media (min-width: 768px) {
+    .vm-hero {
+      padding-top: 4rem;
+    }
+    .vm-section {
+      padding-block: 5.5rem;
+    }
+    .vm-gallery {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    /* Three across, all one shape: on a wide screen the mobile rhythm of wide tiles leaves holes. */
+    .vm-gallery .vm-tile-wide {
+      grid-column: auto;
+      aspect-ratio: 4 / 5;
+    }
+  }
+
+  /* ---------------------------------------------------------- reduced motion: the garlands are simply given */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-vm-stage] .vm-travel,
+    [data-vm-stage] .vm-swing {
+      transform: none !important;
+    }
+    [data-vm-stage="closed"] .vm-travel {
+      opacity: 0;
+    }
+    [data-vm-stage="exchanging"] .vm-travel {
+      transition: opacity 600ms ease var(--vm-delay, 0ms);
+    }
+    [data-vm-stage] .vm-swing {
+      transition: none;
+    }
+    .vm-open {
+      animation: none;
+    }
+    .vm-choice-flower {
+      transform: none;
+      transition: opacity 180ms ease;
+    }
+  }
+}

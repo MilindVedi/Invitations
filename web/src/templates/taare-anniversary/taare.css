@@ -1,0 +1,837 @@
+/*
+ * Taare template. Small layout and type sizes are Tailwind utilities in the
+ * components; this file holds the chart (rings, graticule, stars and the
+ * drawing), the names, the legend, the observing notes and the form. Every
+ * class is ta-. Layered so utilities on the same element still win.
+ *
+ * Stage: the root carries data-ta-stage = closed | drawing | open (sky.tsx).
+ * Only "closed" and "drawing" have any animation; "open" (and skipIntro) is
+ * the final, still page.
+ */
+@layer components {
+  .ta-root {
+    --ta-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ta-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ta-hair: color-mix(in oklab, var(--ta-grid) 34%, transparent);
+    --ta-hair-strong: color-mix(in oklab, var(--ta-grid) 60%, transparent);
+    --ta-star-text: var(--ta-star);
+    --ta-name-max: 4.4rem;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--ta-sky);
+    background-image: var(--ta-field-tile);
+    background-size: 420px 420px;
+    color: var(--ta-ink);
+    font-family: var(--ta-font-text), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ta-light {
+    --ta-hair: color-mix(in oklab, var(--ta-grid) 26%, transparent);
+    --ta-hair-strong: color-mix(in oklab, var(--ta-grid) 55%, transparent);
+    --ta-star-text: var(--ta-rose);
+  }
+
+  .ta-display {
+    font-family: var(--ta-font-display), Georgia, serif;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  .ta-root :focus-visible {
+    outline: 2px solid var(--ta-star);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+  .ta-light :focus-visible {
+    outline-color: var(--ta-rose);
+  }
+
+  /* ------------------------------------------------------------ hero */
+
+  .ta-hero {
+    position: relative;
+    padding: 1.25rem 1rem 3rem;
+  }
+  .ta-invocation {
+    margin-bottom: 0.75rem;
+    text-align: center;
+    font-size: 1.1rem;
+    color: var(--ta-star-text);
+  }
+  .ta-chart-wrap {
+    width: min(100%, 34rem);
+    margin-inline: auto;
+  }
+  .ta-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .ta-hero-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 1.4rem;
+    padding-inline: 0.5rem;
+    text-align: center;
+  }
+  .ta-plate {
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--ta-star-text);
+  }
+  .ta-reveal {
+    position: relative;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .ta-names {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 0.6rem;
+    outline: none;
+  }
+  .ta-name {
+    display: block;
+    max-width: 100%;
+    font-family: var(--ta-font-display), Georgia, serif;
+    font-size: min(var(--ta-name-max), calc(100cqi / (var(--len) * 0.5)));
+    line-height: 1.02;
+    overflow-wrap: anywhere;
+    color: var(--ta-ink);
+  }
+  .ta-amp {
+    margin-block: 0.1rem;
+    font-family: var(--ta-font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 1.9rem;
+    line-height: 1;
+    color: var(--ta-star-text);
+  }
+  .ta-subtitle {
+    margin-top: 0.9rem;
+    font-family: var(--ta-font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 1.3rem;
+    line-height: 1.3;
+    color: var(--ta-ink-soft);
+  }
+
+  /* The legend: an atlas plate's caption, set as a small table. */
+  .ta-legend {
+    display: grid;
+    grid-template-columns: auto auto;
+    margin-top: 1.6rem;
+    border-bottom: 1px solid var(--ta-hair-strong);
+    text-align: left;
+  }
+  .ta-legend-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: 1.4rem;
+    padding: 0.38rem 0.2rem;
+    border-top: 1px solid var(--ta-hair-strong);
+  }
+  .ta-legend-row dt {
+    font-style: italic;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: var(--ta-ink-soft);
+  }
+  .ta-legend-row dd {
+    font-size: 1.02rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.01em;
+    color: var(--ta-ink);
+  }
+
+  .ta-open-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ta-open {
+    gap: 0.6rem;
+    padding-inline: 1.5rem;
+  }
+  .ta-open-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+  .ta-open-icon path {
+    fill: none;
+  }
+
+  @media (min-width: 1024px) {
+    .ta-hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 100svh;
+      padding: 3rem clamp(2.5rem, 6vw, 6rem);
+    }
+    .ta-hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(2.5rem, 5vw, 5rem);
+      max-width: 78rem;
+      margin-inline: auto;
+      width: 100%;
+    }
+    .ta-chart-wrap {
+      width: min(100%, 40rem, 82svh);
+    }
+    .ta-hero-text {
+      align-items: flex-start;
+      margin-top: 0;
+      text-align: left;
+    }
+    .ta-names {
+      align-items: flex-start;
+    }
+    .ta-open-wrap {
+      justify-content: flex-start;
+    }
+    .ta-root {
+      --ta-name-max: 5.2rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ the chart */
+
+  .ta-chart * {
+    vector-effect: non-scaling-stroke;
+  }
+  .ta-c-disc {
+    fill: var(--ta-sky-deep);
+  }
+  .ta-c-field {
+    fill: color-mix(in oklab, var(--ta-sky-lit) 70%, var(--ta-sky));
+  }
+  .ta-light .ta-c-field {
+    fill: var(--ta-sky-lit);
+  }
+  .ta-c-grid {
+    fill: none;
+    stroke: var(--ta-hair);
+    stroke-width: 0.75px;
+  }
+  .ta-c-ecliptic {
+    stroke: color-mix(in oklab, var(--ta-rose) 55%, transparent);
+    stroke-dasharray: 3 4;
+  }
+  .ta-c-ring {
+    fill: none;
+    stroke: var(--ta-hair-strong);
+    stroke-width: 0.85px;
+  }
+  .ta-c-ring-out {
+    stroke-width: 1.6px;
+  }
+  .ta-c-label text {
+    font-family: var(--ta-font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 25px;
+    fill: var(--ta-ink-soft);
+  }
+  .ta-c-label .ta-c-dec {
+    font-size: 19px;
+    fill: color-mix(in oklab, var(--ta-ink-soft) 80%, transparent);
+  }
+  .ta-c-pointer {
+    fill: var(--ta-rose);
+  }
+
+  .ta-fs {
+    fill: var(--ta-ink);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ta-fs-dim {
+    opacity: 0.55;
+  }
+  .ta-fs-bright {
+    fill: var(--ta-star-hot);
+  }
+  .ta-fs-warm {
+    fill: var(--ta-rose);
+    opacity: 0.85;
+  }
+  .ta-light .ta-fs-dim {
+    opacity: 0.45;
+  }
+
+  .ta-seg {
+    fill: var(--ta-line);
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+  }
+  .ta-cs {
+    fill: var(--ta-star-hot);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ta-hub {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ta-hub-core {
+    fill: var(--ta-star-hot);
+  }
+  /* Diffraction spikes: the one star on the chart drawn brighter than a dot. */
+  .ta-hub-spikes {
+    fill: var(--ta-star);
+    opacity: 0.9;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ta-light .ta-hub-spikes {
+    fill: var(--ta-rose);
+  }
+
+  /* Closed: the initials' stars wait in the sky as ordinary stars. */
+  [data-ta-stage="closed"] .ta-seg {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  [data-ta-stage="closed"] .ta-cs,
+  [data-ta-stage="closed"] .ta-hub {
+    opacity: 0.6;
+    transform: scale(0.55);
+  }
+  [data-ta-stage="closed"] .ta-hub-spikes {
+    opacity: 0;
+  }
+  [data-ta-stage="closed"] .ta-after {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* On first load the sky comes out, star by star, once. */
+  [data-ta-stage="closed"] .ta-fs,
+  [data-ta-stage="drawing"] .ta-fs {
+    animation: ta-come-out 1100ms ease-out var(--d) both;
+  }
+
+  /* Drawing: the pen joins the stars at one pace. */
+  [data-ta-stage="drawing"] .ta-seg {
+    animation: ta-draw 340ms var(--ta-ease-in-out) var(--d) both;
+  }
+  [data-ta-stage="drawing"] .ta-cs {
+    animation: ta-light-up 420ms var(--ta-ease-out) var(--d) both;
+  }
+  [data-ta-stage="drawing"] .ta-hub {
+    animation: ta-flare 700ms var(--ta-ease-out) var(--d) both;
+  }
+  [data-ta-stage="drawing"] .ta-hub-spikes {
+    animation: ta-spikes 900ms var(--ta-ease-out) var(--d) both;
+  }
+  [data-ta-stage="drawing"] .ta-after {
+    animation: ta-rise 700ms var(--ta-ease-out) var(--d) both;
+  }
+
+  @keyframes ta-come-out {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ta-draw {
+    from {
+      opacity: 1;
+      transform: scaleX(0);
+    }
+    to {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+  }
+  @keyframes ta-light-up {
+    from {
+      opacity: 0.6;
+      transform: scale(0.55);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.25);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes ta-flare {
+    from {
+      opacity: 0.6;
+      transform: scale(0.55);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1.35);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes ta-spikes {
+    from {
+      opacity: 0;
+      transform: scale(0.3) rotate(-45deg);
+    }
+    50% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.9;
+      transform: scale(1) rotate(0deg);
+    }
+  }
+  @keyframes ta-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ta-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  /* ------------------------------------------------------------ the page */
+
+  .ta-col {
+    max-width: 40rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .ta-section {
+    position: relative;
+    padding-block: 3.25rem;
+  }
+  .ta-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .ta-heading-mark {
+    width: 3.4rem;
+    height: auto;
+    fill: var(--ta-star);
+    stroke: var(--ta-star);
+    stroke-width: 1;
+    overflow: visible;
+  }
+  .ta-heading-mark path {
+    fill: none;
+    opacity: 0.75;
+  }
+  .ta-light .ta-heading-mark {
+    fill: var(--ta-ink);
+    stroke: var(--ta-rose);
+  }
+  .ta-h2 {
+    font-size: clamp(2rem, 8.4vw, 2.6rem);
+    line-height: 1.1;
+    color: var(--ta-ink);
+  }
+
+  .ta-message {
+    font-size: 1.42rem;
+    line-height: 1.5;
+    color: var(--ta-ink);
+    max-width: 30ch;
+  }
+
+  .ta-band {
+    margin-block: 1rem;
+    border-block: 1px solid var(--ta-hair-strong);
+  }
+  .ta-num {
+    font-variant-numeric: tabular-nums lining-nums;
+    transition: opacity 300ms ease;
+  }
+  .ta-count[data-ready="false"] .ta-num {
+    opacity: 0;
+  }
+  .ta-count-star {
+    width: 0.7rem;
+    height: 0.7rem;
+    fill: var(--ta-star);
+  }
+  .ta-light .ta-count-star {
+    fill: var(--ta-rose);
+  }
+
+  /* Story: one moon per moment, waxing to full at the last. */
+  .ta-story {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+    margin-top: 2.4rem;
+  }
+  .ta-story::before {
+    content: "";
+    position: absolute;
+    top: 1.2rem;
+    bottom: 1.2rem;
+    left: calc(1.15rem - 0.5px);
+    border-left: 1px dashed var(--ta-hair-strong);
+  }
+  .ta-moment {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.3rem minmax(0, 1fr);
+    column-gap: 1.1rem;
+  }
+  .ta-moon {
+    width: 2.3rem;
+    height: 2.3rem;
+    margin-top: 0.15rem;
+  }
+  .ta-moon-dark {
+    fill: var(--ta-sky-deep);
+    stroke: var(--ta-hair-strong);
+    stroke-width: 1;
+  }
+  .ta-moon-lit {
+    fill: var(--ta-star-hot);
+  }
+  .ta-light .ta-moon-lit {
+    fill: var(--ta-ink);
+  }
+
+  /* Events: observing notes in a log book. */
+  .ta-log {
+    padding: 1.2rem 1.15rem 1.25rem;
+    border: 1px solid var(--ta-hair-strong);
+    border-top: 3px double var(--ta-hair-strong);
+    background-color: color-mix(in oklab, var(--ta-sky-deep) 55%, transparent);
+  }
+  .ta-light .ta-log {
+    background-color: color-mix(in oklab, var(--ta-sky-lit) 70%, transparent);
+  }
+  .ta-log-title {
+    font-size: 1.75rem;
+    line-height: 1.12;
+    color: var(--ta-ink);
+  }
+  .ta-log-grid {
+    display: grid;
+    grid-template-columns: 4.1rem minmax(0, 1fr);
+    margin-top: 0.9rem;
+  }
+  .ta-log-grid dt,
+  .ta-log-grid dd {
+    padding-block: 0.5rem;
+    border-top: 1px dotted var(--ta-hair-strong);
+  }
+  .ta-log-grid dt {
+    font-style: italic;
+    font-size: 1.05rem;
+    line-height: 1.45;
+    color: var(--ta-ink-soft);
+  }
+  .ta-log-grid dd {
+    font-size: 1.02rem;
+    line-height: 1.45;
+    color: var(--ta-ink);
+  }
+  .ta-log-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1.1rem;
+  }
+
+  /* Photos: plates mounted with a narrow margin. */
+  .ta-plate-frame {
+    padding: 5px;
+    border: 1px solid var(--ta-hair-strong);
+    background-color: var(--ta-sky-deep);
+  }
+  .ta-plate-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ta-cover {
+    aspect-ratio: 4 / 3;
+    margin-top: 0.5rem;
+  }
+  .ta-story-photo {
+    aspect-ratio: 3 / 2;
+    max-width: 22rem;
+  }
+  .ta-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-top: 2.2rem;
+  }
+  .ta-gallery > li {
+    aspect-ratio: 4 / 5;
+  }
+  .ta-gallery-odd > li:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 2;
+  }
+
+  /* ------------------------------------------------------------ buttons and fields */
+
+  .ta-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.875rem;
+    padding: 0.5rem 1.15rem;
+    border: 1px solid color-mix(in oklab, var(--ta-line) 70%, transparent);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ta-ink);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--ta-ease-out),
+      background-color 200ms ease;
+  }
+  .ta-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .ta-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ta-btn:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--ta-line) 14%, transparent);
+    }
+  }
+  .ta-round {
+    width: 2.875rem;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.35rem;
+  }
+  .ta-btn-primary {
+    min-height: 3.1rem;
+    border-color: var(--ta-star);
+    background-color: var(--ta-star);
+    color: var(--ta-on-star);
+    font-size: 1.06rem;
+    font-weight: 700;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ta-btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--ta-star) 86%, var(--ta-ink));
+    }
+  }
+
+  .ta-label {
+    font-family: var(--ta-font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 1.08rem;
+    line-height: 1.3;
+    color: var(--ta-ink-soft);
+  }
+  .ta-input {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.1rem;
+    border: 0;
+    border-bottom: 1px solid var(--ta-hair-strong);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ta-ink);
+    font: inherit;
+    font-size: 1.0625rem;
+    transition: border-color 200ms ease;
+  }
+  .ta-input:focus {
+    outline: none;
+    border-bottom-color: var(--ta-star);
+    box-shadow: 0 1px 0 var(--ta-star);
+  }
+  .ta-light .ta-input:focus {
+    border-bottom-color: var(--ta-rose);
+    box-shadow: 0 1px 0 var(--ta-rose);
+  }
+
+  .ta-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 3.1rem;
+    padding: 0.6rem 0.95rem;
+    border: 1px solid var(--ta-hair-strong);
+    border-radius: 3px;
+    color: var(--ta-ink);
+    cursor: pointer;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      transform 160ms var(--ta-ease-out);
+  }
+  .ta-choice:active {
+    transform: scale(0.98);
+  }
+  .ta-choice:has(.ta-choice-input:focus-visible) {
+    outline: 2px solid var(--ta-star);
+    outline-offset: 3px;
+  }
+  .ta-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ta-choice-mark {
+    width: 1.3rem;
+    height: 1.3rem;
+    flex: none;
+    pointer-events: none;
+  }
+  .ta-choice-ring {
+    fill: none;
+    stroke: var(--ta-ink-soft);
+    stroke-width: 1.2;
+  }
+  .ta-choice-star {
+    fill: var(--ta-star);
+    opacity: 0;
+    transform: scale(0.4);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      opacity 180ms ease,
+      transform 220ms var(--ta-ease-out);
+  }
+  .ta-light .ta-choice-star {
+    fill: var(--ta-rose);
+  }
+  .ta-choice[data-checked="true"] {
+    border-color: var(--ta-star);
+    background-color: color-mix(in oklab, var(--ta-star) 10%, transparent);
+  }
+  .ta-light .ta-choice[data-checked="true"] {
+    border-color: var(--ta-rose);
+    background-color: color-mix(in oklab, var(--ta-rose) 7%, transparent);
+  }
+  .ta-choice[data-checked="true"] .ta-choice-ring {
+    opacity: 0;
+  }
+  .ta-choice[data-checked="true"] .ta-choice-star {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+
+  .ta-thanks-chart {
+    width: 7.5rem;
+    height: auto;
+  }
+  .ta-thanks-line {
+    fill: none;
+    stroke: var(--ta-line);
+    stroke-width: 1.4;
+  }
+  .ta-thanks-dim {
+    fill: var(--ta-ink-soft);
+  }
+  .ta-thanks-new {
+    fill: var(--ta-star);
+  }
+  .ta-light .ta-thanks-new {
+    fill: var(--ta-rose);
+  }
+
+  .ta-error {
+    padding: 0.65rem 0.9rem;
+    border-left: 3px solid var(--ta-rose);
+    background-color: color-mix(in oklab, var(--ta-sky-deep) 75%, var(--ta-rose));
+    color: var(--ta-ink);
+  }
+
+  .ta-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 2rem;
+    text-align: center;
+  }
+  .ta-seal {
+    width: 7rem;
+    max-height: 6rem;
+    overflow: visible;
+  }
+  .ta-seal-line {
+    fill: var(--ta-line);
+    opacity: 0.85;
+  }
+  .ta-seal-star {
+    fill: var(--ta-star-hot);
+  }
+  .ta-footer {
+    padding: 0.5rem 0 2.5rem;
+    text-align: center;
+  }
+  .ta-made {
+    font-size: 0.95rem;
+    color: var(--ta-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .ta-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ------------------------------------------------------------ reduced motion: no pen, no flare; fades only */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-ta-stage="drawing"] .ta-seg,
+    [data-ta-stage="drawing"] .ta-hub-spikes,
+    [data-ta-stage="drawing"] .ta-after {
+      animation: ta-fade 400ms ease var(--d) both;
+    }
+    [data-ta-stage="drawing"] .ta-cs,
+    [data-ta-stage="drawing"] .ta-hub {
+      animation: ta-fade-dim 400ms ease var(--d) both;
+    }
+    [data-ta-stage="closed"] .ta-cs,
+    [data-ta-stage="closed"] .ta-hub,
+    [data-ta-stage="drawing"] .ta-seg,
+    [data-ta-stage="drawing"] .ta-cs,
+    [data-ta-stage="drawing"] .ta-hub {
+      transform: none;
+    }
+    .ta-choice-star,
+    .ta-choice[data-checked="true"] .ta-choice-star {
+      transform: none;
+    }
+  }
+  @keyframes ta-fade-dim {
+    from {
+      opacity: 0.6;
+    }
+  }
+}

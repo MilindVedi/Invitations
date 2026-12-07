@@ -23,7 +23,7 @@ Launch scope: **engagement, wedding and birthday** templates. Other occasions ex
 ## Earning model — free preview, one-time activation
 
 1. The customer publishes their site.
-2. It is publicly visible for **40 minutes** (`TRIAL_DURATION_MINUTES`).
+2. It is publicly visible for **2 hours** (`TRIAL_DURATION_MINUTES`).
 3. After that it **locks**: visitors see *"This invitation is waiting to be activated by its host. Please check back later or contact the host."*
 4. Visits to a locked site are counted, and the owner gets a **digest** email, never one per visit:
    - **What counts:** one visit per browser per site per day. Link-preview bots (WhatsApp, etc.) and the signed-in owner don't count.

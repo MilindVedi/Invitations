@@ -1,0 +1,954 @@
+/*
+ * Crayon template. Everything is prefixed cr- (the template's namespace) and
+ * lives in @layer components. The picture's strokes are drawn by the book's
+ * stage (data-cr-stage: closed → drawing → open); see book.tsx.
+ */
+
+@layer components {
+  .cr-root {
+    --cr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --cr-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    /* A crayon moves at a child's speed: a little slow to start, quick through the middle. */
+    --cr-hand-ease: cubic-bezier(0.45, 0.05, 0.4, 1);
+    --cr-rough: 255px 14px 225px 16px / 16px 225px 14px 255px;
+    --cr-line: 1.75rem;
+    /* The drawing book's tooth: a faint, static noise over the paper. */
+    --cr-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--cr-paper);
+    background-image: var(--cr-grain);
+    color: var(--cr-ink);
+    font-family: var(--cr-font-text);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cr-root :focus-visible {
+    outline: 2.5px solid var(--cr-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .cr-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .cr-hand {
+    font-family: var(--cr-font-hand);
+    font-weight: 700;
+    line-height: 1.05;
+    /* Gaegu is set loose; pull it in so words read as words. */
+    letter-spacing: -0.015em;
+    word-spacing: -0.14em;
+  }
+  .cr-soft {
+    color: var(--cr-ink-soft);
+  }
+  .cr-body {
+    max-width: 36ch;
+    line-height: 1.65;
+  }
+
+  /* ------------------------------------------------------------ page */
+
+  .cr-page {
+    width: 100%;
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  .cr-invocation {
+    padding-top: 1.25rem;
+    text-align: center;
+    font-size: 1.05rem;
+    color: var(--cr-ink-soft);
+  }
+
+  .cr-section {
+    position: relative;
+    padding: 3.25rem 0;
+  }
+
+  .cr-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 1.9rem;
+  }
+  .cr-h2 {
+    font-size: clamp(2.1rem, 9vw, 2.6rem);
+    color: var(--cr-ink);
+    text-wrap: balance;
+  }
+  .cr-underline {
+    width: min(13rem, 70%);
+    height: auto;
+    margin-top: 0.15rem;
+    margin-left: -0.2rem;
+    overflow: visible;
+  }
+  .cr-h3 {
+    font-size: 1.75rem;
+    color: var(--cr-ink);
+    overflow-wrap: anywhere;
+  }
+
+  /* ------------------------------------------------------------ hero: the drawing book */
+
+  .cr-hero {
+    padding-top: 1.75rem;
+  }
+
+  .cr-book {
+    position: relative;
+    max-width: 31rem;
+    margin: 0 auto;
+    perspective: 1600px;
+  }
+
+  /* The spiral binding along the top: punched holes and wire loops. */
+  .cr-spiral {
+    position: relative;
+    z-index: 3;
+    height: 1.6rem;
+    margin: 0 0.6rem -0.75rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='26'%3E%3Cellipse cx='10' cy='19' rx='3.2' ry='3' fill='%2323263a' fill-opacity='.55'/%3E%3Cpath d='M8.6 19.5 C7 11 9 3 13.5 3 C16.5 3 16.5 8 14.5 12' fill='none' stroke='%23838995' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M9.4 18 C8.6 11 10 5 13.5 4.6' fill='none' stroke='%23d5d9df' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E")
+      center top / 20px 26px repeat-x;
+  }
+
+  .cr-sheet {
+    position: relative;
+    z-index: 1;
+    padding: 1.1rem 0.6rem 0.6rem;
+    border-radius: 3px 3px 5px 5px;
+    background-color: color-mix(in oklab, var(--cr-paper) 70%, white);
+    background-image: var(--cr-grain);
+    /* The pages underneath, a hair below this one. */
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--cr-ink) 9%, transparent),
+      0 3px 0 -1px var(--cr-paper),
+      0 3px 0 0 color-mix(in oklab, var(--cr-ink) 10%, transparent),
+      0 6px 0 -1px var(--cr-paper),
+      0 6px 0 0 color-mix(in oklab, var(--cr-ink) 9%, transparent),
+      0 18px 30px -18px color-mix(in oklab, var(--cr-ink) 35%, transparent);
+    outline: none;
+  }
+
+  .cr-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* Strokes: pathLength 1, so a dash of 1 is the whole stroke wherever it is. */
+  .cr-s {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
+  .cr-s-fill {
+    stroke-opacity: 0.72;
+  }
+  .cr-hand-letter {
+    font-family: var(--cr-font-hand);
+    font-weight: 700;
+  }
+
+  [data-cr-stage="closed"] .cr-s {
+    stroke-dashoffset: 1.01;
+  }
+  [data-cr-stage="closed"] .cr-hand-letter {
+    opacity: 0;
+  }
+  [data-cr-stage="drawing"] .cr-s {
+    animation: cr-draw var(--t) var(--cr-hand-ease) var(--d) both;
+  }
+  [data-cr-stage="drawing"] .cr-hand-letter {
+    animation: cr-fade var(--t) ease var(--d) both;
+  }
+  @keyframes cr-draw {
+    from {
+      stroke-dashoffset: 1.01;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes cr-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The cover: card, hinged on the spiral. Lifting it flips it up and away. */
+  .cr-cover {
+    position: absolute;
+    z-index: 2;
+    inset: 0.85rem 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(2rem, 9vh, 4.5rem);
+    padding: 2.4rem 1.25rem 1.6rem;
+    border-radius: 4px 4px 7px 7px;
+    background-color: var(--cr-cover);
+    background-image:
+      var(--cr-grain), linear-gradient(170deg, color-mix(in oklab, white 10%, transparent), transparent 40%, color-mix(in oklab, black 10%, transparent));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, black 12%, transparent),
+      0 14px 28px -16px color-mix(in oklab, var(--cr-ink) 60%, transparent);
+    color: var(--cr-cover-ink);
+    transform-origin: 50% 0;
+    backface-visibility: hidden;
+  }
+  [data-cr-stage="drawing"] .cr-cover {
+    pointer-events: none;
+    animation: cr-lift 720ms var(--cr-ease-in-out) both;
+  }
+  @keyframes cr-lift {
+    0% {
+      transform: rotateX(0deg);
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      transform: rotateX(100deg);
+      opacity: 0;
+    }
+  }
+
+  .cr-cover-face {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1rem;
+    width: 100%;
+  }
+  .cr-cover-crayons {
+    width: 9rem;
+    height: auto;
+    filter: drop-shadow(0 2px 0 color-mix(in oklab, black 20%, transparent));
+  }
+  .cr-cover-title {
+    font-size: clamp(2.8rem, 13vw, 3.6rem);
+    line-height: 0.95;
+    text-align: center;
+    text-shadow: 0 2px 0 color-mix(in oklab, black 22%, transparent);
+  }
+  .cr-label-card {
+    width: min(100%, 17rem);
+    padding: 0.9rem 1.1rem 0.8rem;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--cr-ink);
+    rotate: -1.5deg;
+    box-shadow: 0 2px 0 color-mix(in oklab, black 16%, transparent);
+  }
+  .cr-label-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.15rem 0;
+    border-bottom: 1.5px solid var(--cr-rule);
+  }
+  .cr-label-key {
+    flex: none;
+    font-size: 0.95rem;
+    color: var(--cr-ink-soft);
+  }
+  .cr-label-value {
+    min-width: 0;
+    font-size: 1.75rem;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .cr-label-invite {
+    margin-top: 0.55rem;
+    font-size: 0.95rem;
+    color: var(--cr-ink-soft);
+  }
+
+  /* ------------------------------------------------------------ caption under the drawing */
+
+  .cr-caption {
+    max-width: 31rem;
+    margin: 2rem auto 0;
+    text-align: center;
+  }
+  .cr-subtitle {
+    font-size: clamp(1.7rem, 7vw, 2rem);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .cr-when {
+    margin-top: 0.9rem;
+    font-weight: 700;
+    font-size: 1.12rem;
+  }
+  .cr-time {
+    display: block;
+    font-weight: 400;
+  }
+  .cr-where {
+    margin-top: 0.35rem;
+    color: var(--cr-ink-soft);
+    text-wrap: balance;
+  }
+
+  /* ------------------------------------------------------------ photos, tape, stickers */
+
+  .cr-photo {
+    position: relative;
+    padding: 6px;
+    background: #fff;
+    box-shadow:
+      0 1px 2px color-mix(in oklab, var(--cr-ink) 18%, transparent),
+      0 10px 18px -12px color-mix(in oklab, var(--cr-ink) 40%, transparent);
+  }
+  .cr-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .cr-photo-cover {
+    max-width: 17rem;
+    margin: 2.5rem auto 0;
+    rotate: 2deg;
+  }
+  .cr-photo-cover img {
+    aspect-ratio: 1;
+  }
+
+  .cr-tape {
+    position: absolute;
+    z-index: 2;
+    width: 5.2rem;
+    height: 1.45rem;
+    background: color-mix(in oklab, var(--cr-mark-2) 42%, color-mix(in oklab, white 40%, transparent));
+    clip-path: polygon(0 8%, 6% 0, 12% 10%, 20% 0, 80% 0, 88% 9%, 94% 0, 100% 10%, 100% 92%, 93% 100%, 87% 90%, 80% 100%, 20% 100%, 12% 91%, 6% 100%, 0 90%);
+    pointer-events: none;
+  }
+  .cr-tape-top {
+    top: -0.7rem;
+    left: calc(50% - 2.6rem);
+    rotate: -3deg;
+  }
+  .cr-tape-tl {
+    top: -0.35rem;
+    left: -1.4rem;
+    rotate: -38deg;
+  }
+  .cr-tape-br {
+    right: -1.4rem;
+    bottom: -0.35rem;
+    rotate: -38deg;
+  }
+
+  .cr-sticker {
+    position: absolute;
+    width: 2.8rem;
+    height: 2.8rem;
+    filter: drop-shadow(0 1.5px 1px color-mix(in oklab, var(--cr-ink) 30%, transparent));
+    pointer-events: none;
+  }
+
+  /* ------------------------------------------------------------ lined pages */
+
+  .cr-lined {
+    position: relative;
+    padding: calc(var(--cr-line) * 1) 1.25rem calc(var(--cr-line) * 1) 3.1rem;
+    background-color: color-mix(in oklab, var(--cr-paper) 60%, white);
+    background-image:
+      linear-gradient(to right, transparent 2.15rem, var(--cr-margin) 2.15rem, var(--cr-margin) calc(2.15rem + 1.5px), transparent calc(2.15rem + 1.5px)),
+      repeating-linear-gradient(to bottom, transparent 0 calc(var(--cr-line) - 1px), var(--cr-rule) calc(var(--cr-line) - 1px) var(--cr-line));
+    background-position: 0 0, 0 calc(var(--cr-line) * -0.12);
+    line-height: var(--cr-line);
+    box-shadow:
+      0 1px 2px color-mix(in oklab, var(--cr-ink) 12%, transparent),
+      0 12px 22px -16px color-mix(in oklab, var(--cr-ink) 40%, transparent);
+  }
+
+  .cr-letter {
+    rotate: -0.6deg;
+  }
+  .cr-letter-text {
+    font-size: 1.08rem;
+    max-width: 38ch;
+  }
+  .cr-signed {
+    margin-top: var(--cr-line);
+  }
+  .cr-love {
+    font-size: 1.6rem;
+    line-height: var(--cr-line);
+  }
+  .cr-hosts {
+    margin-top: 0.1rem;
+  }
+  .cr-host-name {
+    font-weight: 700;
+  }
+  .cr-letter-sticker {
+    top: -1rem;
+    right: -0.6rem;
+  }
+
+  /* ------------------------------------------------------------ countdown */
+
+  .cr-count-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .cr-count-until {
+    font-size: 1.08rem;
+    color: var(--cr-ink-soft);
+  }
+  .cr-count-label {
+    font-size: 1.55rem;
+    color: var(--cr-ink);
+  }
+  .cr-count {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    max-width: 26rem;
+  }
+  .cr-count-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .cr-count-box {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .cr-count-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .cr-count-num {
+    position: relative;
+    font-size: clamp(2.3rem, 11vw, 3rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 300ms ease;
+  }
+  .cr-count[data-ready="false"] .cr-count-num {
+    opacity: 0;
+  }
+  .cr-count-word {
+    font-size: 0.95rem;
+    color: var(--cr-ink-soft);
+  }
+  .cr-count-done {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .cr-count-done-line {
+    font-size: clamp(2rem, 8vw, 2.4rem);
+  }
+
+  /* ------------------------------------------------------------ events */
+
+  .cr-events {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+    padding-top: 0.5rem;
+  }
+  .cr-card {
+    padding-top: calc(var(--cr-line) * 2);
+  }
+  /* Everything on a card keeps to the ruled lines: one line, or whole multiples of it. */
+  .cr-card .cr-h3 {
+    font-size: 1.7rem;
+    line-height: var(--cr-line);
+    padding-top: 0.2rem;
+  }
+  .cr-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .cr-date {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 4.4rem;
+    height: calc(var(--cr-line) * 3);
+    line-height: 1.1;
+    margin: 0 0.3rem 0 -0.2rem;
+  }
+  .cr-date-ring {
+    position: absolute;
+    inset: -0.75rem -0.7rem;
+    width: calc(100% + 1.4rem);
+    height: calc(100% + 1.5rem);
+    overflow: visible;
+  }
+  .cr-date-wd,
+  .cr-date-mo {
+    font-size: 0.88rem;
+    color: var(--cr-ink-soft);
+  }
+  .cr-date-day {
+    font-size: 2.3rem;
+    line-height: 0.95;
+  }
+  .cr-time-line {
+    font-weight: 700;
+  }
+  .cr-venue {
+    margin-top: var(--cr-line);
+  }
+  .cr-venue-name {
+    font-weight: 700;
+  }
+  .cr-dress {
+    display: inline-block;
+    padding: 0 0.6rem;
+    border-radius: var(--cr-rough);
+    background: color-mix(in oklab, var(--cr-mark-2) 26%, transparent);
+  }
+  .cr-dress-key {
+    font-weight: 700;
+  }
+  .cr-dress + .cr-notes {
+    margin-top: 0;
+  }
+  .cr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: var(--cr-line);
+  }
+  .cr-card-sticker {
+    top: -1.1rem;
+    right: -0.7rem;
+  }
+
+  @media (min-width: 900px) {
+    .cr-events-many {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem 1.75rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ story, gallery */
+
+  .cr-story {
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+  }
+  .cr-moment {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  .cr-photo-small {
+    max-width: 19rem;
+  }
+  .cr-moment-date {
+    font-size: 0.98rem;
+  }
+  .cr-moment .cr-body {
+    margin-top: 0.4rem;
+  }
+
+  .cr-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.6rem 1rem;
+    padding-top: 0.5rem;
+  }
+  .cr-gallery .cr-photo-wide {
+    grid-column: 1 / -1;
+  }
+  .cr-gallery .cr-photo-wide img {
+    aspect-ratio: 16 / 9;
+  }
+  .cr-gallery .cr-photo img {
+    aspect-ratio: 1;
+  }
+  .cr-gallery .cr-tape {
+    width: 3.8rem;
+    height: 1.2rem;
+  }
+  .cr-gallery .cr-tape-top {
+    left: calc(50% - 1.9rem);
+  }
+
+  /* ------------------------------------------------------------ RSVP */
+
+  .cr-rsvp {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--cr-line) * 0.5);
+  }
+  .cr-deadline {
+    font-weight: 700;
+  }
+  .cr-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+    max-width: 26rem;
+    margin-top: calc(var(--cr-line) * 0.5);
+    line-height: 1.5;
+  }
+  .cr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .cr-label {
+    font-size: 0.98rem;
+    color: var(--cr-ink-soft);
+  }
+  .cr-legend {
+    margin-bottom: 0.5rem;
+  }
+  .cr-input {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 2px solid color-mix(in oklab, var(--cr-ink) 55%, transparent);
+    border-radius: var(--cr-rough);
+    background: #fff;
+    color: var(--cr-ink);
+    font: inherit;
+    font-size: 1.0625rem;
+    transition: border-color 160ms ease;
+  }
+  .cr-input:focus {
+    border-color: var(--cr-ink);
+  }
+  .cr-textarea {
+    resize: none;
+  }
+
+  .cr-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .cr-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 2.9rem;
+    cursor: pointer;
+    transition: transform 140ms var(--cr-ease-out);
+  }
+  .cr-choice:active {
+    transform: scale(0.98);
+  }
+  .cr-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .cr-choice-box {
+    position: relative;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid var(--cr-ink);
+    border-radius: 5px 3px 6px 2px;
+    background: #fff;
+    pointer-events: none;
+  }
+  .cr-choice:has(.cr-choice-input:focus-visible) .cr-choice-box {
+    outline: 2.5px solid var(--cr-ink);
+    outline-offset: 3px;
+  }
+  .cr-choice[data-checked="true"] {
+    font-weight: 700;
+  }
+  .cr-tick {
+    position: absolute;
+    left: -0.15rem;
+    top: -0.55rem;
+    width: 2.2rem;
+    height: 2.2rem;
+    overflow: visible;
+  }
+  .cr-tick-path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.01;
+    transition: stroke-dashoffset 100ms ease;
+  }
+  .cr-choice[data-checked="true"] .cr-tick-path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 280ms var(--cr-hand-ease);
+  }
+
+  .cr-guests {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .cr-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .cr-guests-num {
+    width: 2.4rem;
+    text-align: center;
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  .cr-error {
+    padding: 0.6rem 0.85rem;
+    border-left: 3px solid var(--cr-mark-0);
+    background: color-mix(in oklab, var(--cr-mark-0) 12%, white);
+  }
+
+  .cr-thanks {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    line-height: 1.6;
+  }
+  .cr-thanks-sticker {
+    position: static;
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+  .cr-thanks-title {
+    font-size: clamp(2.4rem, 11vw, 3rem);
+  }
+
+  /* ------------------------------------------------------------ buttons */
+
+  .cr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.45rem 1.05rem;
+    border: 2px solid var(--cr-ink);
+    border-radius: var(--cr-rough);
+    background: #fff;
+    color: var(--cr-ink);
+    font-family: var(--cr-font-text);
+    font-weight: 700;
+    font-size: 0.98rem;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform 140ms var(--cr-ease-out),
+      background-color 160ms ease;
+  }
+  .cr-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .cr-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cr-btn:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--cr-mark-2) 22%, white);
+    }
+  }
+  .cr-btn-primary {
+    width: 100%;
+    min-height: 3.1rem;
+    background: var(--cr-ink);
+    color: var(--cr-paper);
+    font-size: 1.05rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cr-btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--cr-ink) 85%, white);
+    }
+  }
+  .cr-round {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+  .cr-btn-cover {
+    min-height: 3.25rem;
+    padding: 0.6rem 1.5rem;
+    border-color: transparent;
+    font-size: 1.08rem;
+    box-shadow: 0 3px 0 color-mix(in oklab, black 25%, transparent);
+  }
+
+  /* ------------------------------------------------------------ compliments, contacts, closing */
+
+  .cr-compliments li {
+    padding: 0.3rem 0;
+    font-size: 1.1rem;
+    break-inside: avoid;
+  }
+  @media (min-width: 640px) {
+    .cr-two-col {
+      columns: 2;
+      column-gap: 2.5rem;
+    }
+  }
+
+  .cr-contacts {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+  .cr-contact .cr-actions {
+    margin-top: 0.75rem;
+  }
+  .cr-contact-name {
+    font-size: 1.6rem;
+  }
+
+  .cr-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-bottom: 2rem;
+  }
+  .cr-small-sun {
+    width: 6.5rem;
+    height: 6.5rem;
+    overflow: visible;
+  }
+  .cr-closing-line {
+    margin-top: 1rem;
+    font-size: clamp(2.2rem, 10vw, 2.8rem);
+    text-wrap: balance;
+  }
+  .cr-closing .cr-soft {
+    margin-top: 0.4rem;
+    font-size: 1.1rem;
+  }
+  .cr-closing-sticker {
+    top: 3.5rem;
+    right: 12%;
+  }
+
+  .cr-footer {
+    padding: 0.5rem 0 2.5rem;
+    text-align: center;
+  }
+  .cr-made {
+    font-size: 0.92rem;
+    color: var(--cr-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .cr-made:hover {
+    text-decoration: underline;
+  }
+
+  /* Desktop: the open book on the left, the details beside it, so both are on the first screen. */
+  @media (min-width: 1024px) {
+    .cr-hero {
+      position: relative;
+      left: 50%;
+      translate: -50% 0;
+      display: grid;
+      grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+      grid-template-rows: 1fr auto 1fr;
+      column-gap: clamp(3rem, 6vw, 5.5rem);
+      width: min(66rem, calc(100vw - 5rem));
+      padding-top: 3rem;
+    }
+    .cr-book {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      width: 100%;
+      max-width: none;
+      align-self: start;
+    }
+    .cr-caption {
+      grid-column: 2;
+      grid-row: 2;
+      max-width: 28rem;
+      margin: 0;
+      text-align: left;
+    }
+    .cr-subtitle {
+      font-size: 2.6rem;
+    }
+    .cr-photo-cover {
+      grid-column: 2;
+      grid-row: 3;
+      align-self: start;
+      width: 15rem;
+      margin: 2.5rem 0 0 1rem;
+    }
+    .cr-section {
+      padding: 4rem 0;
+    }
+  }
+
+  /* ------------------------------------------------------------ reduced motion: the picture appears, already drawn */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-cr-stage="drawing"] .cr-s {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+    [data-cr-stage="drawing"] .cr-hand-letter {
+      animation: none;
+    }
+    [data-cr-stage="drawing"] .cr-picture {
+      animation: cr-fade 500ms ease both;
+    }
+    [data-cr-stage="drawing"] .cr-cover {
+      animation: cr-fade-out 300ms ease both;
+    }
+    .cr-tick-path,
+    .cr-choice[data-checked="true"] .cr-tick-path {
+      transition: none;
+    }
+  }
+  @keyframes cr-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+}

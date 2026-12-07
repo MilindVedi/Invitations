@@ -1,0 +1,723 @@
+/*
+ * Milestone template. Layout and small type sizes are Tailwind utilities in
+ * the components; this file holds the brass counter and its roll, the hero's
+ * reveal, the album prints, the programme and story rules, the form and the
+ * reduced-motion rules. Every class is ms-. Layered so utilities on the same
+ * element still win.
+ */
+@layer components {
+  .ms-root {
+    --ms-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ms-gutter: 1.5rem;
+    --ms-corner: color-mix(in oklab, var(--ms-brass) 72%, #000);
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--ms-ground);
+    background-image: radial-gradient(120% 60% at 50% 0%, color-mix(in oklab, var(--ms-ink) 6%, transparent), transparent 70%);
+    background-repeat: no-repeat;
+    color: var(--ms-ink);
+    font-family: var(--ms-font-text), Georgia, serif;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ms-display {
+    font-family: var(--ms-font-display), Georgia, serif;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .ms-root :focus-visible {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  .ms-col {
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding-inline: var(--ms-gutter);
+  }
+
+  .ms-section {
+    padding-block: 3.5rem;
+  }
+
+  .ms-centre {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .ms-h2 {
+    font-size: clamp(2rem, 8vw, 2.5rem);
+    color: var(--ms-ink);
+    text-wrap: balance;
+  }
+  .ms-h2::after {
+    content: "";
+    display: block;
+    width: 2.25rem;
+    height: 3px;
+    margin-top: 0.85rem;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--ms-brass-lit), var(--ms-brass) 60%, var(--ms-brass-deep));
+  }
+
+  /* ------------------------------------------------------------ hero */
+
+  .ms-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: min(100svh, 58rem);
+    padding-block: 3rem 3.5rem;
+    text-align: center;
+  }
+
+  .ms-invocation {
+    margin-bottom: 2.25rem;
+    font-size: 1.15rem;
+    line-height: 1.4;
+    color: var(--ms-accent);
+  }
+
+  /* The counter: a brass housing, two screws, four drum windows. */
+  .ms-counter {
+    --ms-cell: 1.18em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 0.55rem;
+    font-size: clamp(3.1rem, 16.5vw, 5.25rem);
+    background: linear-gradient(180deg, var(--ms-brass-lit) 0%, var(--ms-brass) 42%, var(--ms-brass-deep) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      inset 0 -1px 0 rgb(0 0 0 / 0.3),
+      0 14px 28px -16px rgb(0 0 0 / 0.65);
+  }
+  .ms-screw {
+    width: 0.55rem;
+    height: 0.55rem;
+    flex: none;
+    border-radius: 50%;
+    background:
+      linear-gradient(135deg, transparent 44%, rgb(0 0 0 / 0.45) 44% 56%, transparent 56%),
+      radial-gradient(circle at 35% 30%, var(--ms-brass-lit), var(--ms-brass-deep) 80%);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .ms-windows {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 4px;
+    background: color-mix(in oklab, var(--ms-brass-deep) 45%, #000);
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.6);
+  }
+  .ms-window {
+    position: relative;
+    width: 0.72em;
+    height: var(--ms-cell);
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--ms-drum);
+  }
+  /* The drum's curve: shade towards the top and bottom of the window, a glint across the middle. */
+  .ms-window::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgb(0 0 0 / 0.42) 0%, rgb(0 0 0 / 0.1) 24%, transparent 40%, transparent 60%, rgb(0 0 0 / 0.1) 76%, rgb(0 0 0 / 0.45) 100%),
+      linear-gradient(180deg, transparent 47%, rgb(255 255 255 / 0.08) 50%, transparent 53%);
+  }
+  .ms-strip {
+    display: flex;
+    flex-direction: column;
+    transform: translate3d(0, calc(var(--to) * -1 * var(--ms-cell)), 0);
+    will-change: transform;
+  }
+  .ms-hero[data-ms-stage="waiting"] .ms-strip,
+  .ms-hero[data-ms-stage="rolling"] .ms-strip {
+    transform: translate3d(0, 0, 0);
+  }
+  .ms-cell {
+    display: flex;
+    height: var(--ms-cell);
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ms-font-display), Georgia, serif;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ms-drum-ink);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .ms-span {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.1rem;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    color: var(--ms-accent);
+  }
+  .ms-span-rule {
+    width: 2.75rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.7;
+  }
+
+  .ms-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 1.25rem;
+  }
+  .ms-age {
+    display: block;
+    font-family: var(--ms-font-display), Georgia, serif;
+    font-weight: 800;
+    font-size: clamp(8rem, 46vw, 13.5rem);
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+    color: var(--ms-age);
+    font-variant-numeric: lining-nums;
+  }
+  .ms-names {
+    /* Long names step down: the longest word must fit the column on one line. */
+    --fit: calc((min(100vw, 40rem) - 2 * var(--ms-gutter)) / (var(--len) * 0.56));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 0.6rem;
+    font-family: var(--ms-font-display), Georgia, serif;
+    font-weight: 600;
+    font-size: min(clamp(2.3rem, 10.5vw, 3.5rem), var(--fit));
+    line-height: 1.08;
+    color: var(--ms-ink);
+    overflow-wrap: normal;
+    text-wrap: balance;
+  }
+  .ms-hero-noage .ms-names {
+    margin-top: 1.5rem;
+    font-size: min(clamp(2.8rem, 13vw, 4.6rem), var(--fit));
+  }
+  .ms-amp {
+    margin-block: 0.1em;
+    font-size: 0.6em;
+    color: var(--ms-accent);
+  }
+  .ms-subtitle {
+    max-width: 30ch;
+    margin-top: 1.1rem;
+    font-size: 1.15rem;
+    line-height: 1.55;
+    color: var(--ms-ink-soft);
+    text-wrap: balance;
+  }
+  .ms-hero-meta {
+    margin-top: 2rem;
+  }
+  .ms-hero-date {
+    font-size: clamp(1.3rem, 5.4vw, 1.55rem);
+    color: var(--ms-accent);
+  }
+
+  /* The reveal once the counter arrives: year span, age, name, then the rest. */
+  .ms-after {
+    transition:
+      opacity 700ms ease-out,
+      transform 900ms var(--ms-ease-out);
+    transition-delay: calc(var(--k, 0) * 170ms);
+  }
+  .ms-hero[data-ms-stage="waiting"] .ms-after,
+  .ms-hero[data-ms-stage="rolling"] .ms-after {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  .ms-hero[data-ms-stage="waiting"] .ms-age,
+  .ms-hero[data-ms-stage="rolling"] .ms-age {
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+
+  .ms-skip {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .ms-skip:focus-visible {
+    outline-offset: -6px;
+  }
+
+  /* ------------------------------------------------------------ prints */
+
+  .ms-print {
+    position: relative;
+    margin: 0;
+    padding: 0.55rem;
+    background: #f4eee2;
+    transform: rotate(var(--tilt, 0deg));
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.3),
+      0 12px 24px -14px rgb(0 0 0 / 0.6);
+  }
+  .ms-print img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: sepia(0.12) saturate(0.92);
+  }
+  .ms-corners i {
+    position: absolute;
+    width: 1.4rem;
+    height: 1.4rem;
+    background: var(--ms-corner);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .ms-corners i:nth-child(1) {
+    top: 0.15rem;
+    left: 0.15rem;
+  }
+  .ms-corners i:nth-child(2) {
+    top: 0.15rem;
+    right: 0.15rem;
+    transform: rotate(90deg);
+  }
+  .ms-corners i:nth-child(3) {
+    bottom: 0.15rem;
+    right: 0.15rem;
+    transform: rotate(180deg);
+  }
+  .ms-corners i:nth-child(4) {
+    bottom: 0.15rem;
+    left: 0.15rem;
+    transform: rotate(270deg);
+  }
+
+  .ms-cover {
+    max-width: 30rem;
+    margin: 0 auto 1rem;
+  }
+  .ms-cover img {
+    aspect-ratio: 4 / 3;
+  }
+
+  /* ------------------------------------------------------------ hosts & message */
+
+  .ms-message {
+    max-width: 34ch;
+    font-size: 1.18rem;
+    line-height: 1.75;
+    color: var(--ms-ink);
+    text-wrap: pretty;
+  }
+
+  /* ------------------------------------------------------------ countdown */
+
+  .ms-band {
+    padding: 3.5rem var(--ms-gutter);
+    background: var(--ms-ground-deep);
+    border-block: 1px solid color-mix(in oklab, var(--ms-brass) 40%, transparent);
+  }
+  .ms-count {
+    display: flex;
+    justify-content: center;
+    gap: 0.9rem;
+  }
+  .ms-mini-window {
+    position: relative;
+    display: block;
+    min-width: 2.7ch;
+    padding: 0.25rem 0.35rem;
+    border-radius: 3px;
+    background: var(--ms-drum);
+    box-shadow:
+      0 0 0 3px var(--ms-brass),
+      0 0 0 4px var(--ms-brass-deep);
+    font-family: var(--ms-font-display), Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(1.9rem, 8.5vw, 2.6rem);
+    line-height: 1.15;
+    color: var(--ms-drum-ink);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .ms-mini-window::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(0 0 0 / 0.3), transparent 30%, transparent 70%, rgb(0 0 0 / 0.3));
+  }
+  .ms-count[data-ready="false"] .ms-mini-figure {
+    opacity: 0;
+  }
+
+  /* ------------------------------------------------------------ programme */
+
+  .ms-event {
+    display: grid;
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+    gap: 0.5rem 1.1rem;
+    padding-block: 1.6rem;
+    border-top: 1px solid color-mix(in oklab, var(--ms-ink) 16%, transparent);
+  }
+  .ms-event:last-child {
+    border-bottom: 1px solid color-mix(in oklab, var(--ms-ink) 16%, transparent);
+  }
+  .ms-event-day {
+    grid-column: 1 / -1;
+    color: var(--ms-accent);
+  }
+  .ms-event-time {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding-top: 0.2rem;
+  }
+  .ms-event-time .ms-display {
+    font-size: 1.4rem;
+    line-height: 1.1;
+    color: var(--ms-accent);
+    white-space: nowrap;
+  }
+  .ms-event-until {
+    font-size: 0.92rem;
+    line-height: 1.35;
+    color: var(--ms-ink-soft);
+  }
+
+  /* ------------------------------------------------------------ story: a measured line of years */
+
+  .ms-story {
+    position: relative;
+    padding-left: 1.9rem;
+  }
+  .ms-story::before {
+    content: "";
+    position: absolute;
+    top: 0.6rem;
+    bottom: 0.5rem;
+    left: 0.35rem;
+    width: 1px;
+    background: color-mix(in oklab, var(--ms-brass) 60%, transparent);
+  }
+  .ms-moment {
+    position: relative;
+    padding-bottom: 2.6rem;
+  }
+  .ms-moment:last-child {
+    padding-bottom: 0;
+  }
+  .ms-decade {
+    position: relative;
+    margin-bottom: 0.9rem;
+    font-size: clamp(1.8rem, 7.5vw, 2.2rem);
+    color: var(--ms-accent);
+  }
+  .ms-decade::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.4rem);
+    left: calc(-1.9rem + 0.35rem - 0.4rem + 0.5px);
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--ms-brass-lit), var(--ms-brass) 55%, var(--ms-brass-deep));
+    box-shadow: 0 0 0 4px var(--ms-ground);
+  }
+  .ms-moment-body {
+    position: relative;
+  }
+  .ms-moment-body::before {
+    content: "";
+    position: absolute;
+    top: 0.85rem;
+    left: calc(-1.9rem + 0.35rem);
+    width: 0.8rem;
+    height: 1px;
+    background: var(--ms-brass);
+  }
+  .ms-moment-photo {
+    max-width: 22rem;
+  }
+  .ms-moment-photo img {
+    aspect-ratio: 4 / 3;
+  }
+
+  /* ------------------------------------------------------------ the album */
+
+  .ms-album {
+    padding-block: 4rem 4.75rem;
+    background-color: var(--ms-album);
+    background-image:
+      radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1.2px),
+      radial-gradient(rgb(0 0 0 / 0.25) 1px, transparent 1.2px);
+    background-size: 7px 7px, 11px 11px;
+    background-position: 0 0, 3px 5px;
+    color: #efe6d3;
+  }
+  .ms-album .ms-col {
+    max-width: 48rem;
+  }
+  .ms-album-title {
+    color: #efe6d3;
+  }
+  .ms-album-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 1.1rem;
+    margin-top: 2.5rem;
+  }
+  .ms-print-wide {
+    grid-column: span 2;
+  }
+  .ms-print-wide img {
+    aspect-ratio: 3 / 2;
+  }
+  .ms-print-tall img {
+    aspect-ratio: 3 / 4;
+  }
+
+  /* ------------------------------------------------------------ compliments, contacts, closing */
+
+  .ms-compliments-title {
+    font-size: 1.05rem;
+    color: var(--ms-accent);
+  }
+  .ms-compliments {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 1.35rem;
+    line-height: 1.25;
+    color: var(--ms-ink);
+  }
+
+  .ms-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    color: var(--ms-ink);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-color: var(--ms-brass);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    transition: transform 160ms var(--ms-ease-out);
+  }
+  .ms-link:active {
+    transform: scale(0.97);
+  }
+
+  .ms-closing {
+    padding-top: 4rem;
+  }
+  .ms-plate {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.85rem;
+    border-radius: 0.35rem;
+    background: linear-gradient(180deg, var(--ms-brass-lit), var(--ms-brass) 50%, var(--ms-brass-deep));
+    color: var(--ms-on-brass);
+    font-family: var(--ms-font-display), Georgia, serif;
+    font-weight: 700;
+    font-size: 1.5rem;
+    line-height: 1.3;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 6px 14px -8px rgb(0 0 0 / 0.6);
+  }
+  .ms-made {
+    font-size: 0.95rem;
+    color: var(--ms-ink-soft);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--ms-ink-soft) 50%, transparent);
+    text-underline-offset: 0.25em;
+  }
+
+  /* ------------------------------------------------------------ form */
+
+  .ms-input {
+    display: block;
+    width: 100%;
+    padding: 0.45rem 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--ms-ink) 35%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ms-ink);
+    font: inherit;
+    font-size: 1.1rem;
+  }
+  .ms-input:focus,
+  .ms-input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--ms-brass);
+    box-shadow: 0 1px 0 var(--ms-brass);
+  }
+  .ms-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3rem;
+    cursor: pointer;
+  }
+  .ms-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ms-choice:has(.ms-choice-input:focus-visible) {
+    outline: 2px solid var(--ms-accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  .ms-stud {
+    position: relative;
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+    border-radius: 50%;
+    border: 1.5px solid color-mix(in oklab, var(--ms-ink) 45%, transparent);
+    pointer-events: none;
+  }
+  .ms-stud::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--ms-brass-lit), var(--ms-brass) 55%, var(--ms-brass-deep));
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 180ms ease-out,
+      transform 220ms var(--ms-ease-out);
+  }
+  .ms-choice[data-checked="true"] .ms-stud {
+    border-color: var(--ms-brass);
+  }
+  .ms-choice[data-checked="true"] .ms-stud::after {
+    opacity: 1;
+    transform: none;
+  }
+  .ms-step {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid color-mix(in oklab, var(--ms-ink) 32%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ms-ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 140ms var(--ms-ease-out);
+  }
+  .ms-step:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .ms-step:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .ms-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.8rem 1.4rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: linear-gradient(180deg, var(--ms-brass-lit), var(--ms-brass) 55%, var(--ms-brass-deep));
+    color: var(--ms-on-brass);
+    font-family: var(--ms-font-display), Georgia, serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 8px 18px -10px rgb(0 0 0 / 0.6);
+    cursor: pointer;
+    transition: transform 160ms var(--ms-ease-out);
+  }
+  .ms-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .ms-btn:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .ms-error {
+    padding-left: 0.85rem;
+    border-left: 3px solid var(--ms-brass);
+    color: var(--ms-ink);
+  }
+
+  /* ------------------------------------------------------------ wider screens */
+
+  @media (min-width: 900px) {
+    .ms-root {
+      --ms-gutter: 2rem;
+    }
+    .ms-col {
+      max-width: 44rem;
+    }
+    .ms-names {
+      --fit: calc((44rem - 2 * var(--ms-gutter)) / (var(--len) * 0.56));
+    }
+    .ms-counter {
+      font-size: 6rem;
+    }
+    .ms-section {
+      padding-block: 4.5rem;
+    }
+    .ms-album-page {
+      gap: 2.25rem 1.75rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ reduced motion: no roll, fades only */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ms-hero[data-ms-stage] .ms-after,
+    .ms-hero[data-ms-stage] .ms-age {
+      transform: none !important;
+      transition: opacity 500ms ease-out;
+    }
+    .ms-strip {
+      transition: opacity 400ms ease-out;
+    }
+    .ms-hero[data-ms-stage="waiting"] .ms-strip,
+    .ms-hero[data-ms-stage="rolling"] .ms-strip {
+      opacity: 0;
+    }
+    .ms-link,
+    .ms-btn,
+    .ms-step,
+    .ms-stud::after {
+      transition: none;
+    }
+  }
+}

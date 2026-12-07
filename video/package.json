@@ -1,0 +1,26 @@
+{
+  "name": "welcomeme-video",
+  "private": true,
+  "version": "1.0.0",
+  "description": "WelcomeMe advertisement videos (Remotion).",
+  "scripts": {
+    "record": "node scripts/record.cjs",
+    "studio": "remotion studio src/index.ts",
+    "render": "npm run render:hinglish && npm run render:english",
+    "render:hinglish": "remotion render src/index.ts AdVertical out/welcomeme-ad-vertical-hinglish.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p",
+    "render:english": "remotion render src/index.ts AdVerticalEnglish out/welcomeme-ad-vertical-english.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p",
+    "poster": "remotion still src/index.ts AdVertical out/welcomeme-ad-poster.png --frame=500"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "@remotion/google-fonts": "^4.0.548",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "puppeteer-core": "^24.43.1",
+    "typescript": "^7.0.2"
+  }
+}

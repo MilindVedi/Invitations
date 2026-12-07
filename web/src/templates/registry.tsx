@@ -6,17 +6,24 @@ import { AnguthiEngagement } from "./anguthi-engagement";
 import { BalloonPop } from "./balloon-birthday";
 import { BanarasiWedding } from "./banarasi-wedding";
 import { BandhaniEngagement } from "./bandhani-engagement";
+import { BanyanAnniversary } from "./banyan-anniversary";
 import { CinemaAnniversary } from "./cinema-anniversary";
+import { CrayonBirthday } from "./crayon-birthday";
 import { DiyaCelebration } from "./diya-celebration";
+import { GramophoneAnniversary } from "./gramophone-anniversary";
 import { InstantEngagement } from "./instant-engagement";
 import { KasavuWedding } from "./kasavu-wedding";
 import { KolamWedding } from "./kolam-wedding";
 import { LullabyBabyShower } from "./lullaby-babyshower";
 import { MehendiEngagement } from "./mehendi-engagement";
+import { MilestoneBirthday } from "./milestone-birthday";
 import { NeonBirthday } from "./neon-birthday";
 import { NoorWedding } from "./noor-wedding";
 import { PhulkariWedding } from "./phulkari-wedding";
+import { ScratchBirthday } from "./scratch-birthday";
+import { TaareAnniversary } from "./taare-anniversary";
 import { ToranHousewarming } from "./toran-housewarming";
+import { VarmalaAnniversary } from "./varmala-anniversary";
 import { RoyalEngagement } from "./royal-engagement";
 
 export type { TemplateProps, ViewableSite } from "./kit/types";
@@ -41,7 +48,14 @@ const COMPONENTS: Record<string, TemplateComponent> = {
   "wedding-noor": NoorWedding,
   "birthday-neon": NeonBirthday,
   "birthday-balloons": BalloonPop,
+  "birthday-crayon": CrayonBirthday,
+  "birthday-milestone": MilestoneBirthday,
+  "birthday-scratch": ScratchBirthday,
   "anniversary-cinema": CinemaAnniversary,
+  "anniversary-gramophone": GramophoneAnniversary,
+  "anniversary-taare": TaareAnniversary,
+  "anniversary-banyan": BanyanAnniversary,
+  "anniversary-varmala": VarmalaAnniversary,
   "housewarming-toran": ToranHousewarming,
   "babyshower-lullaby": LullabyBabyShower,
   "other-diya": DiyaCelebration,

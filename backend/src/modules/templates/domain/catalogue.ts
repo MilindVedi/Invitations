@@ -249,6 +249,43 @@ export function templateCatalogue(): TemplateSeed[] {
       defaultContent: starter({ ...BIRTHDAY, palette: 'sunshine' }),
     },
     {
+      key: 'birthday-crayon',
+      occasion: 'BIRTHDAY',
+      name: 'Crayon',
+      description:
+        'A child’s birthday invitation in a school drawing book: lift the cover and a wax-crayon picture draws itself — the sun, the cake, the birthday child and their name in wobbly capitals.',
+      sections: ALL_SECTIONS,
+      sortOrder: 50,
+      defaultContent: starter({ ...BIRTHDAY, palette: 'classic' }),
+    },
+    {
+      key: 'birthday-milestone',
+      occasion: 'BIRTHDAY',
+      name: 'Milestone',
+      description:
+        'For a parent’s or grandparent’s big birthday: a brass year-counter rolls from the year they were born to this one, the age settles large above their name, and their life is told decade by decade.',
+      sections: ALL_SECTIONS,
+      sortOrder: 40,
+      defaultContent: starter({
+        title: 'Amma turns 60',
+        subtitle: 'Please join us for a puja and lunch',
+        message: 'With gratitude for sixty years of love, our family invites you to celebrate with us and bless the day.',
+        event: 'Puja & Lunch',
+        time: '11:00',
+        palette: 'van',
+      }),
+    },
+    {
+      key: 'birthday-scratch',
+      occasion: 'BIRTHDAY',
+      name: 'Scratch Card',
+      description:
+        'A lucky scratch card for a grown-up birthday: guests scratch off the foil to win an evening with the birthday person, then read how to claim it in the small print.',
+      sections: ALL_SECTIONS,
+      sortOrder: 30,
+      defaultContent: starter({ ...BIRTHDAY, title: 'Rhea turns 30', palette: 'pista' }),
+    },
+    {
       key: 'anniversary-cinema',
       occasion: 'ANNIVERSARY',
       name: 'Silver Screen',
@@ -263,6 +300,74 @@ export function templateCatalogue(): TemplateSeed[] {
         event: 'Anniversary Dinner',
         time: '19:30',
         palette: 'regal',
+      }),
+    },
+    {
+      key: 'anniversary-gramophone',
+      occasion: 'ANNIVERSARY',
+      name: 'Gramophone',
+      description:
+        'Your song on an old Hindi film LP: the record slides out of its sleeve, the needle drops and the label with your names and years spins, then the page reads like the album — track list, liner notes and a request slip to reply with.',
+      sections: ALL_SECTIONS,
+      sortOrder: 20,
+      defaultContent: starter({
+        title: 'Alok & Nandini',
+        subtitle: 'celebrate twenty-five years of their song',
+        message: 'Twenty-five years of the same song and the same argument. Come and spend an evening with the people who sang along.',
+        event: 'Anniversary Dinner',
+        time: '19:30',
+        palette: 'lal',
+      }),
+    },
+    {
+      key: 'anniversary-taare',
+      occasion: 'ANNIVERSARY',
+      name: 'Taare',
+      description:
+        'A printed star chart of the night sky over your city: lines join the stars into your two initials, the place and date are set like an atlas plate, and your years together wax like the moon.',
+      sections: ALL_SECTIONS,
+      sortOrder: 40,
+      defaultContent: starter({
+        title: 'Meher & Kabir',
+        subtitle: 'five years under the same sky',
+        message: 'Five years ago we said yes under this sky. Come and spend an evening under it with us.',
+        event: 'Anniversary Dinner',
+        time: '20:00',
+        palette: 'midnight',
+      }),
+    },
+    {
+      key: 'anniversary-banyan',
+      occasion: 'ANNIVERSARY',
+      name: 'Banyan',
+      description:
+        'A marriage as a tree that grew: on the cut face of a trunk, one growth ring appears for every year around the couple’s carved initials, then the day unfolds in pressed leaves and hanging roots.',
+      sections: ALL_SECTIONS,
+      sortOrder: 30,
+      defaultContent: starter({
+        title: 'Prakash & Shobha',
+        subtitle: 'celebrate 40 years of marriage',
+        message: 'Forty years, and the tree is still growing. Come and spend an afternoon with us in its shade.',
+        event: 'Anniversary Lunch',
+        time: '12:30',
+        palette: 'teak',
+      }),
+    },
+    {
+      key: 'anniversary-varmala',
+      occasion: 'ANNIVERSARY',
+      name: 'Varmala',
+      description:
+        'Renewing the vows for a silver or golden jubilee: two fresh flower garlands swing in from either side and settle around the couple’s names, with the children’s compliments, the day’s programme and photos from then and now.',
+      sections: ALL_SECTIONS,
+      sortOrder: 50,
+      defaultContent: starter({
+        title: 'Harshad & Kusum',
+        subtitle: 'celebrate fifty years of marriage',
+        message: 'Fifty years ago they exchanged garlands. This year they will do it again, and we would love you to be there to bless them.',
+        event: 'Varmala & Dinner',
+        time: '18:30',
+        palette: 'suvarna',
       }),
     },
     {

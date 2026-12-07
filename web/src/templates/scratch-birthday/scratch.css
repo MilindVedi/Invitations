@@ -1,0 +1,692 @@
+/*
+ * Scratch Card template. Layout and small type sizes are Tailwind utilities in
+ * the components; this file holds the card stock, the perforations, the prize
+ * panel and foil, the shards, buttons and the form. Every class is sc-.
+ * Layered so utilities on the same element still win.
+ */
+@layer components {
+  .sc-root {
+    --sc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    /* Falling is gravity: slow start, fast finish. */
+    --sc-ease-fall: cubic-bezier(0.5, 0, 0.75, 0.4);
+    --sc-gutter: 1.5rem;
+    --sc-hole: 5px;
+    min-height: 100svh;
+    overflow-x: clip;
+    /* The table: sunburst rays printed in two close tones, like a fair stall's backboard. */
+    background-color: var(--sc-deep);
+    background-image: repeating-conic-gradient(from 0deg at 50% 0%, var(--sc-deep) 0deg 5deg, color-mix(in oklab, var(--sc-ray) 70%, var(--sc-deep)) 5deg 10deg);
+    background-attachment: fixed;
+    color: var(--sc-ink);
+    font-family: var(--sc-font-text), sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sc-display {
+    font-family: var(--sc-font-display), sans-serif;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .sc-root :focus-visible {
+    outline: 2px solid var(--sc-print);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ------------------------------------------------------------ the ticket */
+
+  .sc-ticket {
+    position: relative;
+    max-width: 32rem;
+    margin-inline: auto;
+    background-color: var(--sc-stock);
+    /* Security print: two families of fine rings from opposite corners make a guilloche moiré. */
+    background-image:
+      repeating-radial-gradient(circle at 0% 0%, transparent 0 13px, color-mix(in oklab, var(--sc-ink) 5%, transparent) 13px 14px),
+      repeating-radial-gradient(circle at 100% 100%, transparent 0 13px, color-mix(in oklab, var(--sc-ink) 5%, transparent) 13px 14px);
+  }
+  @media (min-width: 640px) {
+    .sc-root {
+      padding-block: 3rem;
+    }
+    .sc-ticket {
+      border-radius: 10px;
+      box-shadow:
+        0 1px 0 color-mix(in oklab, var(--sc-ink) 14%, transparent) inset,
+        0 24px 60px -20px color-mix(in oklab, var(--sc-deep) 60%, black);
+    }
+  }
+
+  .sc-part {
+    position: relative;
+    padding: 2.75rem var(--sc-gutter);
+  }
+
+  .sc-perf {
+    position: relative;
+    height: 22px;
+    margin-inline: 0;
+    background: radial-gradient(circle, var(--sc-deep) calc(var(--sc-hole) - 0.5px), transparent var(--sc-hole)) center / 15px 22px repeat-x;
+    background-origin: content-box;
+    padding-inline: 20px;
+    background-clip: content-box;
+  }
+  .sc-perf::before,
+  .sc-perf::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--sc-deep);
+    transform: translateY(-50%);
+  }
+  .sc-perf::before {
+    left: -11px;
+  }
+  .sc-perf::after {
+    right: -11px;
+  }
+
+  /* ------------------------------------------------------------ head */
+
+  .sc-head {
+    padding-top: 1.6rem;
+    padding-bottom: 1.4rem;
+  }
+  .sc-invocation {
+    margin-bottom: 1.1rem;
+    text-align: center;
+    font-size: 1.05rem;
+    color: var(--sc-print);
+  }
+  .sc-brand {
+    font-size: 2.6rem;
+    line-height: 0.9;
+    font-weight: 900;
+    color: var(--sc-print);
+    text-shadow: 2px 2px 0 var(--sc-deep);
+  }
+  .sc-serial {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
+    padding: 0.35rem 0.55rem 0.4rem;
+    border: 1.5px solid var(--sc-print);
+    border-radius: 3px;
+    font-size: 1.3rem;
+    line-height: 1;
+    color: var(--sc-ink);
+    letter-spacing: 0.04em;
+  }
+  .sc-tagline {
+    margin-top: 1.25rem;
+    max-width: 30ch;
+    font-size: 1.12rem;
+    line-height: 1.4;
+    color: var(--sc-ink);
+  }
+
+  /* ------------------------------------------------------------ the prize panel */
+
+  .sc-scratch {
+    position: relative;
+  }
+
+  .sc-panel {
+    position: relative;
+    container-type: inline-size;
+    border-radius: 8px;
+    background-color: var(--sc-paper);
+    /* Microprint under the prize, so a scratched patch looks printed, not empty. */
+    background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in oklab, var(--sc-paper-ink) 5%, transparent) 7px 8px);
+    color: var(--sc-paper-ink);
+    box-shadow:
+      0 0 0 3px var(--sc-print),
+      0 0 0 5px var(--sc-stock),
+      0 0 0 6px color-mix(in oklab, var(--sc-print) 70%, transparent);
+    outline: none;
+  }
+
+  .sc-prize {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.9rem 1.1rem 1.7rem;
+    text-align: center;
+  }
+  .sc-won {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--sc-paper-soft);
+  }
+  .sc-with {
+    margin-top: 0.1rem;
+    font-size: 1.15rem;
+    color: var(--sc-paper-ink);
+  }
+  .sc-prize-name {
+    margin-top: 0.35rem;
+    max-width: 100%;
+    font-weight: 900;
+    text-transform: uppercase;
+    /* Size to the box: the longest word must fit the panel's width. */
+    font-size: clamp(1.8rem, calc((100cqi - 2.4rem) / (var(--len) * 0.64)), 6rem);
+    line-height: 0.92;
+    overflow-wrap: normal;
+    text-wrap: balance;
+    color: var(--sc-paper-ink);
+  }
+  .sc-turning {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin-top: 0.55rem;
+    font-size: 1.15rem;
+  }
+  .sc-age {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0.08em 0.25em 0.02em;
+    border-radius: 4px;
+    background: var(--sc-stamp);
+    color: var(--sc-paper);
+    font-size: 2rem;
+    font-weight: 900;
+  }
+  .sc-when {
+    margin-top: 0.8rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed color-mix(in oklab, var(--sc-paper-ink) 40%, transparent);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--sc-paper-ink);
+  }
+
+  /* ------------------------------------------------------------ the foil */
+
+  /* Not clipped: the shards fall out of the panel and over the page. */
+  .sc-foil-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+  .sc-foil,
+  .sc-canvas {
+    border-radius: 8px;
+  }
+  .sc-foil {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    background: var(--sc-rainbow), var(--sc-foil);
+    background-blend-mode: multiply, normal;
+    color: var(--sc-foil-ink);
+    text-align: center;
+  }
+  .sc-foil-label {
+    font-family: var(--sc-font-display), sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.9rem, 14cqi, 3.4rem);
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 0 1.5px 0 rgb(255 255 255 / 0.6);
+  }
+  .sc-foil-sub {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .sc-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    touch-action: none;
+    /* A coin to scratch with. */
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23E9C46A' stroke='%238A6516' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='none' stroke='%238A6516' stroke-width='1.2'/%3E%3Ctext x='16' y='20' font-family='sans-serif' font-size='10' font-weight='700' text-anchor='middle' fill='%238A6516'%3E%E2%82%B9%3C/text%3E%3C/svg%3E")
+        16 16,
+      crosshair;
+  }
+  .sc-foil-wrap[data-ready="true"] .sc-canvas {
+    opacity: 1;
+  }
+  .sc-foil-wrap[data-ready="true"] .sc-foil {
+    visibility: hidden;
+  }
+  .sc-scratch[data-phase="flaking"] .sc-canvas {
+    visibility: hidden;
+  }
+  /* Revealed before the canvas was ever drawn: nothing to flake, so the foil just lifts. */
+  .sc-scratch[data-phase="revealed"] .sc-foil-wrap {
+    display: none;
+  }
+
+  .sc-shard {
+    position: absolute;
+    pointer-events: none;
+    transform-origin: 50% 0%;
+    will-change: transform, opacity;
+    animation: sc-shard var(--dur, 800ms) var(--sc-ease-fall) var(--delay, 0ms) both;
+  }
+  @keyframes sc-shard {
+    0% {
+      transform: none;
+      opacity: 1;
+    }
+    18% {
+      /* The peel: the edge lifts toward you before it lets go. */
+      transform: translate3d(0, -4px, 0) rotate(calc(var(--tilt) * 0.15)) scale(1.04);
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)) scale(0.92);
+      opacity: 0;
+    }
+  }
+
+  .sc-stamp {
+    position: absolute;
+    display: inline-block;
+    padding: 0.2rem 0.6rem 0.12rem;
+    border: 2.5px solid currentColor;
+    border-radius: 5px;
+    font-family: var(--sc-font-display), sans-serif;
+    font-weight: 900;
+    font-size: 1.35rem;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--sc-stamp);
+    opacity: 0.88;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  .sc-stamp-win {
+    top: 0.65rem;
+    right: 0.6rem;
+    font-size: 1.1rem;
+    transform: rotate(-9deg);
+    animation: sc-stamp 320ms var(--sc-ease-out) 120ms both;
+  }
+  .sc-stamp-claim {
+    top: -0.2rem;
+    right: 0;
+    font-size: 1.7rem;
+    transform: rotate(-8deg);
+    animation: sc-stamp 320ms var(--sc-ease-out) 200ms both;
+  }
+  @keyframes sc-stamp {
+    from {
+      opacity: 0;
+      transform: rotate(-9deg) scale(1.35);
+    }
+    to {
+      opacity: 0.88;
+      transform: rotate(-9deg) scale(1);
+    }
+  }
+  .sc-still .sc-stamp-win {
+    animation: none;
+  }
+
+  .sc-reveal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.4rem;
+  }
+  .sc-hint {
+    font-size: 0.98rem;
+    line-height: 1.35;
+    color: var(--sc-ink-soft);
+  }
+
+  /* ------------------------------------------------------------ buttons */
+
+  .sc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.05rem;
+    border: 1.5px solid color-mix(in oklab, var(--sc-ink) 55%, transparent);
+    border-radius: 999px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--sc-ink);
+    white-space: nowrap;
+    transition:
+      transform 140ms var(--sc-ease-out),
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+  .sc-btn:active {
+    transform: scale(0.97);
+  }
+  .sc-btn:disabled {
+    opacity: 0.5;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sc-btn:hover {
+      border-color: var(--sc-ink);
+      background-color: color-mix(in oklab, var(--sc-ink) 8%, transparent);
+    }
+  }
+  .sc-btn-foil {
+    flex-shrink: 0;
+    min-width: 7rem;
+    border: 0;
+    background: var(--sc-rainbow), var(--sc-foil);
+    background-blend-mode: multiply, normal;
+    color: var(--sc-foil-ink);
+    font-family: var(--sc-font-display), sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.6) inset,
+      0 2px 0 color-mix(in oklab, var(--sc-deep) 70%, black);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sc-btn-foil:hover {
+      background: var(--sc-rainbow), var(--sc-foil);
+      background-blend-mode: multiply, normal;
+      filter: brightness(1.06);
+    }
+  }
+  .sc-btn-paper {
+    border-color: color-mix(in oklab, var(--sc-paper-ink) 45%, transparent);
+    color: var(--sc-paper-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sc-btn-paper:hover {
+      border-color: var(--sc-paper-ink);
+      background-color: color-mix(in oklab, var(--sc-paper-ink) 7%, transparent);
+    }
+  }
+  .sc-btn-ink {
+    min-height: 3.1rem;
+    border: 0;
+    background: var(--sc-paper-ink);
+    color: var(--sc-paper);
+    font-family: var(--sc-font-display), sans-serif;
+    font-weight: 800;
+    font-size: 1.35rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sc-btn-ink:hover {
+      background: color-mix(in oklab, var(--sc-paper-ink) 88%, white);
+    }
+  }
+  .sc-round {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+
+  /* ------------------------------------------------------------ sections */
+
+  .sc-h2 {
+    font-size: clamp(2.1rem, 9vw, 2.6rem);
+    line-height: 0.95;
+    color: var(--sc-ink);
+  }
+  .sc-h2::after {
+    content: "";
+    display: block;
+    width: 3rem;
+    height: 4px;
+    margin-top: 0.7rem;
+    background: var(--sc-print);
+  }
+
+  .sc-message {
+    max-width: 32ch;
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: var(--sc-ink);
+  }
+
+  .sc-windows {
+    display: flex;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+  .sc-window {
+    display: grid;
+    place-items: center;
+    width: 4.1rem;
+    height: 4.6rem;
+    border-radius: 6px;
+    background: var(--sc-paper);
+    color: var(--sc-paper-ink);
+    font-size: 2.7rem;
+    font-weight: 900;
+    box-shadow: 0 2px 0 color-mix(in oklab, var(--sc-deep) 70%, black) inset;
+  }
+
+  .sc-step {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr;
+    gap: 1rem;
+  }
+  .sc-step-one {
+    grid-template-columns: 1fr;
+  }
+  .sc-step-no {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--sc-print);
+    color: var(--sc-on-print);
+    font-size: 1.6rem;
+    font-weight: 900;
+  }
+
+  .sc-moment {
+    display: grid;
+    grid-template-columns: 3.4rem 1fr;
+    gap: 0.9rem;
+    padding-block: 1rem;
+    border-top: 1px dashed color-mix(in oklab, var(--sc-ink) 30%, transparent);
+  }
+  .sc-moment:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .sc-photo {
+    overflow: hidden;
+    border: 5px solid var(--sc-paper);
+    border-radius: 6px;
+    background: color-mix(in oklab, var(--sc-paper) 20%, var(--sc-stock));
+  }
+  .sc-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .sc-cover {
+    aspect-ratio: 4 / 3;
+  }
+
+  .sc-gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .sc-gallery > li {
+    aspect-ratio: 1;
+  }
+  .sc-gallery[data-odd="true"] > li:first-child {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+
+  /* ------------------------------------------------------------ the claim stub */
+
+  .sc-stub {
+    position: relative;
+    padding: 1.6rem 1.25rem 1.5rem;
+    border-radius: 6px;
+    background: var(--sc-paper);
+    color: var(--sc-paper-ink);
+  }
+  .sc-field-label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--sc-paper-soft);
+  }
+  .sc-input {
+    width: 100%;
+    padding: 0.4rem 0.1rem;
+    border: 0;
+    border-bottom: 1.5px solid color-mix(in oklab, var(--sc-paper-ink) 55%, transparent);
+    border-radius: 0;
+    background: transparent;
+    font-size: 1.1rem;
+    color: var(--sc-paper-ink);
+    transition: border-color 160ms ease;
+  }
+  .sc-input:focus {
+    outline: none;
+    border-bottom-color: var(--sc-paper-ink);
+    box-shadow: 0 1.5px 0 var(--sc-paper-ink);
+  }
+  .sc-root .sc-input:focus-visible {
+    outline: none;
+  }
+  .sc-lines {
+    line-height: 2rem;
+    padding-block: 0;
+    border-bottom: 0;
+    background-image: linear-gradient(transparent calc(2rem - 1.5px), color-mix(in oklab, var(--sc-paper-ink) 55%, transparent) calc(2rem - 1.5px));
+    background-size: 100% 2rem;
+  }
+  .sc-tick {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.6rem;
+    cursor: pointer;
+  }
+  .sc-tick-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .sc-tick-box {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    flex-shrink: 0;
+    border: 1.5px solid var(--sc-paper-ink);
+    border-radius: 3px;
+  }
+  .sc-tick-mark {
+    width: 1.3rem;
+    height: 1.3rem;
+    fill: none;
+    stroke: var(--sc-stamp);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: stroke-dashoffset 200ms var(--sc-ease-out);
+  }
+  .sc-tick[data-checked="true"] .sc-tick-mark {
+    stroke-dashoffset: 0;
+  }
+  .sc-tick-input:focus-visible + .sc-tick-box {
+    outline: 2px solid var(--sc-paper-ink);
+    outline-offset: 2px;
+  }
+
+  /* ------------------------------------------------------------ small print */
+
+  .sc-terms-wrap {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+  .sc-terms-head {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--sc-ink);
+  }
+  .sc-terms {
+    margin-top: 0.4rem;
+    padding-left: 1.2rem;
+    list-style: decimal;
+    font-size: 0.9rem;
+    font-stretch: 80%;
+    font-variation-settings: "wdth" 80;
+    line-height: 1.45;
+    color: var(--sc-ink-soft);
+  }
+  .sc-terms li::marker {
+    color: var(--sc-ink-soft);
+  }
+
+  .sc-closing {
+    padding-top: 2rem;
+    text-align: center;
+  }
+  .sc-made {
+    font-size: 0.9rem;
+    color: var(--sc-ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (min-width: 640px) {
+    .sc-root {
+      --sc-gutter: 2.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ reduced motion */
+
+  @media (prefers-reduced-motion: reduce) {
+    .sc-shard {
+      animation: sc-fade 280ms ease var(--delay, 0ms) both;
+      animation-delay: 0ms;
+    }
+    .sc-stamp-win,
+    .sc-stamp-claim {
+      animation: sc-stamp-fade 200ms ease both;
+    }
+    .sc-tick-mark {
+      transition: none;
+    }
+  }
+  @keyframes sc-fade {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sc-stamp-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
