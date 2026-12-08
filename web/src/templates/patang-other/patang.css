@@ -1,0 +1,572 @@
+/*
+ * Patang template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the sky, the kite and its flight geometry, the
+ * terraces and the form. Every class is pt-. Layered so utilities on the same
+ * element still win.
+ *
+ * Hero geometry: the kite hangs in a slot near the top (--pt-slot-top, width
+ * --pt-kw, height 1.3 × that); our parapet runs along the bottom
+ * (--pt-parapet-h) with the charkhi standing on it. sky.tsx measures both and
+ * sets --pt-rx / --pt-ry — the offset from the sky slot down to the parapet,
+ * where the kite rests before it flies. The calc() fallbacks below put it
+ * there on the server render too.
+ */
+@layer components {
+  .pt-root {
+    --pt-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --pt-kw: clamp(132px, 38vw, 250px);
+    --pt-slot-top: 5svh;
+    --pt-slot-x: 64%;
+    --pt-parapet-h: 5.75rem;
+    --pt-spool-x: 94%;
+    /* Spool minus slot position, in vw — the server-render guess at the rest offset (sky.tsx measures the real one). */
+    --pt-rest-guess: 30vw;
+    /* Phone: the hero text stops short of the right margin, where the manja runs. */
+    --pt-measure: calc(100vw - 5.25rem);
+    min-height: 100svh;
+    overflow-x: clip;
+    background: var(--pt-page);
+    color: var(--pt-ink);
+    font-family: var(--pt-font-text), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (min-width: 768px) {
+    .pt-root {
+      --pt-slot-top: 11svh;
+      --pt-slot-x: 70%;
+      --pt-parapet-h: 6.5rem;
+      --pt-spool-x: 88%;
+      --pt-rest-guess: 18vw;
+      --pt-measure: min(36rem, calc(100vw - 3rem));
+    }
+  }
+
+  .pt-display {
+    font-family: var(--pt-font-display), var(--pt-font-text), sans-serif;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .pt-root :focus-visible {
+    outline: 2px solid var(--pt-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ---------------------------------------------------------- the sky */
+
+  .pt-hero {
+    position: relative;
+    min-height: 100svh;
+    overflow: clip;
+    isolation: isolate;
+    background: linear-gradient(180deg, var(--pt-sky-top) 0%, var(--pt-sky-low) 78%);
+  }
+
+  .pt-distant {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 60%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .pt-far-kite {
+    position: absolute;
+    width: calc(17px * var(--s, 1));
+    height: auto;
+    transform: rotate(var(--r, 0deg));
+    opacity: 0.85;
+  }
+
+  .pt-terraces {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--pt-parapet-h) - 2px);
+    width: 100%;
+    height: 6.5rem;
+    z-index: 1;
+  }
+
+  /* The manja: a 100×100 box on the charkhi, stretched to the kite by sky.tsx. */
+  .pt-thread {
+    position: absolute;
+    left: var(--pt-spool-x);
+    top: 0;
+    width: 100px;
+    height: 100px;
+    overflow: visible;
+    transform-origin: 0 100%;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pt-hero[data-pt-measured="true"] .pt-thread {
+    opacity: 1;
+  }
+  .pt-manja-wide {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .pt-manja-wide {
+      display: inline;
+    }
+    .pt-manja-narrow {
+      display: none;
+    }
+  }
+  .pt-thread path {
+    fill: none;
+    stroke: var(--pt-manja);
+    stroke-width: 1.1px;
+    stroke-opacity: 0.85;
+  }
+
+  .pt-slot {
+    position: absolute;
+    top: var(--pt-slot-top);
+    left: calc(var(--pt-slot-x) - var(--pt-kw) / 2);
+    width: var(--pt-kw);
+    height: calc(var(--pt-kw) * 1.3);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .pt-flyer,
+  .pt-sway {
+    width: 100%;
+    height: 100%;
+    /* The bridle — where the manja is tied and the kite pivots. */
+    transform-origin: 50% 38%;
+  }
+  .pt-flyer {
+    will-change: transform;
+    filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.12));
+  }
+  .pt-hero[data-pt-stage="closed"] .pt-flyer,
+  .pt-hero[data-pt-stage="flying"] .pt-flyer {
+    transform: translate(
+        var(--pt-rx, calc(var(--pt-rest-guess) - var(--pt-kw) * 0.62)),
+        var(--pt-ry, calc(100svh - var(--pt-parapet-h) - var(--pt-slot-top) - var(--pt-kw) * 0.62))
+      )
+      rotate(-21deg) scale(0.82);
+  }
+  .pt-hero[data-pt-stage="open"] .pt-sway {
+    animation: pt-sway 6.5s ease-in-out infinite;
+  }
+  @keyframes pt-sway {
+    0%,
+    100% {
+      transform: rotate(-1.6deg);
+    }
+    50% {
+      transform: rotate(2.2deg);
+    }
+  }
+  .pt-kite-paint {
+    font-family: var(--pt-font-display), sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  /* Our own terrace: a whitewashed parapet with a coping, the charkhi on top. */
+  .pt-parapet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--pt-parapet-h);
+    z-index: 4;
+    background:
+      linear-gradient(180deg, var(--pt-coping) 0 7px, transparent 7px calc(100% - 4px), var(--pt-coping) calc(100% - 4px)),
+      var(--pt-parapet);
+    box-shadow: 0 -1px 0 rgb(0 0 0 / 0.06);
+  }
+  .pt-spool {
+    position: absolute;
+    left: var(--pt-spool-x);
+    bottom: calc(100% - 2px);
+    width: 28px;
+    height: 45px;
+    transform: translateX(-70%);
+  }
+
+  .pt-hero-body {
+    position: relative;
+    z-index: 5;
+    width: min(100%, 64rem);
+    margin-inline: auto;
+    padding: calc(var(--pt-slot-top) + var(--pt-kw) * 1.3 + 0.75rem) 1.5rem calc(var(--pt-parapet-h) + 1.75rem);
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  @media (min-width: 768px) {
+    .pt-hero-body {
+      padding-top: 16svh;
+      justify-content: center;
+    }
+  }
+  .pt-hero-text {
+    max-width: var(--pt-measure);
+  }
+
+  .pt-invocation {
+    font-size: 1.15rem;
+    font-weight: 600;
+    /* Full ink: the upper sky is too deep for the accent at this size. */
+    color: var(--pt-ink);
+    margin-bottom: 0.35rem;
+  }
+  .pt-kicker {
+    font-size: 1.12rem;
+    line-height: 1.35;
+    color: var(--pt-ink);
+    text-wrap: balance;
+  }
+  .pt-title {
+    --pt-title-max: 4.6rem;
+    margin-top: 0.3rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-size: clamp(2rem, calc(var(--pt-measure) / (var(--len, 8) * 0.6)), var(--pt-title-max));
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .pt-title:focus {
+    outline: none;
+  }
+  .pt-title-lg {
+    --pt-title-max: 3.7rem;
+  }
+  .pt-title-md {
+    --pt-title-max: 3rem;
+  }
+  @media (min-width: 768px) {
+    .pt-title {
+      --pt-title-max: 5.4rem;
+    }
+    .pt-title-lg {
+      --pt-title-max: 4.2rem;
+    }
+    .pt-title-md {
+      --pt-title-max: 3.3rem;
+    }
+  }
+  .pt-subtitle {
+    margin-top: 0.65rem;
+    font-size: 1.2rem;
+    line-height: 1.4;
+    max-width: 30ch;
+    text-wrap: pretty;
+  }
+  .pt-hero-meta {
+    margin-top: 1.1rem;
+    line-height: 1.4;
+  }
+  .pt-hero-date {
+    font-size: 1.3rem;
+    color: var(--pt-ink);
+  }
+
+  .pt-open-wrap {
+    min-height: 3.25rem;
+    margin-top: 1.4rem;
+  }
+  .pt-open,
+  .pt-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 3.25rem;
+    padding: 0.55rem 1.5rem 0.55rem 1.2rem;
+    border-radius: 999px;
+    background: var(--pt-button);
+    color: var(--pt-button-text);
+    font-family: var(--pt-font-display), sans-serif;
+    font-weight: 600;
+    font-size: 1.18rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 160ms var(--pt-ease-out);
+  }
+  .pt-open::before,
+  .pt-submit::before {
+    content: "";
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--pt-paper);
+    transform: rotate(45deg) scaleY(1.15);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  }
+  .pt-open:active,
+  .pt-submit:active {
+    transform: scale(0.97);
+  }
+  .pt-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+
+  /* ---------------------------------------------------------- the page */
+
+  .pt-main {
+    padding-top: 0.5rem;
+  }
+  .pt-col {
+    width: min(100%, 40rem);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .pt-section {
+    padding-block: 2.6rem;
+  }
+  .pt-rule {
+    display: block;
+    width: 9.5rem;
+    height: auto;
+    margin-bottom: 1.4rem;
+  }
+  .pt-h2 {
+    font-size: clamp(1.95rem, 7.4vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .pt-message {
+    font-size: 1.22rem;
+    line-height: 1.55;
+    max-width: 34ch;
+    text-wrap: pretty;
+  }
+
+  .pt-photo {
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--pt-page-deep);
+  }
+  .pt-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pt-cover {
+    aspect-ratio: 4 / 3;
+  }
+  .pt-host-photo {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 999px;
+    object-fit: cover;
+    background: var(--pt-page-deep);
+  }
+
+  .pt-event {
+    position: relative;
+  }
+  /* A tiny tissue diamond beside each event, in the kite's colours. */
+  .pt-event-mark {
+    position: absolute;
+    left: -1.05rem;
+    top: 2.15rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--pt-paper);
+    transform: rotate(45deg) scaleY(1.15);
+  }
+  .pt-event-name {
+    margin-top: 0.15rem;
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.08;
+  }
+
+  .pt-count {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    max-width: 26rem;
+  }
+  .pt-count[data-ready="false"] .pt-num {
+    visibility: hidden;
+  }
+  .pt-num {
+    font-size: clamp(2.5rem, 12vw, 3.6rem);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pt-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .pt-gallery > li {
+    aspect-ratio: 4 / 5;
+  }
+  .pt-gallery > li:nth-child(3n + 1) {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+  .pt-gallery > li:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+
+  .pt-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.4rem 1.05rem;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--pt-ink) 30%, transparent);
+    color: var(--pt-ink);
+    font-size: 1rem;
+    line-height: 1.1;
+    transition:
+      transform 160ms var(--pt-ease-out),
+      background-color 160ms ease;
+  }
+  .pt-btn:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pt-btn:hover {
+      background: var(--pt-page-deep);
+    }
+  }
+  .pt-link {
+    color: var(--pt-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--pt-ink) 40%, transparent);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  /* ---------------------------------------------------------- the form */
+
+  .pt-label {
+    font-size: 1rem;
+    color: var(--pt-ink-soft);
+  }
+  .pt-input {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border: 0;
+    border-bottom: 2px solid color-mix(in srgb, var(--pt-ink) 28%, transparent);
+    border-radius: 8px 8px 2px 2px;
+    background: var(--pt-page-deep);
+    color: var(--pt-ink);
+    font: inherit;
+    font-size: 1.08rem;
+    transition: border-color 160ms ease;
+  }
+  .pt-input:focus {
+    outline: none;
+    border-bottom-color: var(--pt-accent);
+  }
+  .pt-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .pt-choice-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .pt-choice-mark {
+    flex: none;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-inline: 0.2rem;
+    border: 1.5px solid var(--pt-ink-soft);
+    transform: rotate(45deg) scaleY(1.15);
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+  .pt-choice[data-checked="true"] .pt-choice-mark {
+    background: var(--pt-paper);
+    border-color: var(--pt-paper);
+  }
+  .pt-choice-input:focus-visible + .pt-choice-mark {
+    outline: 2px solid var(--pt-accent);
+    outline-offset: 3px;
+  }
+  .pt-step {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--pt-ink) 30%, transparent);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 160ms var(--pt-ease-out);
+  }
+  .pt-step:active {
+    transform: scale(0.95);
+  }
+  .pt-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .pt-submit {
+    align-self: flex-start;
+  }
+  .pt-error {
+    color: var(--pt-accent);
+  }
+
+  /* ---------------------------------------------------------- the end */
+
+  .pt-closing {
+    padding-top: 3.5rem;
+    padding-bottom: 2.5rem;
+  }
+  .pt-closing-kite {
+    width: 4.25rem;
+    height: calc(4.25rem * 1.3);
+    transform: rotate(9deg);
+  }
+  .pt-made {
+    font-size: 0.95rem;
+    color: var(--pt-ink-soft);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--pt-ink-soft) 40%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  /* ---------------------------------------------------------- reduced motion */
+
+  /* No flight and no sway: the kite simply appears in the sky (sky.tsx skips the simulation). */
+  @media (prefers-reduced-motion: reduce) {
+    .pt-hero[data-pt-stage="open"] .pt-sway {
+      animation: none;
+    }
+    .pt-hero[data-pt-stage="open"] .pt-flyer,
+    .pt-hero[data-pt-stage="open"] .pt-thread path {
+      animation: pt-fade 500ms ease both;
+    }
+    .pt-open,
+    .pt-submit,
+    .pt-btn,
+    .pt-step {
+      transition: none;
+    }
+  }
+  @keyframes pt-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

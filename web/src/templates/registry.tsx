@@ -10,11 +10,19 @@ import { BanyanAnniversary } from "./banyan-anniversary";
 import { CinemaAnniversary } from "./cinema-anniversary";
 import { CrayonBirthday } from "./crayon-birthday";
 import { DiyaCelebration } from "./diya-celebration";
+import { ChitthiOther } from "./chitthi-other";
+import { PatangOther } from "./patang-other";
+import { TicketOther } from "./ticket-other";
+import { RadioOther } from "./radio-other";
 import { GramophoneAnniversary } from "./gramophone-anniversary";
 import { InstantEngagement } from "./instant-engagement";
 import { KasavuWedding } from "./kasavu-wedding";
 import { KolamWedding } from "./kolam-wedding";
 import { LullabyBabyShower } from "./lullaby-babyshower";
+import { ClotheslineBabyShower } from "./clothesline-babyshower";
+import { GodhBabyShower } from "./godh-babyshower";
+import { KnitBabyShower } from "./knit-babyshower";
+import { ValaikappuBabyShower } from "./valaikappu-babyshower";
 import { MehendiEngagement } from "./mehendi-engagement";
 import { MilestoneBirthday } from "./milestone-birthday";
 import { NeonBirthday } from "./neon-birthday";
@@ -23,6 +31,10 @@ import { PhulkariWedding } from "./phulkari-wedding";
 import { ScratchBirthday } from "./scratch-birthday";
 import { TaareAnniversary } from "./taare-anniversary";
 import { ToranHousewarming } from "./toran-housewarming";
+import { ChaabiHousewarming } from "./chaabi-housewarming";
+import { NakshaHousewarming } from "./naksha-housewarming";
+import { NameplateHousewarming } from "./nameplate-housewarming";
+import { UbaalHousewarming } from "./ubaal-housewarming";
 import { VarmalaAnniversary } from "./varmala-anniversary";
 import { RoyalEngagement } from "./royal-engagement";
 
@@ -57,8 +69,20 @@ const COMPONENTS: Record<string, TemplateComponent> = {
   "anniversary-banyan": BanyanAnniversary,
   "anniversary-varmala": VarmalaAnniversary,
   "housewarming-toran": ToranHousewarming,
+  "housewarming-chaabi": ChaabiHousewarming,
+  "housewarming-naksha": NakshaHousewarming,
+  "housewarming-nameplate": NameplateHousewarming,
+  "housewarming-ubaal": UbaalHousewarming,
   "babyshower-lullaby": LullabyBabyShower,
+  "babyshower-clothesline": ClotheslineBabyShower,
+  "babyshower-godh": GodhBabyShower,
+  "babyshower-knit": KnitBabyShower,
+  "babyshower-valaikappu": ValaikappuBabyShower,
   "other-diya": DiyaCelebration,
+  "other-chitthi": ChitthiOther,
+  "other-patang": PatangOther,
+  "other-ticket": TicketOther,
+  "other-radio": RadioOther,
 };
 
 /** Retired catalogue keys still render a real design, so no site is ever left on the placeholder. */

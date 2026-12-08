@@ -1,0 +1,880 @@
+/*
+ * Ubaal template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the kitchen (wall, tiles, platform), the
+ * patila and its boil, the names and the form. Every class is ub-. Layered
+ * so utilities on the same element still win.
+ *
+ * The patila's base styles are its settled state. The hero's stage
+ * (data-ub-stage on the root, see stove.tsx) hides the milk and the flame
+ * while "closed" and plays the boil while "boiling".
+ */
+@layer components {
+  .ub-root {
+    --ub-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ub-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ub-col-w: 40rem;
+    --ub-counter-h: 26px;
+    --ub-scene-h: clamp(330px, 55svh, 560px);
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--ub-wall);
+    background-image: var(--ub-grain);
+    color: var(--ub-ink);
+    font-family: var(--ub-font-text), sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ub-display {
+    font-family: var(--ub-font-display), Georgia, serif;
+    font-weight: 450;
+    line-height: 1.12;
+  }
+  .ub-italic {
+    font-style: italic;
+  }
+  .ub-root :focus-visible {
+    outline: 2px solid var(--ub-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------------------------------------------------------- the kitchen */
+
+  .ub-hero {
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+  }
+  .ub-scene {
+    position: relative;
+    flex: none;
+    height: var(--ub-scene-h);
+    overflow: hidden;
+  }
+  .ub-invocation {
+    position: absolute;
+    top: 1.25rem;
+    left: 1.5rem;
+    right: 1.5rem;
+    z-index: 1;
+    text-align: center;
+    font-size: 1rem;
+    line-height: 1.4;
+    color: var(--ub-ink-soft);
+  }
+  /* The tiled dado behind the stove, a trim tile along its top. */
+  .ub-tiles {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--ub-counter-h);
+    height: 52%;
+    border-top: 7px solid var(--ub-trim);
+    background-color: var(--ub-tile);
+    background-image:
+      linear-gradient(var(--ub-grout) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, var(--ub-grout) 1.5px, transparent 1.5px);
+    background-size: 38px 38px;
+    background-position: calc(50% + 19px) 0;
+  }
+  /* The warm light the flame throws on the wall. */
+  .ub-glow {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--ub-counter-h) - 30px);
+    width: min(140vw, 760px);
+    height: 82%;
+    margin-left: calc(min(140vw, 760px) / -2);
+    background: radial-gradient(closest-side at 50% 82%, var(--ub-glow), transparent);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .ub-hero-pot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--ub-counter-h) - 1px);
+    width: min(96vw, calc(var(--ub-scene-h) * 0.86), 470px);
+    margin-inline: auto;
+  }
+  .ub-counter {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--ub-counter-h);
+    background: linear-gradient(var(--ub-counter-top) 0 7px, var(--ub-counter) 7px);
+  }
+
+  /* ---------------------------------------------------------- the patila (settled) */
+
+  .ub-patila {
+    display: block;
+    overflow: visible;
+  }
+  .ub-patila * {
+    transform-box: fill-box;
+  }
+  .ub-s-deep {
+    stop-color: var(--ub-metal-deep);
+  }
+  .ub-s-metal {
+    stop-color: var(--ub-metal);
+  }
+  .ub-s-lit {
+    stop-color: var(--ub-metal-lit);
+  }
+  .ub-neck {
+    fill: var(--ub-metal-deep);
+    opacity: 0.28;
+  }
+  .ub-lathe-line {
+    fill: var(--ub-metal-deep);
+    opacity: 0.4;
+  }
+  .ub-stove {
+    fill: var(--ub-stove);
+  }
+  .ub-stove-face {
+    fill: color-mix(in oklab, var(--ub-stove) 82%, white);
+  }
+  .ub-burner {
+    fill: color-mix(in oklab, var(--ub-stove) 70%, var(--ub-metal-deep));
+  }
+  .ub-knob {
+    fill: var(--ub-metal-deep);
+  }
+  .ub-knob-mark {
+    fill: var(--ub-metal-lit);
+  }
+  .ub-milk {
+    fill: var(--ub-milk);
+  }
+  .ub-milk-shade {
+    fill: var(--ub-milk-shade);
+  }
+  .ub-foam {
+    fill: none;
+    stroke: var(--ub-milk-shade);
+    stroke-width: 1.3;
+  }
+  .ub-flame-out {
+    fill: #f2a93b;
+  }
+  .ub-flame-in {
+    fill: #3f6fd1;
+  }
+  .ub-flames {
+    transform-origin: 50% 100%;
+    transform: scale(0.9, 0.62);
+  }
+  .ub-flame {
+    transform-origin: 50% 100%;
+  }
+  .ub-reflect {
+    fill: #ffb24a;
+    opacity: 0.32;
+  }
+  .ub-crown {
+    transform: translateY(6px);
+  }
+  .ub-over {
+    transform-origin: 50% 0;
+  }
+  .ub-steam {
+    fill: none;
+    stroke: var(--ub-steam);
+    stroke-width: 7;
+    stroke-linecap: round;
+    opacity: 0;
+  }
+
+  /* Alive, quietly: the flame flickers and a little steam rises once the stove is lit. */
+  .ub-hero .ub-flame {
+    animation: ub-flicker calc(170ms + var(--i) * 23ms) ease-in-out infinite alternate;
+  }
+  [data-ub-stage="open"] .ub-steam {
+    animation: ub-steam 4.8s ease-out calc(var(--i) * 1.6s) infinite;
+  }
+
+  /* ---------------------------------------------------------- closed: a cold pot */
+
+  [data-ub-stage="closed"] .ub-hero .ub-flames {
+    opacity: 0;
+    transform: scale(0.6, 0.1);
+  }
+  [data-ub-stage="closed"] .ub-hero .ub-flame {
+    animation: none;
+  }
+  [data-ub-stage="closed"] .ub-hero .ub-glow,
+  [data-ub-stage="closed"] .ub-hero .ub-reflect {
+    opacity: 0;
+  }
+  [data-ub-stage="closed"] .ub-hero .ub-crown {
+    opacity: 0;
+    transform: translateY(66px);
+  }
+  [data-ub-stage="closed"] .ub-hero .ub-over {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+  [data-ub-stage="closed"] .ub-hero .ub-drip {
+    transform: translateY(var(--from));
+  }
+
+  /* ---------------------------------------------------------- boiling: the one moment */
+
+  [data-ub-stage="boiling"] .ub-hero .ub-flames {
+    animation:
+      ub-ignite 480ms var(--ub-ease-out) both,
+      ub-simmer 800ms var(--ub-ease-in-out) 3700ms forwards;
+  }
+  [data-ub-stage="boiling"] .ub-hero .ub-glow {
+    animation:
+      ub-light 900ms ease-out 200ms both,
+      ub-dim 900ms ease-in-out 3700ms forwards;
+  }
+  [data-ub-stage="boiling"] .ub-hero .ub-reflect {
+    animation: ub-reflect 900ms ease-out 200ms both;
+  }
+  [data-ub-stage="boiling"] .ub-steam {
+    animation: ub-steam 4.8s ease-out calc(1500ms + var(--i) * 1.6s) infinite;
+  }
+  /* The milk warms slowly, then surges up past the rim. */
+  [data-ub-stage="boiling"] .ub-hero .ub-crown {
+    animation:
+      ub-rise 2500ms cubic-bezier(0.45, 0, 0.35, 1) 700ms both,
+      ub-settle 1000ms var(--ub-ease-out) 3600ms forwards;
+  }
+  [data-ub-stage="boiling"] .ub-hero .ub-over {
+    animation: ub-over 560ms var(--ub-ease-out) 2750ms both;
+  }
+  /* Each run slows as it goes, the way milk does. */
+  [data-ub-stage="boiling"] .ub-hero .ub-drip {
+    animation: ub-drip var(--dur) cubic-bezier(0.25, 0.7, 0.3, 1) calc(2900ms + var(--k) * 130ms) both;
+  }
+
+  @keyframes ub-ignite {
+    from {
+      opacity: 0;
+      transform: scale(0.6, 0.1);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1, 1);
+    }
+  }
+  @keyframes ub-simmer {
+    from {
+      transform: scale(1, 1);
+    }
+    to {
+      transform: scale(0.9, 0.62);
+    }
+  }
+  @keyframes ub-flicker {
+    from {
+      transform: scaleY(1);
+    }
+    to {
+      transform: scaleY(0.86);
+    }
+  }
+  @keyframes ub-light {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ub-dim {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.8;
+    }
+  }
+  @keyframes ub-reflect {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 0.32;
+    }
+  }
+  @keyframes ub-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(66px);
+    }
+    8% {
+      opacity: 1;
+    }
+    45% {
+      transform: translateY(50px);
+    }
+    84% {
+      transform: translateY(-2px);
+    }
+    100% {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes ub-settle {
+    from {
+      transform: translateY(-6px);
+    }
+    to {
+      transform: translateY(6px);
+    }
+  }
+  @keyframes ub-over {
+    from {
+      opacity: 0;
+      transform: scaleY(0.3);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ub-drip {
+    from {
+      transform: translateY(var(--from));
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes ub-steam {
+    0% {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    35% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-30px);
+    }
+  }
+  @keyframes ub-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ---------------------------------------------------------- the names, as the milk settles */
+
+  .ub-hero-text {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2.5rem 1.5rem 3.5rem;
+    text-align: center;
+    background: linear-gradient(rgb(0 0 0 / 0.07), transparent 22px) no-repeat;
+  }
+  .ub-names {
+    --fit: calc((min(100vw, var(--ub-col-w)) - 3rem) / (var(--len) * 0.56));
+    max-width: 100%;
+    font-size: clamp(2.1rem, var(--fit), var(--ub-name-max, 3.6rem));
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .ub-names:focus {
+    outline: none;
+  }
+  .ub-names-long {
+    --ub-name-max: 2.75rem;
+  }
+  .ub-names-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .ub-amp {
+    margin: 0.1em 0 0.04em;
+    font-size: 0.5em;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--ub-accent);
+  }
+  .ub-subtitle {
+    max-width: 30ch;
+    text-wrap: balance;
+    font-family: var(--ub-font-display), serif;
+    font-style: italic;
+    font-size: clamp(1.15rem, 4.6vw, 1.35rem);
+    line-height: 1.4;
+    color: var(--ub-ink-soft);
+  }
+  .ub-hero-meta {
+    margin-top: 0.5rem;
+  }
+  .ub-hero-date {
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ub-accent);
+  }
+  @media (min-width: 768px) {
+    .ub-root {
+      --ub-scene-h: clamp(380px, 58svh, 600px);
+      --ub-name-max: 5rem;
+    }
+    .ub-names-long {
+      --ub-name-max: 3.6rem;
+    }
+    .ub-hero-text {
+      padding-top: 3rem;
+    }
+  }
+
+  .ub-after {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  [data-ub-stage="open"] .ub-after {
+    opacity: 1;
+    transform: none;
+  }
+  [data-ub-stage="boiling"] .ub-after {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 900ms var(--ub-ease-out),
+      transform 900ms var(--ub-ease-out);
+    transition-delay: calc(3900ms + var(--k, 0) * 200ms);
+  }
+
+  .ub-open-wrap {
+    position: absolute;
+    inset: 2rem 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .ub-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 52px;
+    padding: 0.7rem 1.6rem 0.75rem 1.3rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ub-ink);
+    color: var(--ub-wall);
+    font-family: var(--ub-font-display), serif;
+    font-size: 1.2rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 160ms var(--ub-ease-out);
+  }
+  .ub-open:active {
+    transform: scale(0.97);
+  }
+  .ub-open-flame {
+    width: 0.8rem;
+    height: 1.05rem;
+    fill: #f2a93b;
+    transition: transform 200ms var(--ub-ease-out);
+    transform-origin: 50% 100%;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ub-open:hover .ub-open-flame {
+      transform: scale(1.12);
+    }
+  }
+  .ub-open-hint {
+    max-width: 26ch;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    color: var(--ub-ink-soft);
+  }
+
+  /* ---------------------------------------------------------- the page */
+
+  .ub-col {
+    width: min(100%, var(--ub-col-w));
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .ub-cover {
+    padding-top: 1rem;
+  }
+  .ub-cover img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 3px;
+  }
+  @media (min-width: 768px) {
+    .ub-cover img {
+      aspect-ratio: 3 / 2;
+    }
+  }
+
+  .ub-section {
+    padding-block: 3rem;
+  }
+  /* Between sections, the turned lines of a brass pot. */
+  .ub-section::before {
+    content: "";
+    display: block;
+    width: 3.25rem;
+    height: 5px;
+    margin-bottom: 2.75rem;
+    border-block: 1.25px solid var(--ub-metal);
+  }
+  @media (min-width: 768px) {
+    .ub-section {
+      padding-block: 4rem;
+    }
+    .ub-section::before {
+      margin-bottom: 3.5rem;
+    }
+  }
+  .ub-h2 {
+    font-size: clamp(1.8rem, 7vw, 2.3rem);
+    font-weight: 500;
+    line-height: 1.12;
+  }
+  .ub-message {
+    max-width: 32ch;
+    font-family: var(--ub-font-display), serif;
+    font-style: italic;
+    font-size: clamp(1.3rem, 5.2vw, 1.55rem);
+    line-height: 1.5;
+  }
+
+  .ub-events {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+  .ub-event-time {
+    margin-bottom: 0.15rem;
+    font-weight: 600;
+    color: var(--ub-accent);
+  }
+  @media (min-width: 640px) {
+    .ub-event {
+      display: grid;
+      grid-template-columns: 9.5rem 1fr;
+      gap: 1.5rem;
+    }
+    .ub-event-time {
+      padding-top: 0.45rem;
+    }
+  }
+  .ub-event-name {
+    font-size: clamp(1.6rem, 6.4vw, 1.95rem);
+    font-weight: 500;
+    line-height: 1.12;
+  }
+  .ub-story-title {
+    margin-top: 0.1rem;
+    font-size: clamp(1.45rem, 5.6vw, 1.7rem);
+    font-weight: 500;
+    line-height: 1.15;
+  }
+  .ub-story-photo {
+    max-width: 26rem;
+  }
+  .ub-story-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 3px;
+  }
+
+  .ub-count {
+    display: flex;
+    gap: clamp(1.1rem, 5.5vw, 2.75rem);
+  }
+  .ub-num {
+    font-size: clamp(2.6rem, 12vw, 3.9rem);
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    transition: opacity 400ms ease;
+  }
+  .ub-count[data-ready="false"] .ub-num {
+    opacity: 0;
+  }
+
+  .ub-tiles-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .ub-tile-full {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 2;
+  }
+  .ub-tile-half {
+    aspect-ratio: 4 / 5;
+  }
+  .ub-tiles-grid img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 3px;
+  }
+
+  /* ---------------------------------------------------------- links and the form */
+
+  .ub-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ub-ink);
+    font: inherit;
+    font-size: 1.02rem;
+    text-decoration: underline;
+    text-decoration-color: var(--ub-metal);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 6px;
+    cursor: pointer;
+    transition:
+      text-decoration-color 160ms ease,
+      transform 160ms var(--ub-ease-out);
+  }
+  .ub-link:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ub-link:hover {
+      text-decoration-color: var(--ub-ink);
+    }
+  }
+
+  .ub-label {
+    font-size: 0.98rem;
+    color: var(--ub-ink-soft);
+  }
+  .ub-input {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--ub-ink) 34%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ub-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .ub-input:focus,
+  .ub-input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--ub-accent);
+    box-shadow: 0 1.5px 0 var(--ub-accent);
+  }
+
+  .ub-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3rem;
+    cursor: pointer;
+  }
+  .ub-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ub-choice:has(.ub-choice-input:focus-visible) {
+    outline: 2px solid var(--ub-accent);
+    outline-offset: 2px;
+  }
+  .ub-choice-mark {
+    position: relative;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    border: 1.5px solid color-mix(in oklab, var(--ub-ink) 45%, transparent);
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .ub-choice-mark::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 999px;
+    background: var(--ub-metal);
+    opacity: 0;
+    transform: scale(0.5);
+    transition:
+      opacity 160ms ease,
+      transform 200ms var(--ub-ease-out);
+  }
+  .ub-choice[data-checked="true"] .ub-choice-mark {
+    border-color: var(--ub-metal-deep);
+  }
+  .ub-choice[data-checked="true"] .ub-choice-mark::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ub-step {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid color-mix(in oklab, var(--ub-ink) 30%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ub-ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 140ms var(--ub-ease-out);
+  }
+  .ub-step:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .ub-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .ub-submit {
+    min-height: 3.25rem;
+    width: 100%;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ub-ink);
+    color: var(--ub-wall);
+    font-family: var(--ub-font-display), serif;
+    font-size: 1.15rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 160ms var(--ub-ease-out);
+  }
+  .ub-submit:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .ub-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .ub-error {
+    padding: 0.55rem 0.85rem;
+    border-left: 2px solid #b4432f;
+    background: var(--ub-wall-deep);
+  }
+  .ub-thanks-drop {
+    display: block;
+    width: 2.5rem;
+    height: 5px;
+    margin-bottom: 0.5rem;
+    border-block: 1.25px solid var(--ub-metal);
+  }
+
+  /* ---------------------------------------------------------- closing */
+
+  .ub-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3.5rem 0 2.5rem;
+    text-align: center;
+  }
+  .ub-mini-pot {
+    width: 9.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .ub-closing-line {
+    max-width: 18ch;
+    font-size: clamp(1.6rem, 6.4vw, 2rem);
+    font-style: italic;
+    line-height: 1.2;
+  }
+  .ub-made {
+    font-size: 0.9rem;
+    color: var(--ub-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .ub-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- reduced motion: the milk is simply there */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ub-hero .ub-flame {
+      animation: none !important;
+    }
+    .ub-steam {
+      animation: none !important;
+      transform: none !important;
+    }
+    [data-ub-stage="open"] .ub-steam {
+      opacity: 0.7;
+    }
+    [data-ub-stage="closed"] .ub-hero .ub-flames {
+      transform: scale(0.9, 0.62);
+    }
+    [data-ub-stage="closed"] .ub-hero .ub-crown {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    [data-ub-stage="closed"] .ub-hero .ub-over,
+    [data-ub-stage="closed"] .ub-hero .ub-drip {
+      opacity: 0;
+      transform: none;
+    }
+    [data-ub-stage="boiling"] .ub-hero .ub-flames {
+      transform: scale(0.9, 0.62);
+      animation: ub-fade 500ms ease both !important;
+    }
+    [data-ub-stage="boiling"] .ub-hero .ub-crown {
+      transform: translateY(6px);
+      animation: ub-fade 700ms ease 800ms both !important;
+    }
+    [data-ub-stage="boiling"] .ub-hero .ub-over,
+    [data-ub-stage="boiling"] .ub-hero .ub-drip {
+      transform: none;
+      animation: ub-fade 700ms ease 1400ms both !important;
+    }
+    .ub-after {
+      transform: none !important;
+    }
+    [data-ub-stage="boiling"] .ub-after {
+      transition: opacity 600ms ease !important;
+      transition-delay: calc(2000ms + var(--k, 0) * 150ms) !important;
+    }
+    .ub-choice-mark::after {
+      transition: none;
+    }
+  }
+}

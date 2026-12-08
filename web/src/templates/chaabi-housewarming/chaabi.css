@@ -1,0 +1,813 @@
+/*
+ * Chaabi template. Layout and type sizes are mostly Tailwind utilities in the
+ * components; this file holds the painted planks, the padlock scene and its
+ * one choreography (keyed off data-ck-stage on the root), the key-tag event
+ * cards and the reduced-motion rules. Every class is ck-. Layered so Tailwind
+ * utilities on the same element still win.
+ *
+ * The scene is drawn in em (set on .ck-stagewrap) on the lock's 200-unit grid:
+ * 1 unit = 1/16 em. See ornaments.tsx for the coordinates these numbers match.
+ */
+@layer components {
+  .ck-root {
+    --ck-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ck-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    min-height: 100svh;
+    overflow-x: clip;
+    background: var(--ck-wall);
+    color: var(--ck-ink);
+    font-family: var(--ck-font-text), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ck-display {
+    font-family: var(--ck-font-display), Georgia, serif;
+    font-weight: 400;
+    line-height: 1.1;
+    overflow-wrap: break-word;
+  }
+  .ck-root :focus-visible {
+    outline: 2.5px solid var(--ck-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  .ck-num {
+    display: inline-block;
+    min-width: 2ch;
+    font-variant-numeric: tabular-nums;
+  }
+  .ck-small {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* Letters punched into brass or steel: pressed in, catching light on the lower lip. */
+  .ck-punch {
+    font-family: var(--ck-font-text), system-ui, sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ck-stamp);
+    text-shadow:
+      0 0.05em 0 rgba(255, 255, 255, 0.5),
+      0 -0.035em 0 rgba(0, 0, 0, 0.28);
+  }
+
+  /* ---------------------------------------------------------- the hero: painted planks */
+  .ck-hero {
+    --plank: 5.75rem;
+    position: relative;
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    align-items: center;
+    overflow: clip;
+    padding: 1.25rem 1rem 2rem;
+    color: var(--ck-on-wood);
+    background-color: var(--ck-wood);
+    background-image:
+      radial-gradient(55% 42% at 50% 36%, rgba(255, 255, 255, 0.11), transparent 72%),
+      linear-gradient(to bottom, transparent 55%, rgba(0, 0, 0, 0.16)),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(var(--plank) - 0.24rem),
+        var(--ck-wood-deep) calc(var(--plank) - 0.24rem) calc(var(--plank) - 0.07rem),
+        rgba(255, 255, 255, 0.07) calc(var(--plank) - 0.07rem) var(--plank)
+      ),
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 6px, rgba(255, 255, 255, 0.03) 6px 7px, transparent 7px 13px);
+    background-position: center, center, calc(50% + var(--plank) / 2) 0, 0 0;
+  }
+  .ck-invocation {
+    font-size: 1.06rem;
+    line-height: 1.4;
+    color: var(--ck-on-wood-soft);
+    text-align: center;
+  }
+  .ck-stagewrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-block: auto;
+    padding-top: 0.75rem;
+    font-size: clamp(11px, min(4.1vw, 2svh), 20px);
+  }
+
+  /* ---------------------------------------------------------- the scene */
+  .ck-scene {
+    position: relative;
+    width: 18em;
+    height: 35.6em;
+    flex: none;
+  }
+  .ck-lock-svg {
+    position: absolute;
+    left: 2.75em;
+    top: 0;
+    width: 12.5em;
+    height: 18.125em;
+    overflow: visible;
+  }
+  .ck-hasp {
+    z-index: 0;
+  }
+  .ck-shackle {
+    z-index: 1;
+    filter: drop-shadow(0 0.35em 0.35em rgba(0, 0, 0, 0.3));
+  }
+  .ck-hasp-front {
+    z-index: 2;
+  }
+  .ck-hang,
+  .ck-jolt {
+    position: absolute;
+    inset: 0;
+  }
+  .ck-hang {
+    z-index: 3;
+  }
+  .ck-jolt {
+    transform-origin: 50% 3em;
+  }
+  .ck-body {
+    z-index: 2;
+    filter: drop-shadow(0 0.6em 0.7em rgba(0, 0, 0, 0.32));
+  }
+  .ck-rig {
+    position: absolute;
+    z-index: 1;
+    left: 7.125em;
+    top: 15.375em;
+    width: 3.75em;
+    height: 10.625em;
+    perspective: 42em;
+    perspective-origin: 50% 40%;
+    transform: translateY(2.75em);
+  }
+  .ck-turn {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  .ck-key {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0.3em 0.3em rgba(0, 0, 0, 0.28));
+  }
+  /* The key's thickness: a rod seen only once the key has turned edge-on. */
+  .ck-key-edge {
+    position: absolute;
+    left: 50%;
+    top: 0.1em;
+    width: 0.32em;
+    height: 10.4em;
+    margin-left: -0.16em;
+    border-radius: 0.16em;
+    background: linear-gradient(90deg, var(--ck-m3), var(--ck-m1) 45%, var(--ck-m3));
+    transform: rotateY(90deg);
+  }
+  /* The bow and the ring seen edge-on: what still says "key" once it has turned. */
+  .ck-bow-edge {
+    top: 7.4em;
+    width: 0.42em;
+    height: 3.1em;
+    margin-left: -0.21em;
+    border-radius: 0.21em;
+  }
+  .ck-ring-edge {
+    top: 9.2em;
+    width: 0.2em;
+    height: 2.35em;
+    margin-left: -0.1em;
+    background: linear-gradient(90deg, var(--ck-m4), var(--ck-m2) 50%, var(--ck-m4));
+  }
+  .ck-ring {
+    position: absolute;
+    left: 0.625em;
+    top: 9.125em;
+    width: 2.5em;
+    height: 2.5em;
+    transform: translateZ(0.05em);
+  }
+  .ck-swing {
+    position: absolute;
+    left: -7.125em;
+    top: 10.3em;
+    width: 18em;
+    height: 9.5em;
+    transform-style: preserve-3d;
+    transform-origin: 50% 0;
+  }
+  .ck-tag {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    container-type: inline-size;
+  }
+  .ck-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 2.1em 1.4em 1.1em;
+    border-radius: 2.4em 2.4em 1.3em 1.3em;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px),
+      linear-gradient(165deg, var(--ck-t1) 0%, var(--ck-t2) 38%, var(--ck-t1) 56%, var(--ck-t2) 74%, var(--ck-t3) 100%);
+    box-shadow:
+      inset 0 0 0 0.12em rgba(0, 0, 0, 0.16),
+      inset 0 0 0 0.6em rgba(255, 255, 255, 0.06),
+      inset 0 0.65em 0 -0.5em rgba(255, 255, 255, 0.4);
+    /* the punched hole the ring goes through */
+    -webkit-mask: radial-gradient(circle at 50% 1em, transparent 0.42em, #000 0.47em);
+    mask: radial-gradient(circle at 50% 1em, transparent 0.42em, #000 0.47em);
+  }
+  .ck-face-back {
+    transform: rotateY(180deg);
+  }
+  .ck-house {
+    flex: none;
+    width: 3.2em;
+    height: 2.2em;
+    color: var(--ck-stamp-soft);
+  }
+  .ck-front-day {
+    margin-top: 0.15em;
+    font-size: 3.4em;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+  .ck-front-month {
+    margin-top: 0.35em;
+    font-size: 1.05em;
+    letter-spacing: 0.18em;
+    color: var(--ck-stamp-soft);
+  }
+  .ck-names {
+    display: flex;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: center;
+    font-size: calc(var(--fs) * 1cqi);
+    line-height: 1.04;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    outline: none;
+  }
+  /* Focus lands here after the key turns (keyboard); the tag itself is the indicator. */
+  .ck-root .ck-names:focus-visible {
+    outline: none;
+  }
+  .ck-names-and {
+    margin: 0.06em 0 0.02em;
+    font-family: var(--ck-font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 0.7em;
+    line-height: 1;
+    color: var(--ck-stamp-soft);
+  }
+  .ck-glint {
+    position: absolute;
+    inset: -20% -40%;
+    background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%);
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+
+  /* ---------------------------------------------------------- final state (opening and open) */
+  [data-ck-stage="opening"] .ck-rig,
+  [data-ck-stage="open"] .ck-rig {
+    transform: none;
+  }
+  [data-ck-stage="opening"] .ck-turn,
+  [data-ck-stage="open"] .ck-turn {
+    transform: rotateY(45deg);
+  }
+  [data-ck-stage="opening"] .ck-swing,
+  [data-ck-stage="open"] .ck-swing {
+    transform: rotateY(90deg);
+  }
+  [data-ck-stage="opening"] .ck-shackle,
+  [data-ck-stage="open"] .ck-shackle {
+    transform: translateY(-0.875em);
+  }
+  [data-ck-stage="opening"] .ck-hang,
+  [data-ck-stage="open"] .ck-hang {
+    transform: translateY(0.75em);
+  }
+
+  /* ---------------------------------------------------------- the words under the tag */
+  .ck-words {
+    display: flex;
+    max-width: 30rem;
+    min-height: 6.5rem;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 1.25rem;
+    padding: 0 0.5rem;
+    text-align: center;
+  }
+  .ck-subtitle {
+    font-family: var(--ck-font-display), Georgia, serif;
+    font-size: clamp(1.35rem, 5.6vw, 1.65rem);
+    line-height: 1.25;
+    text-wrap: balance;
+    color: var(--ck-on-wood);
+  }
+  .ck-dateline {
+    margin-top: 0.6rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ck-on-wood);
+  }
+  .ck-placeline {
+    font-size: 1.02rem;
+    color: var(--ck-on-wood-soft);
+  }
+  .ck-beat {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  [data-ck-stage="open"] .ck-beat {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---------------------------------------------------------- the intro control */
+  .ck-open {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+  }
+  .ck-open:focus-visible {
+    outline: none;
+  }
+  .ck-open-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 2.1rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 0.4rem;
+    font-family: var(--ck-font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ck-hint);
+    transform: translateX(-50%);
+    transition: transform 160ms var(--ck-ease-out);
+    animation: ck-hint-in 700ms var(--ck-ease-out) 700ms both;
+  }
+  .ck-open:focus-visible .ck-open-hint {
+    outline: 2.5px solid var(--ck-hint);
+    outline-offset: 3px;
+  }
+  .ck-open:active .ck-open-hint {
+    transform: translateX(-50%) scale(0.97);
+  }
+
+  /* ---------------------------------------------------------- the choreography */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-ck-stage="opening"] .ck-rig {
+      animation: ck-insert var(--ck-insert-ms) var(--ck-ease-out) var(--ck-at-insert) both;
+    }
+    [data-ck-stage="opening"] .ck-turn-1 {
+      animation: ck-turn var(--ck-click-ms) var(--ck-click) var(--ck-at-turn1) both;
+    }
+    [data-ck-stage="opening"] .ck-turn-2 {
+      animation: ck-turn var(--ck-click-ms) var(--ck-click) var(--ck-at-turn2) both;
+    }
+    [data-ck-stage="opening"] .ck-jolt {
+      animation:
+        ck-jolt 240ms var(--ck-ease-out) calc(var(--ck-at-turn1) + 60ms),
+        ck-jolt 240ms var(--ck-ease-out) calc(var(--ck-at-turn2) + 60ms);
+    }
+    [data-ck-stage="opening"] .ck-shackle {
+      animation: ck-shackle var(--ck-shackle-ms) var(--ck-shackle) var(--ck-at-shackle) both;
+    }
+    [data-ck-stage="opening"] .ck-hang {
+      animation: ck-drop var(--ck-shackle-ms) var(--ck-shackle) var(--ck-at-shackle) both;
+    }
+    [data-ck-stage="opening"] .ck-swing {
+      animation: ck-swing var(--ck-swing-ms) var(--ck-swing) var(--ck-at-swing) both;
+    }
+    [data-ck-stage="opening"] .ck-glint {
+      animation: ck-glint 900ms var(--ck-ease-in-out) var(--ck-at-glint) both;
+    }
+    [data-ck-stage="opening"] .ck-beat-0 {
+      animation: ck-rise 600ms var(--ck-ease-out) var(--ck-at-b0) both;
+    }
+    [data-ck-stage="opening"] .ck-beat-1 {
+      animation: ck-rise 600ms var(--ck-ease-out) var(--ck-at-b1) both;
+    }
+    [data-ck-stage="opening"] .ck-beat-2 {
+      animation: ck-rise 600ms var(--ck-ease-out) var(--ck-at-b2) both;
+    }
+  }
+
+  @keyframes ck-insert {
+    from {
+      transform: translateY(2.75em);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes ck-turn {
+    from {
+      transform: rotateY(0deg);
+    }
+    to {
+      transform: rotateY(45deg);
+    }
+  }
+  /* The click: the whole lock gives a little as the lever drops. */
+  @keyframes ck-jolt {
+    0% {
+      transform: none;
+    }
+    30% {
+      transform: translateY(0.07em) rotate(-0.6deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ck-shackle {
+    from {
+      transform: none;
+    }
+    to {
+      transform: translateY(-0.875em);
+    }
+  }
+  @keyframes ck-drop {
+    from {
+      transform: none;
+    }
+    to {
+      transform: translateY(0.75em);
+    }
+  }
+  @keyframes ck-swing {
+    from {
+      transform: rotateY(0deg);
+    }
+    to {
+      transform: rotateY(90deg);
+    }
+  }
+  @keyframes ck-glint {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes ck-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ck-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ck-hint-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* ---------------------------------------------------------- the page */
+  .ck-page {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+  .ck-section {
+    padding: 3.5rem 0;
+  }
+  .ck-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+  .ck-h2 {
+    font-size: clamp(2.1rem, 8.6vw, 2.7rem);
+    color: var(--ck-ink);
+    text-wrap: balance;
+  }
+  .ck-bitrule {
+    width: 4.5rem;
+    color: var(--ck-accent);
+  }
+  .ck-message {
+    max-width: 30ch;
+    font-family: var(--ck-font-display), Georgia, serif;
+    font-size: clamp(1.35rem, 5.4vw, 1.6rem);
+    line-height: 1.45;
+    color: var(--ck-ink);
+  }
+  .ck-band {
+    padding: 2.5rem 1.5rem;
+    border-radius: 1rem;
+    background: var(--ck-band);
+  }
+  .ck-band:first-child {
+    margin-top: 3.5rem;
+  }
+  .ck-band-inner {
+    max-width: 40rem;
+    margin: 0 auto;
+  }
+
+  .ck-photo {
+    overflow: hidden;
+    border-radius: 0.5rem;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ck-ink) 14%, transparent);
+    background: color-mix(in srgb, var(--ck-ink) 8%, transparent);
+  }
+  .ck-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ck-cover-wrap {
+    padding-bottom: 0;
+  }
+  .ck-cover {
+    aspect-ratio: 4 / 5;
+  }
+  .ck-story-photo {
+    aspect-ratio: 4 / 3;
+    max-width: 26rem;
+  }
+  .ck-gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .ck-wide {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+  .ck-tall {
+    aspect-ratio: 3 / 4;
+  }
+  .ck-story {
+    display: flex;
+    flex-direction: column;
+    gap: 2.6rem;
+  }
+  .ck-moment {
+    padding-left: 1.25rem;
+    border-left: 2px solid color-mix(in srgb, var(--ck-accent) 55%, transparent);
+  }
+
+  /* Event cards: key-tags, with a punched hole and a ring through it. */
+  .ck-ticket {
+    position: relative;
+    display: grid;
+    grid-template-columns: 4.9rem minmax(0, 1fr);
+    margin-left: 0.6rem;
+    border-radius: 1.6rem 0.9rem 0.9rem 1.6rem;
+    color: var(--ck-stamp);
+    background:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+      linear-gradient(172deg, var(--ck-t1), var(--ck-t2) 78%);
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 0, 0, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 0.8rem 1.4rem -0.8rem rgba(0, 0, 0, 0.5);
+  }
+  .ck-ticket-stub {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.1rem 0.4rem 1rem;
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.14);
+  }
+  .ck-ticket-hole {
+    position: relative;
+    width: 1.05rem;
+    height: 1.05rem;
+    margin-bottom: 0.9rem;
+    border-radius: 50%;
+    background: var(--ck-wall);
+    box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.4);
+  }
+  .ck-ticket-hole::after {
+    content: "";
+    position: absolute;
+    left: -1.35rem;
+    top: -0.55rem;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    border: 3px solid var(--ck-m2);
+    box-shadow: 0 0 0 1px var(--ck-m4);
+    clip-path: inset(-0.2rem 50% -0.2rem -0.2rem);
+  }
+  .ck-ticket-day {
+    font-size: 2.3rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+  .ck-ticket-month {
+    margin-top: 0.3rem;
+    font-size: 0.95rem;
+    letter-spacing: 0.14em;
+    color: var(--ck-stamp-soft);
+  }
+  .ck-ticket-body {
+    padding: 1.1rem 1.15rem 1.25rem;
+  }
+
+  /* ---------------------------------------------------------- controls */
+  .ck-btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1.15rem;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 160ms var(--ck-ease-out);
+  }
+  .ck-btn:active {
+    transform: scale(0.97);
+  }
+  .ck-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+  }
+  .ck-btn-primary {
+    background: var(--ck-accent);
+    color: var(--ck-on-accent);
+  }
+  .ck-btn-quiet {
+    border-color: color-mix(in srgb, var(--ck-ink) 45%, transparent);
+    color: var(--ck-ink);
+  }
+  .ck-btn-stamp {
+    background: var(--ck-stamp);
+    color: var(--ck-t1);
+  }
+  .ck-btn-stamp-quiet {
+    border-color: color-mix(in srgb, var(--ck-stamp) 55%, transparent);
+    color: var(--ck-stamp);
+  }
+  .ck-ticket .ck-btn:focus-visible {
+    outline-color: var(--ck-stamp);
+  }
+  .ck-round {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+  .ck-input {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid color-mix(in srgb, var(--ck-ink) 32%, transparent);
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--ck-ink) 6%, transparent);
+    color: var(--ck-ink);
+    font: inherit;
+    font-size: 1.05rem;
+  }
+  .ck-input:focus {
+    border-color: var(--ck-accent);
+  }
+  .ck-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.8rem 1rem;
+    border: 1.5px solid color-mix(in srgb, var(--ck-ink) 25%, transparent);
+    border-radius: 0.8rem;
+    cursor: pointer;
+    transition: border-color 160ms ease;
+  }
+  .ck-choice[data-checked="true"] {
+    border-color: var(--ck-accent);
+    background: color-mix(in srgb, var(--ck-accent) 12%, transparent);
+  }
+  .ck-choice:has(:focus-visible) {
+    outline: 2.5px solid var(--ck-accent);
+    outline-offset: 2px;
+  }
+  .ck-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ck-choice-mark {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    border-radius: 50%;
+    border: 2px solid var(--ck-ink-soft);
+  }
+  .ck-choice[data-checked="true"] .ck-choice-mark {
+    border-color: var(--ck-accent);
+    background: var(--ck-accent);
+    box-shadow: inset 0 0 0 0.24rem var(--ck-wall);
+  }
+  .ck-error {
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--ck-accent);
+    font-weight: 600;
+    color: var(--ck-ink);
+  }
+
+  /* ---------------------------------------------------------- closing */
+  .ck-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4.5rem 1.5rem 2.5rem;
+    text-align: center;
+    background: var(--ck-band);
+  }
+  .ck-made {
+    margin-top: 4rem;
+    font-size: 0.9rem;
+    color: var(--ck-ink-soft);
+    text-underline-offset: 3px;
+  }
+
+  @media (min-width: 1024px) {
+    .ck-page {
+      max-width: 44rem;
+    }
+    .ck-section {
+      padding: 4.5rem 0;
+    }
+    .ck-cover {
+      aspect-ratio: 3 / 2;
+    }
+  }
+
+  /* ---------------------------------------------------------- reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .ck-open-hint {
+      animation: none;
+      transition: none;
+    }
+    [data-ck-stage="opening"] .ck-scene {
+      animation: ck-fade 450ms ease both;
+    }
+    [data-ck-stage="opening"] .ck-beat {
+      animation: ck-fade 400ms ease 350ms both;
+    }
+    .ck-btn,
+    .ck-choice {
+      transition: none;
+    }
+  }
+}

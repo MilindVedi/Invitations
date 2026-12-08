@@ -1,0 +1,811 @@
+/*
+ * Akashvani template. Layout and type sizes that utilities express well live
+ * in the components; this file holds the radio, the switch-on choreography
+ * and the page's own pieces. Every class is prefixed rd-. Layered so Tailwind
+ * utilities on the same element still win.
+ *
+ * Motion is transform and opacity only. The dial lamp's glow is an opacity
+ * layer (a radial gradient that fades in), never a filter.
+ */
+@layer components {
+  .rd-root {
+    --rd-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --rd-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --rd-line: color-mix(in srgb, var(--rd-text) 18%, transparent);
+    min-height: 100svh;
+    overflow-x: clip;
+    font-family: var(--rd-font-text), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--rd-text);
+    background-color: var(--rd-page);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rd-display {
+    font-family: var(--rd-font-display), var(--rd-font-text), serif;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+
+  .rd-root :focus-visible {
+    outline: 2px solid var(--rd-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ------------------------------------------------------------ hero */
+
+  .rd-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.4rem;
+    min-height: 100svh;
+    padding: 2.75rem 1.25rem 3.25rem;
+  }
+
+  .rd-set {
+    position: relative;
+    isolation: isolate;
+    width: min(88vw, 25rem);
+  }
+
+  /* The lamp's warmth on the wall behind the set. */
+  .rd-halo {
+    position: absolute;
+    z-index: -1;
+    inset: -18% -22% -10%;
+    background: radial-gradient(closest-side, rgba(var(--rd-lamp), 0.42), rgba(var(--rd-lamp), 0.14) 55%, rgba(var(--rd-lamp), 0) 100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rd-cabinet {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 0.85rem;
+    aspect-ratio: 10 / 9;
+    padding: 6% 6.5% 4.5%;
+    border-radius: 2.2rem 2.2rem 1.1rem 1.1rem;
+    background-color: var(--rd-wood);
+    background-image:
+      repeating-linear-gradient(177deg, var(--rd-grain) 0 1.5px, transparent 1.5px 7px, var(--rd-grain) 7px 8px, transparent 8px 15px),
+      linear-gradient(
+        180deg,
+        var(--rd-wood-lit) 0%,
+        var(--rd-wood) 6%,
+        var(--rd-wood) 60.5%,
+        var(--rd-band) 60.5%,
+        var(--rd-band) 95%,
+        var(--rd-band-deep) 100%
+      );
+    box-shadow:
+      inset 0 2px 0 color-mix(in srgb, var(--rd-wood-lit) 70%, white),
+      inset 0 -3px 0 var(--rd-band-deep),
+      0 2px 0 var(--rd-wood-deep),
+      0 28px 36px -22px rgba(0, 0, 0, 0.55);
+  }
+
+  .rd-grille {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.4rem 1.4rem 0.5rem 0.5rem;
+    background-color: var(--rd-cloth);
+    background-image:
+      repeating-linear-gradient(0deg, color-mix(in srgb, var(--rd-cloth-deep) 45%, transparent) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--rd-cloth-deep) 40%, transparent) 0 1px, transparent 1px 3px);
+    box-shadow:
+      inset 0 3px 10px rgba(0, 0, 0, 0.35),
+      0 0 0 3px var(--rd-wood-deep);
+  }
+  .rd-fret {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .rd-plate {
+    position: absolute;
+    left: 50%;
+    bottom: 9%;
+    translate: -50% 0;
+    padding: 0.15rem 0.8rem 0.1rem;
+    border-radius: 0.3rem;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--rd-brass) 70%, white), var(--rd-brass) 50%, color-mix(in srgb, var(--rd-brass) 75%, black));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    font-family: var(--rd-font-display), serif;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    color: var(--rd-brass-ink);
+  }
+
+  /* The dial glass. Off: the printing sits in the dark (.rd-dim). The lamp warms it from below. */
+  .rd-dial {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 600 / 132;
+    border-radius: 0.6rem;
+    background: var(--rd-dial);
+    box-shadow:
+      0 0 0 3px var(--rd-wood-deep),
+      0 0 0 4.5px color-mix(in srgb, var(--rd-brass) 70%, transparent),
+      inset 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+  .rd-glass {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .rd-print {
+    font-family: var(--rd-font-display), serif;
+  }
+  .rd-station {
+    opacity: 0.5;
+    transition: opacity 500ms ease;
+  }
+  .rd-stage[data-tuned] .rd-station {
+    opacity: 1;
+  }
+  .rd-dim {
+    position: absolute;
+    inset: 0;
+    background: #1b130c;
+    opacity: 0.66;
+  }
+  .rd-lamp {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 55% 120% at 50% 115%, rgba(var(--rd-lamp), 0.5), rgba(var(--rd-lamp), 0) 75%),
+      linear-gradient(180deg, rgba(var(--rd-lamp), 0) 40%, rgba(var(--rd-lamp), 0.18));
+    opacity: 0;
+  }
+  /* Starts below the top row, so the owner's station stays readable with the needle on it. */
+  .rd-needle-track {
+    position: absolute;
+    inset: 29% 5% 4%;
+  }
+  .rd-needle-run {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+  .rd-needle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1.25px;
+    width: 2.5px;
+    border-radius: 2px;
+    background: var(--rd-needle);
+    box-shadow: 1px 0 1px rgba(0, 0, 0, 0.25);
+  }
+
+  .rd-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.35rem 3% 0;
+  }
+  .rd-knob-wrap {
+    position: relative;
+    width: 19%;
+    aspect-ratio: 1;
+  }
+  .rd-knob {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 38% 32%, var(--rd-knob-lit), var(--rd-knob) 62%),
+      var(--rd-knob);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--rd-knob) 80%, black),
+      0 4px 7px rgba(0, 0, 0, 0.45),
+      inset 0 -3px 4px rgba(0, 0, 0, 0.28);
+    transition: transform 260ms var(--rd-ease-out);
+  }
+  .rd-knob-power {
+    transform: rotate(-30deg);
+  }
+  .rd-stage:not([data-stage="off"]) .rd-knob-power {
+    transform: rotate(34deg);
+  }
+  .rd-knob-cap {
+    position: absolute;
+    left: 50%;
+    top: 7%;
+    width: 9%;
+    height: 30%;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--rd-dial-ink) 85%, transparent);
+  }
+  .rd-power {
+    position: absolute;
+    z-index: 2;
+    inset: -28%;
+    border-radius: 50%;
+    cursor: pointer;
+    background: transparent;
+  }
+  .rd-power::before {
+    content: "";
+    position: absolute;
+    inset: 16%;
+    border-radius: 50%;
+    border: 2px solid var(--rd-accent);
+    opacity: 0;
+    animation: rd-invite 2.4s ease-in-out 1s infinite;
+  }
+  .rd-stage[data-stage="tuning"] .rd-power::before {
+    animation: none;
+  }
+  @keyframes rd-invite {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    45% {
+      opacity: 0.85;
+    }
+  }
+  .rd-power:active + .rd-knob {
+    transform: rotate(-30deg) scale(0.95);
+  }
+
+  /* The magic eye: a dark wedge on green that narrows when the station is found. */
+  .rd-eye {
+    position: relative;
+    overflow: hidden;
+    width: 13%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--rd-eye-deep);
+    box-shadow:
+      0 0 0 3px var(--rd-wood-deep),
+      0 0 0 4.5px color-mix(in srgb, var(--rd-brass) 70%, transparent),
+      inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+  .rd-eye::after {
+    content: "";
+    position: absolute;
+    inset: 34%;
+    border-radius: 50%;
+    background: var(--rd-eye-deep);
+  }
+  .rd-eye-glow,
+  .rd-eye-open,
+  .rd-eye-shut {
+    position: absolute;
+    inset: 0;
+  }
+  .rd-eye-glow {
+    background: radial-gradient(circle, var(--rd-eye) 30%, color-mix(in srgb, var(--rd-eye) 55%, var(--rd-eye-deep)) 72%);
+    opacity: 0;
+  }
+  .rd-eye-open {
+    background: conic-gradient(from -55deg, var(--rd-eye-deep) 0deg 110deg, transparent 110deg);
+  }
+  .rd-eye-shut {
+    background: conic-gradient(from -8deg, var(--rd-eye-deep) 0deg 16deg, transparent 16deg);
+    opacity: 0;
+  }
+  .rd-eye-open,
+  .rd-eye-shut {
+    transition: opacity 420ms ease;
+  }
+  .rd-stage[data-tuned] .rd-eye-open {
+    opacity: 0;
+  }
+  .rd-stage[data-tuned] .rd-eye-shut {
+    opacity: 1;
+  }
+
+  .rd-feet {
+    height: 0.55rem;
+    margin: 0 11%;
+    border-radius: 0 0 0.35rem 0.35rem;
+    background: linear-gradient(90deg, var(--rd-wood-deep) 0 10%, transparent 10% 90%, var(--rd-wood-deep) 90%);
+  }
+
+  .rd-hint {
+    margin-top: 1.1rem;
+    text-align: center;
+    font-size: 1.02rem;
+    color: var(--rd-text-soft);
+    transition: opacity 200ms ease;
+  }
+  .rd-stage[data-stage="tuning"] .rd-hint {
+    opacity: 0;
+  }
+
+  /* ---- switching on: the valves warm, the lamp comes up in uneven steps */
+  .rd-stage[data-stage="tuning"] .rd-lamp {
+    animation: rd-warm 1400ms linear forwards;
+  }
+  .rd-stage[data-stage="tuning"] .rd-halo {
+    animation: rd-warm 1800ms linear forwards;
+  }
+  .rd-stage[data-stage="tuning"] .rd-dim {
+    animation: rd-undim 1400ms linear forwards;
+  }
+  .rd-stage[data-stage="tuning"] .rd-eye-glow {
+    animation: rd-glow-in 900ms ease 700ms forwards;
+  }
+  .rd-stage[data-stage="on"] .rd-lamp,
+  .rd-stage[data-stage="on"] .rd-halo,
+  .rd-stage[data-stage="on"] .rd-eye-glow {
+    opacity: 1;
+  }
+  .rd-stage[data-stage="on"] .rd-dim {
+    opacity: 0;
+  }
+  @keyframes rd-warm {
+    0% {
+      opacity: 0;
+    }
+    18% {
+      opacity: 0.18;
+    }
+    26% {
+      opacity: 0.08;
+    }
+    44% {
+      opacity: 0.5;
+    }
+    52% {
+      opacity: 0.36;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes rd-undim {
+    0% {
+      opacity: 0.66;
+    }
+    18% {
+      opacity: 0.5;
+    }
+    26% {
+      opacity: 0.58;
+    }
+    44% {
+      opacity: 0.3;
+    }
+    52% {
+      opacity: 0.38;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes rd-glow-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* ---- the announcement, line by line once the needle has settled */
+  .rd-announce {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.15rem;
+    width: 100%;
+    max-width: 30rem;
+    text-align: center;
+    outline: none;
+  }
+  .rd-line {
+    width: 100%;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 520ms var(--rd-ease-out),
+      transform 520ms var(--rd-ease-out);
+    transition-delay: calc(var(--i, 0) * 150ms);
+  }
+  .rd-stage[data-tuned] .rd-line {
+    opacity: 1;
+    transform: none;
+  }
+
+  .rd-invocation {
+    font-size: 1.15rem;
+    line-height: 1.4;
+    color: var(--rd-accent);
+  }
+  .rd-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    font-size: clamp(1.15rem, 4.8vw, 1.3rem);
+    line-height: 1.3;
+    color: var(--rd-accent);
+  }
+  .rd-kicker::before {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--rd-needle);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--rd-needle) 22%, transparent);
+  }
+  .rd-invite {
+    font-size: 1.1rem;
+    line-height: 1.45;
+    color: var(--rd-text-soft);
+    text-wrap: balance;
+  }
+  .rd-title {
+    line-height: 1.04;
+    color: var(--rd-text);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .rd-title-xl {
+    font-size: clamp(2.7rem, 12.5vw, 4.6rem);
+  }
+  .rd-title-lg {
+    font-size: clamp(2.2rem, 10vw, 3.8rem);
+  }
+  .rd-title-md {
+    font-size: clamp(1.85rem, 8vw, 3rem);
+  }
+  .rd-title-sm {
+    font-size: clamp(1.55rem, 6.4vw, 2.4rem);
+  }
+  .rd-subtitle {
+    margin-top: 0.7rem;
+    font-size: 1.12rem;
+    line-height: 1.5;
+    color: var(--rd-text-soft);
+    text-wrap: balance;
+  }
+  .rd-when {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--rd-line);
+  }
+
+  @media (min-width: 1024px) {
+    .rd-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(3rem, 6vw, 6rem);
+      padding: 4rem clamp(3rem, 7vw, 7rem);
+    }
+    .rd-set {
+      justify-self: end;
+      width: min(100%, 31rem);
+    }
+    .rd-announce {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .rd-kicker {
+      justify-content: flex-start;
+    }
+    .rd-title-xl {
+      font-size: 4.8rem;
+    }
+    .rd-title-lg {
+      font-size: 3.9rem;
+    }
+    .rd-title-md {
+      font-size: 3.1rem;
+    }
+    .rd-title-sm {
+      font-size: 2.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ page */
+
+  .rd-main {
+    padding-bottom: 1rem;
+  }
+  .rd-col {
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .rd-section {
+    padding-block: 3.5rem;
+  }
+  .rd-band {
+    background: var(--rd-raised);
+  }
+  .rd-h2 {
+    font-size: clamp(2rem, 8.4vw, 2.6rem);
+    line-height: 1.1;
+    color: var(--rd-text);
+  }
+  .rd-scale {
+    display: block;
+    width: 7.5rem;
+    height: 0.75rem;
+    margin-top: 0.9rem;
+    stroke: var(--rd-accent);
+    stroke-width: 1.2;
+  }
+
+  .rd-welcome {
+    padding-top: 1rem;
+  }
+  .rd-welcome-grid {
+    display: grid;
+    gap: 2.2rem;
+  }
+  .rd-message {
+    max-width: 34ch;
+    font-size: 1.18rem;
+    line-height: 1.7;
+    color: var(--rd-text);
+  }
+  .rd-host-photo {
+    width: 3.2rem;
+    height: 3.2rem;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .rd-photo {
+    overflow: hidden;
+    border-radius: 0.8rem;
+    background: var(--rd-raised);
+  }
+  .rd-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rd-cover {
+    aspect-ratio: 4 / 3;
+  }
+
+  .rd-count {
+    display: flex;
+    gap: clamp(1.2rem, 6vw, 2.5rem);
+  }
+  .rd-count-unit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-top: 0.75rem;
+    border-top: 2px solid var(--rd-accent);
+  }
+  .rd-count-num {
+    font-size: clamp(2.8rem, 14vw, 4rem);
+    line-height: 1;
+    color: var(--rd-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .rd-count:not([data-ready]) .rd-count-num {
+    opacity: 0;
+  }
+
+  .rd-programme {
+    display: flex;
+    flex-direction: column;
+  }
+  .rd-slot {
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--rd-line);
+  }
+  .rd-slot:last-child {
+    border-bottom: 1px solid var(--rd-line);
+  }
+  .rd-slot-day {
+    margin-bottom: 0.8rem;
+    font-size: 1rem;
+    color: var(--rd-accent);
+  }
+  .rd-slot-row {
+    display: grid;
+    grid-template-columns: 5.9rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .rd-slot-time {
+    font-size: 1.3rem;
+    line-height: 1.2;
+    color: var(--rd-text);
+  }
+
+  .rd-moment {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .rd-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .rd-gallery > li {
+    aspect-ratio: 4 / 5;
+  }
+  .rd-gallery > li:first-child,
+  .rd-gallery-one > li {
+    grid-column: span 2;
+    aspect-ratio: 16 / 10;
+  }
+
+  .rd-closing {
+    padding-block: 4.5rem 3rem;
+  }
+  .rd-pilot {
+    display: block;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+    background: var(--rd-needle);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--rd-needle) 22%, transparent);
+  }
+  .rd-made {
+    font-size: 0.95rem;
+    color: var(--rd-text-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (min-width: 768px) {
+    .rd-welcome-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+    }
+    .rd-moment:has(figure) {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      align-items: start;
+      gap: 1.75rem;
+    }
+    .rd-gallery {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .rd-gallery > li:first-child {
+      grid-column: span 2;
+      grid-row: span 2;
+      aspect-ratio: auto;
+    }
+    .rd-gallery-one > li {
+      grid-column: span 3;
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  /* ------------------------------------------------------------ controls */
+
+  .rd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 1.15rem;
+    border: 1.5px solid color-mix(in srgb, var(--rd-text) 34%, transparent);
+    border-radius: 999px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--rd-text);
+    transition: transform 160ms var(--rd-ease-out);
+  }
+  .rd-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .rd-btn:disabled {
+    opacity: 0.45;
+  }
+  .rd-btn-primary {
+    border-color: transparent;
+    background: var(--rd-btn-bg);
+    color: var(--rd-btn-ink);
+  }
+  .rd-round {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+  .rd-input {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border: 1.5px solid color-mix(in srgb, var(--rd-text) 26%, transparent);
+    border-radius: 0.65rem;
+    background: color-mix(in srgb, var(--rd-raised) 70%, var(--rd-page));
+    color: var(--rd-text);
+    font: inherit;
+  }
+  .rd-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.75rem 1rem;
+    border: 1.5px solid color-mix(in srgb, var(--rd-text) 20%, transparent);
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: border-color 160ms ease;
+  }
+  .rd-choice[data-checked] {
+    border-color: var(--rd-accent);
+  }
+  .rd-choice:has(:focus-visible) {
+    outline: 2px solid var(--rd-accent);
+    outline-offset: 3px;
+  }
+  .rd-choice-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .rd-choice-mark {
+    position: relative;
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    border: 2px solid var(--rd-text-soft);
+  }
+  .rd-choice-mark::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: var(--rd-needle);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 160ms ease,
+      transform 200ms var(--rd-ease-out);
+  }
+  .rd-choice[data-checked] .rd-choice-mark::after {
+    opacity: 1;
+    transform: none;
+  }
+  .rd-error {
+    color: var(--rd-accent);
+  }
+
+  /* ------------------------------------------------------------ reduced motion */
+
+  @media (prefers-reduced-motion: reduce) {
+    .rd-line {
+      transform: none;
+      transition: opacity 300ms ease;
+      transition-delay: calc(var(--i, 0) * 60ms);
+    }
+    .rd-power::before {
+      animation: none;
+      opacity: 0.7;
+    }
+    .rd-knob,
+    .rd-choice-mark::after {
+      transition: none;
+    }
+    .rd-stage[data-stage="tuning"] .rd-lamp,
+    .rd-stage[data-stage="tuning"] .rd-halo,
+    .rd-stage[data-stage="tuning"] .rd-eye-glow {
+      animation: rd-glow-in 400ms ease forwards;
+    }
+    .rd-stage[data-stage="tuning"] .rd-dim {
+      animation: rd-undim-soft 400ms ease forwards;
+    }
+    @keyframes rd-undim-soft {
+      to {
+        opacity: 0;
+      }
+    }
+  }
+}

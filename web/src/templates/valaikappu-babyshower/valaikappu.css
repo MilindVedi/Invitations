@@ -1,0 +1,655 @@
+/*
+ * Valaikappu template. Small type sizes and spacing are Tailwind utilities in
+ * the components; this file holds the ground, the bangle stack and its fall,
+ * the names, the bangle bands and the form. Every class is vk-. Layered so
+ * utilities on the same element still win.
+ */
+@layer components {
+  .vk-root {
+    --vk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    /* Glass seen edge-on: a gold that holds its edge on any ground. */
+    --vk-glass-c-edge: color-mix(in oklab, var(--vk-glass-c) 72%, var(--vk-ink));
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--vk-ground);
+    background-image:
+      radial-gradient(110% 55% at 50% 0%, var(--vk-ground-lit), transparent 70%),
+      repeating-linear-gradient(118deg, color-mix(in oklab, var(--vk-ground-lit) 18%, transparent) 0 1px, transparent 1px 7px);
+    color: var(--vk-ink);
+    font-family: var(--vk-font-text), sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .vk-display {
+    font-family: var(--vk-font-display), var(--vk-font-text), serif;
+    font-weight: 600;
+    font-stretch: 87.5%;
+    line-height: 1.15;
+  }
+  .vk-root :focus-visible {
+    outline: 2px solid var(--vk-ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ---------------------------------------------------------- the hero */
+
+  .vk-hero {
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+  .vk-invocation {
+    margin: 0;
+    text-align: center;
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--vk-accent);
+  }
+  .vk-hero-grid {
+    display: grid;
+    width: min(100%, 64rem);
+    justify-items: center;
+    gap: 1.1rem;
+  }
+  .vk-hero-stack .vk-stack {
+    display: block;
+    height: min(34svh, 290px);
+    width: auto;
+  }
+  .vk-hero-words {
+    width: 100%;
+    max-width: 34rem;
+    text-align: center;
+  }
+  .vk-blessing {
+    font-family: var(--vk-font-display), serif;
+    font-stretch: 87.5%;
+    font-size: 1.12rem;
+    color: var(--vk-ink-soft);
+  }
+  .vk-reveal {
+    position: relative;
+    margin-top: 0.6rem;
+    container-type: inline-size;
+  }
+  .vk-names {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    font-size: clamp(2rem, calc(100cqi / (var(--len) * 0.6)), 4.6rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .vk-names:focus {
+    outline: none;
+  }
+  .vk-amp {
+    margin: 0.08em 0 0.04em;
+    font-size: 0.45em;
+    font-weight: 400;
+    color: var(--vk-accent);
+  }
+  .vk-subtitle {
+    margin-top: 1rem;
+    font-size: 1.16rem;
+    color: var(--vk-ink-soft);
+  }
+  .vk-hero-date {
+    margin-top: 1.3rem;
+    font-size: clamp(1.3rem, 5.4vw, 1.6rem);
+    color: var(--vk-accent);
+  }
+  .vk-open-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 0.75rem;
+  }
+  .vk-open {
+    gap: 0.7rem;
+    padding-inline: 1.6rem 1.8rem;
+  }
+  .vk-open-ring {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    border: 3px solid currentColor;
+    border-radius: 50%;
+    opacity: 0.85;
+  }
+
+  @media (min-width: 900px) {
+    /* The invocation heads the words, beside the stack; the pair sits on the stack's centre line. */
+    .vk-hero-grid {
+      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto 1fr;
+      grid-template-areas: "stack ." "stack inv" "stack words" "stack .";
+      column-gap: 4.5rem;
+      row-gap: 1rem;
+    }
+    .vk-hero-stack {
+      grid-area: stack;
+      align-self: center;
+    }
+    .vk-invocation {
+      grid-area: inv;
+      justify-self: start;
+      text-align: left;
+    }
+    .vk-hero-words {
+      grid-area: words;
+      justify-self: start;
+    }
+    .vk-hero-stack .vk-stack {
+      height: min(66svh, 480px);
+    }
+    .vk-hero-words {
+      text-align: left;
+    }
+    .vk-names {
+      align-items: flex-start;
+      font-size: clamp(2rem, calc(100cqi / (var(--len) * 0.6)), 5.6rem);
+    }
+    .vk-open-wrap {
+      justify-content: flex-start;
+    }
+  }
+
+  /* Before and after the bangles: the words wait, then arrive softly. */
+  .vk-after {
+    transition:
+      opacity 600ms ease var(--d, 0ms),
+      transform 700ms var(--vk-ease-out) var(--d, 0ms);
+  }
+  [data-vk-stage="closed"] .vk-after {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  [data-vk-stage="open"] .vk-after {
+    transition: none;
+  }
+
+  /* ---------------------------------------------------------- the stack */
+
+  .vk-stop-deep {
+    stop-color: color-mix(in oklab, var(--vk-velvet) 62%, black);
+  }
+  .vk-stop-lit {
+    stop-color: var(--vk-velvet-lit);
+  }
+  .vk-stop-mid {
+    stop-color: var(--vk-velvet);
+  }
+  .vk-shadow {
+    fill: color-mix(in oklab, var(--vk-ground) 60%, black);
+    opacity: 0.35;
+  }
+  .vk-plinth {
+    fill: color-mix(in oklab, var(--vk-gilt) 55%, black);
+  }
+  .vk-plinth-top {
+    fill: var(--vk-gilt);
+  }
+  .vk-roll-top {
+    fill: var(--vk-velvet-lit);
+  }
+  .vk-gilt-line {
+    fill: none;
+    stroke: var(--vk-gilt);
+    stroke-width: 2.6px;
+  }
+  .vk-finial {
+    fill: var(--vk-gilt);
+  }
+
+  .vk-glass-a {
+    --c: var(--vk-glass-a);
+    --w: 6.6px;
+  }
+  .vk-glass-b {
+    --c: var(--vk-glass-b);
+    --w: 6.6px;
+  }
+  .vk-glass-c {
+    --c: var(--vk-glass-c);
+    --w: 4.6px;
+  }
+  .vk-far,
+  .vk-rim,
+  .vk-near,
+  .vk-shine {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .vk-far {
+    stroke: color-mix(in oklab, var(--c) 58%, black);
+    stroke-width: var(--w);
+  }
+  .vk-rim {
+    stroke: color-mix(in oklab, var(--c) 45%, black);
+    stroke-width: calc(var(--w) + 1.6px);
+  }
+  .vk-near {
+    stroke: var(--c);
+    stroke-width: var(--w);
+  }
+  .vk-shine {
+    stroke: color-mix(in oklab, var(--c) 30%, white);
+    stroke-width: 1.3px;
+    stroke-dasharray: 0 12 34 100;
+    opacity: 0.9;
+  }
+  .vk-spark {
+    fill: #fffdf3;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  [data-vk-stage="closed"] .vk-b {
+    opacity: 0;
+    transform: translateY(var(--from));
+  }
+  [data-vk-stage="stacking"] .vk-b {
+    animation:
+      vk-drop 560ms var(--d) both,
+      vk-fade 160ms var(--d) both;
+  }
+  [data-vk-stage="stacking"] .vk-spark {
+    animation: vk-glint 460ms calc(var(--d) + 370ms) both;
+  }
+  .vk-stack.vk-stack-still .vk-b {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .vk-stack.vk-stack-still .vk-spark {
+    animation: none;
+    opacity: 0;
+  }
+
+  @keyframes vk-drop {
+    0% {
+      transform: translateY(var(--from));
+      animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4);
+    }
+    66% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    80% {
+      transform: translateY(-4px);
+      animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.3);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes vk-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes vk-glint {
+    0% {
+      opacity: 0;
+      transform: scale(0.3) rotate(0deg);
+    }
+    35% {
+      opacity: 1;
+      transform: scale(1.1) rotate(20deg);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.5) rotate(45deg);
+    }
+  }
+
+  /* ---------------------------------------------------------- the page */
+
+  .vk-col {
+    width: min(100%, 40rem);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .vk-section {
+    padding-block: 3.5rem;
+  }
+  @media (min-width: 768px) {
+    .vk-section {
+      padding-block: 4.5rem;
+    }
+  }
+  .vk-centre {
+    text-align: center;
+  }
+  .vk-h2 {
+    font-size: clamp(1.65rem, 6.6vw, 2.25rem);
+    text-wrap: balance;
+  }
+  .vk-message {
+    max-width: 32ch;
+    margin-inline: auto;
+    font-family: var(--vk-font-display), serif;
+    font-stretch: 87.5%;
+    font-size: 1.3rem;
+    line-height: 1.6;
+  }
+
+  /* Bangles seen edge-on on a wrist: the one ornament, used as a divider. */
+  .vk-band {
+    display: block;
+    width: 5.6rem;
+    height: 13px;
+    border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.45) 0 2px, transparent 2px 60%, rgb(0 0 0 / 0.2)),
+      repeating-linear-gradient(
+        90deg,
+        var(--vk-glass-a) 0 3px,
+        transparent 3px 5px,
+        var(--vk-glass-b) 5px 8px,
+        transparent 8px 10px,
+        var(--vk-glass-c-edge) 10px 12px,
+        transparent 12px 14px
+      );
+    -webkit-mask: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+    mask: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+  }
+  .vk-band-short {
+    width: 3.6rem;
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  .vk-count-band {
+    position: relative;
+    padding: 3.75rem 1.5rem;
+    background-color: var(--vk-ground-deep);
+  }
+  .vk-count-band::before,
+  .vk-count-band::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 5px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--vk-glass-a) 0 3px,
+      transparent 3px 5px,
+      var(--vk-glass-b) 5px 8px,
+      transparent 8px 10px,
+      var(--vk-glass-c-edge) 10px 12px,
+      transparent 12px 14px
+    );
+    opacity: 0.85;
+  }
+  .vk-count-band::before {
+    top: 0;
+  }
+  .vk-count-band::after {
+    bottom: 0;
+  }
+  .vk-count {
+    display: flex;
+    justify-content: center;
+    gap: clamp(1rem, 5vw, 2.4rem);
+  }
+  .vk-count[data-ready="false"] .vk-num {
+    opacity: 0;
+  }
+  .vk-num {
+    min-width: 2.2ch;
+    font-size: clamp(2.5rem, 12vw, 3.8rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vk-event {
+    position: relative;
+    padding-left: 1.6rem;
+  }
+  .vk-event::before {
+    content: "";
+    position: absolute;
+    top: 0.35rem;
+    bottom: 0.35rem;
+    left: 0;
+    width: 6px;
+    border-radius: 3px;
+    background: repeating-linear-gradient(
+      180deg,
+      var(--vk-glass-a) 0 4px,
+      transparent 4px 6px,
+      var(--vk-glass-b) 6px 10px,
+      transparent 10px 12px,
+      var(--vk-glass-c-edge) 12px 15px,
+      transparent 15px 17px
+    );
+  }
+  .vk-event-name {
+    margin-top: 0.15rem;
+    font-size: 1.6rem;
+  }
+
+  .vk-photo {
+    overflow: hidden;
+    border-radius: 14px;
+    background-color: var(--vk-ground-deep);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--vk-ink) 16%, transparent);
+  }
+  .vk-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .vk-cover {
+    aspect-ratio: 4 / 5;
+    max-height: 78svh;
+    margin: 0.5rem auto 0;
+  }
+  .vk-story-photo {
+    aspect-ratio: 3 / 2;
+  }
+  .vk-gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .vk-tile-full {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+  .vk-tile-half {
+    aspect-ratio: 4 / 5;
+  }
+
+  .vk-closing {
+    padding-bottom: 2.5rem;
+  }
+  .vk-closing-stack {
+    display: block;
+    height: 120px;
+    width: auto;
+    margin-inline: auto;
+  }
+  .vk-made {
+    font-size: 0.92rem;
+    color: var(--vk-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .vk-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- controls */
+
+  .vk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.875rem;
+    padding: 0.5rem 1.25rem;
+    border: 1.5px solid color-mix(in oklab, var(--vk-ink) 45%, transparent);
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--vk-ink);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--vk-ease-out),
+      background-color 200ms ease;
+  }
+  .vk-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .vk-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .vk-btn:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--vk-ink) 9%, transparent);
+    }
+  }
+  .vk-btn-primary {
+    min-height: 3.25rem;
+    border-color: var(--vk-button);
+    background-color: var(--vk-button);
+    color: var(--vk-button-ink);
+    font-size: 1.08rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .vk-btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--vk-button) 88%, white);
+    }
+  }
+  .vk-round {
+    width: 2.875rem;
+    padding: 0;
+    font-size: 1.35rem;
+  }
+
+  .vk-input {
+    display: block;
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 0;
+    border-bottom: 2px solid color-mix(in oklab, var(--vk-ink) 40%, transparent);
+    border-radius: 10px 10px 0 0;
+    background-color: color-mix(in oklab, var(--vk-ground-deep) 80%, transparent);
+    color: var(--vk-ink);
+    font: inherit;
+    font-size: 1.0625rem;
+    transition: border-color 200ms ease;
+  }
+  .vk-input:focus {
+    border-bottom-color: var(--vk-ink);
+  }
+
+  .vk-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3.25rem;
+    padding: 0.7rem 1.1rem;
+    border: 1.5px solid color-mix(in oklab, var(--vk-ink) 28%, transparent);
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      transform 160ms var(--vk-ease-out);
+  }
+  .vk-choice:active {
+    transform: scale(0.98);
+  }
+  .vk-choice:has(.vk-choice-input:focus-visible) {
+    outline: 2px solid var(--vk-ink);
+    outline-offset: 3px;
+  }
+  .vk-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .vk-choice-mark {
+    position: relative;
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+    border: 2px solid color-mix(in oklab, var(--vk-ink) 50%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .vk-choice-mark::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 5px solid var(--vk-accent);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 200ms ease,
+      transform 200ms var(--vk-ease-out);
+  }
+  .vk-choice[data-checked="true"] {
+    border-color: var(--vk-ink);
+    background-color: color-mix(in oklab, var(--vk-ink) 7%, transparent);
+  }
+  .vk-choice[data-checked="true"] .vk-choice-mark::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .vk-error {
+    padding: 0.65rem 0.9rem;
+    border-left: 3px solid var(--vk-glass-a);
+    background-color: var(--vk-ground-deep);
+  }
+
+  /* ---------------------------------------------------------- reduced motion */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-vk-stage="stacking"] .vk-b {
+      transform: none;
+      animation: vk-fade 260ms var(--d) both;
+    }
+    [data-vk-stage="closed"] .vk-b {
+      transform: none;
+    }
+    [data-vk-stage="stacking"] .vk-spark {
+      animation: none;
+    }
+    .vk-after {
+      transform: none !important;
+      transition: opacity 400ms ease var(--d, 0ms);
+    }
+    .vk-btn,
+    .vk-choice,
+    .vk-choice-mark::after {
+      transition-property: opacity, background-color, border-color;
+    }
+  }
+}

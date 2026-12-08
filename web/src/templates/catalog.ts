@@ -16,6 +16,14 @@ import { demo as crayonDemo } from "./crayon-birthday/demo";
 import { meta as crayonMeta } from "./crayon-birthday/meta";
 import { demo as diyaDemo } from "./diya-celebration/demo";
 import { meta as diyaMeta } from "./diya-celebration/meta";
+import { demo as chitthiDemo } from "./chitthi-other/demo";
+import { meta as chitthiMeta } from "./chitthi-other/meta";
+import { demo as patangDemo } from "./patang-other/demo";
+import { meta as patangMeta } from "./patang-other/meta";
+import { demo as ticketOtherDemo } from "./ticket-other/demo";
+import { meta as ticketOtherMeta } from "./ticket-other/meta";
+import { demo as radioDemo } from "./radio-other/demo";
+import { meta as radioMeta } from "./radio-other/meta";
 import { demo as gramophoneDemo } from "./gramophone-anniversary/demo";
 import { meta as gramophoneMeta } from "./gramophone-anniversary/meta";
 import { demo as instantDemo } from "./instant-engagement/demo";
@@ -26,6 +34,14 @@ import { demo as kolamDemo } from "./kolam-wedding/demo";
 import { meta as kolamMeta } from "./kolam-wedding/meta";
 import { demo as lullabyDemo } from "./lullaby-babyshower/demo";
 import { meta as lullabyMeta } from "./lullaby-babyshower/meta";
+import { demo as clotheslineDemo } from "./clothesline-babyshower/demo";
+import { meta as clotheslineMeta } from "./clothesline-babyshower/meta";
+import { demo as godhDemo } from "./godh-babyshower/demo";
+import { meta as godhMeta } from "./godh-babyshower/meta";
+import { demo as knitDemo } from "./knit-babyshower/demo";
+import { meta as knitMeta } from "./knit-babyshower/meta";
+import { demo as valaikappuDemo } from "./valaikappu-babyshower/demo";
+import { meta as valaikappuMeta } from "./valaikappu-babyshower/meta";
 import { demo as milestoneDemo } from "./milestone-birthday/demo";
 import { meta as milestoneMeta } from "./milestone-birthday/meta";
 import { demo as mehendiDemo } from "./mehendi-engagement/demo";
@@ -40,8 +56,16 @@ import { demo as scratchDemo } from "./scratch-birthday/demo";
 import { demo as taareDemo } from "./taare-anniversary/demo";
 import { meta as taareMeta } from "./taare-anniversary/meta";
 import { meta as scratchMeta } from "./scratch-birthday/meta";
+import { demo as nameplateDemo } from "./nameplate-housewarming/demo";
+import { meta as nameplateMeta } from "./nameplate-housewarming/meta";
+import { demo as nakshaDemo } from "./naksha-housewarming/demo";
+import { meta as nakshaMeta } from "./naksha-housewarming/meta";
 import { demo as toranDemo } from "./toran-housewarming/demo";
 import { meta as toranMeta } from "./toran-housewarming/meta";
+import { demo as chaabiDemo } from "./chaabi-housewarming/demo";
+import { meta as chaabiMeta } from "./chaabi-housewarming/meta";
+import { demo as ubaalDemo } from "./ubaal-housewarming/demo";
+import { meta as ubaalMeta } from "./ubaal-housewarming/meta";
 import { demo as varmalaDemo } from "./varmala-anniversary/demo";
 import { meta as varmalaMeta } from "./varmala-anniversary/meta";
 import { royalDemoSite } from "./royal-engagement/demo";
@@ -79,8 +103,20 @@ export const CATALOG: CatalogEntry[] = [
   { meta: banyanMeta, demo: banyanDemo },
   { meta: varmalaMeta, demo: varmalaDemo },
   { meta: toranMeta, demo: toranDemo },
+  { meta: chaabiMeta, demo: chaabiDemo },
+  { meta: nakshaMeta, demo: nakshaDemo },
+  { meta: nameplateMeta, demo: nameplateDemo },
+  { meta: ubaalMeta, demo: ubaalDemo },
   { meta: lullabyMeta, demo: lullabyDemo },
+  { meta: clotheslineMeta, demo: clotheslineDemo },
+  { meta: godhMeta, demo: godhDemo },
+  { meta: knitMeta, demo: knitDemo },
+  { meta: valaikappuMeta, demo: valaikappuDemo },
   { meta: diyaMeta, demo: diyaDemo },
+  { meta: chitthiMeta, demo: chitthiDemo },
+  { meta: patangMeta, demo: patangDemo },
+  { meta: ticketOtherMeta, demo: ticketOtherDemo },
+  { meta: radioMeta, demo: radioDemo },
 ];
 
 const BY_KEY = new Map(CATALOG.map((entry) => [entry.meta.key, entry]));

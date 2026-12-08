@@ -1,13 +1,14 @@
 # WelcomeMe ad videos
 
-Remotion project for the 18-second vertical ad (1080×1920, 30 fps, H.264) for Reels, WhatsApp Status and Shorts.
-It sits outside `web/` and `backend/` and has its own `node_modules`. The audio is a Hinglish voiceover only (no
-music); add a track in Instagram/YouTube when posting, under the voice.
+Remotion project for the 18-second vertical ad (1080×1920, 30 fps, H.264) for Reels, WhatsApp Status and Shorts,
+in two versions with the same picture and on-screen text: a Hinglish voiceover (`AdVertical`) and an English one
+(`AdVerticalEnglish`).
+It sits outside `web/` and `backend/` and has its own `node_modules`. The audio is the voiceover only (no music); add a track in Instagram/YouTube when posting, under the voice.
 
 - `scripts/record.cjs`: records the product footage from the real templates.
 - `src/AdVertical.tsx`: the edit (timeline, phone frame, text). `src/brand.ts`: studio palette, Kalnia + Onest.
-- `scripts/voiceover.cjs`: generates the voiceover with Google Cloud Text-to-Speech. `public/voice/`: the four
-  lines as WAV (committed, so a render needs no Google access).
+- `scripts/voiceover.cjs`: generates the voiceovers with Google Cloud Text-to-Speech. `public/voice/hi/` and
+  `public/voice/en/`: the four lines of each as WAV (committed, so a render needs no Google access).
 - `public/footage/`: recorded clips (git-ignored, re-create with the recorder). `out/`: renders (git-ignored).
 
 ## Setup
@@ -38,26 +39,30 @@ numbers in `CLIPS` and re-record. Clip trims and speeds in the edit are in `SHOT
 
 ## Voiceover
 
-Four Hinglish lines in a warm female voice (`hi-IN-Chirp3-HD-Sulafat`), one per section:
+Both use a warm female voice (Google's Sulafat), one line per section.
 
-| Starts | Line |
-| --- | --- |
-| 0.4 s | अभी भी वही पुराने invitation cards? |
-| 3.6 s | अपने special day को दीजिए... अपनी खुद की website. |
-| 8.1 s | Photos, venue की directions, event details, और RSVP... सब एक link पर. |
-| 13.4 s | Welcome Me पर बनाइए अपनी. दो घंटे free preview. पसंद आए, तब activate कीजिए. |
+| Section | Hinglish (`hi-IN-Chirp3-HD-Sulafat`) | English (`en-IN-Chirp3-HD-Sulafat`, 1.1×) |
+| --- | --- | --- |
+| Hook | अभी भी वही पुराने invitation cards? | Still sending the same old invitation cards? |
+| Reveal | अपने special day को दीजिए... अपनी खुद की website. | Give your special day a website of its own, with your names, your story and a countdown. |
+| Features | Photos, venue की directions, event details, और RSVP... सब एक link पर. | Photos, directions, every event and RSVPs, all in one link. |
+| CTA | Welcome Me पर बनाइए अपनी. दो घंटे free preview. पसंद आए, तब activate कीजिए. | Create yours on Welcome Me. Preview free for two hours, activate when you're ready! |
 
-To change a line, edit `LINES` in `scripts/voiceover.cjs` and run `node scripts/voiceover.cjs <id>` (needs gcloud
-signed in with access to `welcomeme-prod`, where the Text-to-Speech API is enabled, and ffmpeg for loudness
-normalisation to -14 LUFS). The voice gives a slightly different take each run, so check the printed duration:
-each file's start is `VOICE` in `src/AdVertical.tsx`, and the last line must end before 18 s. Cost: a few hundred
-characters per run, billed to `welcomeme-prod` under "Cloud Text-to-Speech API" (Billing → Reports).
+The Hinglish lines each sit inside their section. The English read is continuous: silence is trimmed from each
+line, each follows the last after about 0.3 s, and starts just before its scene cuts in.
+
+To change a line, edit `LANGS` in `scripts/voiceover.cjs` and run `node scripts/voiceover.cjs <hi|en> [id]` (needs
+gcloud signed in with access to `welcomeme-prod`, where the Text-to-Speech API is enabled, and ffmpeg). The voice
+gives a slightly different take each run, so check the printed duration against the start times in `VOICE` in
+`src/AdVertical.tsx`; the last line must end before 18 s. Cost: a few hundred characters per run, billed to
+`welcomeme-prod` under "Cloud Text-to-Speech API" (Billing → Reports).
 
 ## Render
 
 ```sh
 npm run studio     # preview and scrub in the browser
-npm run render     # out/welcomeme-ad-vertical.mp4
+npm run render     # both: out/welcomeme-ad-vertical-hinglish.mp4 and out/welcomeme-ad-vertical-english.mp4
+npm run render:english    # or one of them
 npm run poster     # out/welcomeme-ad-poster.png (a CTA frame)
 ```
 

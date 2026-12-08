@@ -1,0 +1,621 @@
+/*
+ * Sweater template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the wool ground, the knitting and its one
+ * animation, the names and the form. Every class is kn-. Layered so
+ * utilities on the same element still win.
+ *
+ * The knitting is timed from two numbers: --kn-step (between rows) and
+ * --kn-row-ms (one row sliding off the needle); they mirror TIMING in
+ * config.ts. Rows after the cast-on carry --r (0, 1, 2…).
+ */
+@layer components {
+  .kn-root {
+    --kn-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --kn-step: 72ms;
+    --kn-row-ms: 300ms;
+    /* 34 rows after the cast-on: the last starts at 33 steps. */
+    --kn-knit: calc(33 * var(--kn-step) + var(--kn-row-ms));
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--kn-ground);
+    background-image: var(--kn-texture);
+    background-size: 13px 11.7px;
+    color: var(--kn-ink);
+    font-family: var(--kn-font-text), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .kn-display {
+    font-family: var(--kn-font-display), Georgia, serif;
+    font-weight: 560;
+    font-variation-settings:
+      "SOFT" 100,
+      "WONK" 0;
+    font-optical-sizing: auto;
+    line-height: 1.1;
+  }
+  .kn-root :focus-visible {
+    outline: 2px solid var(--kn-ink);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  /* ---------------------------------------------------------- hero */
+
+  .kn-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    width: min(100%, 72rem);
+    margin-inline: auto;
+    padding: 1.75rem 1.25rem 2.5rem;
+    text-align: center;
+  }
+  .kn-hero-art {
+    width: min(100%, 25rem);
+  }
+  .kn-hero-text {
+    position: relative;
+    container-type: inline-size;
+    width: min(100%, 34rem);
+    min-height: 11rem;
+  }
+  @media (min-width: 900px) {
+    .kn-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 4rem;
+      min-height: 100svh;
+      padding: 3rem 3rem 3rem;
+      text-align: left;
+    }
+    .kn-hero-art {
+      width: 100%;
+      max-width: 34rem;
+      justify-self: end;
+    }
+  }
+
+  .kn-invocation {
+    margin-bottom: 1rem;
+    font-size: 1.05rem;
+    color: var(--kn-ink-soft);
+  }
+  .kn-names {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* The longest word fits the column, whatever the names are. */
+    font-size: min(4.4rem, calc(100cqi / (var(--len, 6) * 0.6)));
+    font-weight: 620;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .kn-names:focus {
+    outline: none;
+  }
+  .kn-amp {
+    margin-block: 0.1em;
+    font-size: 0.55em;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--kn-accent);
+  }
+  @media (min-width: 900px) {
+    .kn-names {
+      align-items: flex-start;
+      font-size: min(5.6rem, calc(100cqi / (var(--len, 6) * 0.6)));
+    }
+  }
+  .kn-subtitle {
+    margin-top: 1rem;
+    font-size: 1.15rem;
+    color: var(--kn-ink-soft);
+  }
+  .kn-hero-date {
+    font-size: clamp(1.35rem, 5.4vw, 1.65rem);
+    color: var(--kn-accent);
+  }
+
+  /* The intro: over the (still hidden) names, never moving them. */
+  .kn-gate {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.4rem;
+  }
+  @media (min-width: 900px) {
+    .kn-gate {
+      align-items: flex-start;
+    }
+  }
+  .kn-gate-line {
+    max-width: 18ch;
+    font-size: clamp(1.6rem, 7vw, 2.2rem);
+    font-weight: 500;
+    line-height: 1.15;
+  }
+  .kn-open {
+    min-height: 3.25rem;
+    padding: 0 1.6rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--kn-ink);
+    color: var(--kn-ground);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 160ms var(--kn-ease-out);
+  }
+  .kn-open:active {
+    transform: scale(0.97);
+  }
+
+  /* ---------------------------------------------------------- the knitting */
+
+  .kn-sweater {
+    position: relative;
+    aspect-ratio: 438 / 380;
+    margin: 0;
+  }
+  .kn-rows,
+  .kn-needles,
+  .kn-basket {
+    position: absolute;
+    inset: 0;
+  }
+  .kn-row {
+    position: absolute;
+  }
+  .kn-sweater svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .kn-gap {
+    fill: color-mix(in oklab, var(--kn-wool) 66%, #2a1606);
+  }
+  .kn-leg,
+  .kn-purl,
+  .kn-lit,
+  .kn-dark {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .kn-leg {
+    stroke-width: 4.2;
+  }
+  .kn-leg-w {
+    stroke: var(--kn-wool);
+  }
+  .kn-leg-m {
+    stroke: var(--kn-motif);
+  }
+  .kn-purl {
+    stroke: color-mix(in oklab, var(--kn-wool) 90%, #2a1606);
+    stroke-width: 3.4;
+  }
+  .kn-lit {
+    stroke: rgb(255 255 255 / 0.4);
+    stroke-width: 1;
+  }
+  .kn-dark {
+    stroke: rgb(0 0 0 / 0.16);
+    stroke-width: 1.1;
+  }
+
+  .kn-needle {
+    stroke: var(--kn-needle);
+    stroke-width: 3.6;
+    stroke-linecap: round;
+  }
+  .kn-knob {
+    fill: color-mix(in oklab, var(--kn-needle) 80%, #000);
+  }
+  .kn-strand {
+    fill: none;
+    stroke: var(--kn-wool);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .kn-ball circle:first-child {
+    fill: var(--kn-wool);
+  }
+  .kn-ball path {
+    fill: none;
+    stroke: color-mix(in oklab, var(--kn-wool) 72%, #000);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+  }
+  .kn-ball-m circle:first-child {
+    fill: var(--kn-motif);
+  }
+  .kn-ball-m path {
+    stroke: color-mix(in oklab, var(--kn-motif) 72%, #000);
+  }
+  .kn-ball-rim {
+    fill: none;
+    stroke: rgb(0 0 0 / 0.14);
+    stroke-width: 1.6;
+  }
+
+  /* Stage: cast-on → knitting → open (stage.tsx). */
+  .kn-needles {
+    transform: translateY(var(--kn-from));
+    transition: opacity 450ms ease;
+  }
+  .kn-rest {
+    opacity: 0;
+    transition: opacity 500ms ease 150ms;
+  }
+  [data-kn-stage="cast-on"] .kn-row:not(.kn-row-cast),
+  [data-kn-stage="cast-on"] .kn-after {
+    opacity: 0;
+  }
+  [data-kn-stage="knitting"] .kn-row:not(.kn-row-cast) {
+    will-change: transform, opacity;
+    animation: kn-knit var(--kn-row-ms) var(--kn-ease-out) both;
+    animation-delay: calc(var(--r) * var(--kn-step));
+  }
+  [data-kn-stage="knitting"] .kn-needles {
+    animation: kn-ride var(--kn-knit) linear both;
+  }
+  [data-kn-stage="knitting"] .kn-working {
+    transform-box: fill-box;
+    transform-origin: 100% 0;
+    animation: kn-rock calc(var(--kn-step) * 4) ease-in-out infinite alternate;
+  }
+  [data-kn-stage="knitting"] .kn-after {
+    animation: kn-rise 620ms var(--kn-ease-out) both;
+    animation-delay: calc(var(--kn-knit) + var(--k, 0) * 150ms);
+  }
+  [data-kn-stage="open"] .kn-needles {
+    transform: none;
+    opacity: 0;
+  }
+  [data-kn-stage="open"] .kn-rest {
+    opacity: 1;
+  }
+
+  @keyframes kn-knit {
+    from {
+      opacity: 0;
+      transform: scaleX(0.2);
+    }
+    35% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes kn-ride {
+    to {
+      transform: none;
+    }
+  }
+  @keyframes kn-rock {
+    from {
+      transform: rotate(-3deg);
+    }
+    to {
+      transform: rotate(3deg);
+    }
+  }
+  @keyframes kn-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* ---------------------------------------------------------- the page */
+
+  .kn-col {
+    width: min(100%, 40rem);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .kn-section {
+    padding-block: 3.25rem;
+  }
+  .kn-h2 {
+    font-size: clamp(1.9rem, 7.5vw, 2.4rem);
+  }
+  .kn-stitchrow {
+    display: block;
+    overflow: visible;
+  }
+  .kn-stitchrow path {
+    fill: none;
+    stroke: var(--kn-accent);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .kn-cover,
+  .kn-photo {
+    margin: 0;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    background: var(--kn-ground-deep);
+  }
+  .kn-cover {
+    aspect-ratio: 4 / 5;
+    margin-top: 1rem;
+  }
+  .kn-cover img,
+  .kn-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .kn-message {
+    font-family: var(--kn-font-display), Georgia, serif;
+    font-variation-settings: "SOFT" 100;
+    font-size: clamp(1.3rem, 5.2vw, 1.55rem);
+    line-height: 1.5;
+    max-width: 32ch;
+  }
+
+  .kn-band {
+    padding: 2rem 1.5rem;
+    border-radius: 1.1rem;
+    background: var(--kn-ground-deep);
+  }
+  .kn-count {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    transition: opacity 300ms ease;
+  }
+  .kn-count[data-ready="false"] {
+    opacity: 0;
+  }
+  .kn-num {
+    font-size: clamp(2.3rem, 11vw, 3.3rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kn-event {
+    display: grid;
+    grid-template-columns: 4.4rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .kn-date {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .kn-date-day {
+    font-size: 2.8rem;
+    line-height: 0.95;
+  }
+  .kn-event-name {
+    font-size: 1.6rem;
+    line-height: 1.15;
+  }
+
+  .kn-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .kn-tile-full {
+    grid-column: span 2;
+    aspect-ratio: 3 / 2;
+  }
+  .kn-tile-half {
+    aspect-ratio: 4 / 5;
+  }
+
+  .kn-link {
+    font-weight: 700;
+    color: var(--kn-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    text-decoration-color: color-mix(in oklab, var(--kn-ink) 40%, transparent);
+    transition: text-decoration-color 160ms ease;
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kn-link:hover {
+      text-decoration-color: var(--kn-ink);
+    }
+  }
+
+  /* ---------------------------------------------------------- the form */
+
+  .kn-label {
+    font-size: 1rem;
+    color: var(--kn-ink-soft);
+  }
+  .kn-input {
+    width: 100%;
+    padding: 0.45rem 0 0.5rem;
+    border: 0;
+    border-bottom: 1.5px solid color-mix(in oklab, var(--kn-ink) 40%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--kn-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    transition: border-color 200ms ease;
+  }
+  .kn-input:focus,
+  .kn-input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--kn-ink);
+    box-shadow: 0 1.5px 0 var(--kn-ink);
+  }
+  .kn-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3rem;
+    cursor: pointer;
+  }
+  .kn-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .kn-choice:has(.kn-choice-input:focus-visible) {
+    outline: 2px solid var(--kn-ink);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  .kn-choice-mark {
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: none;
+    overflow: visible;
+    transform: scale(0.8);
+    transition: transform 200ms var(--kn-ease-out);
+  }
+  .kn-choice-mark path {
+    fill: none;
+    stroke: color-mix(in oklab, var(--kn-ink) 40%, transparent);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition:
+      stroke 160ms ease,
+      stroke-width 160ms ease;
+  }
+  .kn-choice[data-checked="true"] .kn-choice-mark {
+    transform: none;
+  }
+  .kn-choice[data-checked="true"] .kn-choice-mark path {
+    stroke: var(--kn-accent);
+    stroke-width: 2.8;
+  }
+  .kn-step {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid color-mix(in oklab, var(--kn-ink) 35%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--kn-ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 140ms var(--kn-ease-out);
+  }
+  .kn-step:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .kn-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .kn-submit {
+    min-height: 3.25rem;
+    width: 100%;
+    border: 0;
+    border-radius: 999px;
+    background: var(--kn-ink);
+    color: var(--kn-ground);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 160ms var(--kn-ease-out);
+  }
+  .kn-submit:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .kn-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .kn-error {
+    padding: 0.55rem 0.85rem;
+    border-left: 3px solid var(--kn-accent);
+    background: var(--kn-ground-deep);
+  }
+
+  /* ---------------------------------------------------------- the end */
+
+  .kn-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4rem 0 2.5rem;
+    text-align: center;
+  }
+  .kn-closing-balls {
+    width: 7.5rem;
+    overflow: visible;
+  }
+  .kn-made {
+    font-size: 0.9rem;
+    color: var(--kn-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .kn-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- reduced motion: the rows simply appear */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-kn-stage="knitting"] .kn-row:not(.kn-row-cast) {
+      animation-name: kn-fade;
+      animation-duration: 400ms;
+      animation-delay: calc(var(--r) * 12ms);
+    }
+    [data-kn-stage="knitting"] .kn-needles {
+      animation: none;
+      opacity: 0;
+    }
+    [data-kn-stage="knitting"] .kn-working {
+      animation: none;
+    }
+    [data-kn-stage="knitting"] .kn-after {
+      animation-name: kn-fade;
+      animation-delay: calc(600ms + var(--k, 0) * 120ms);
+    }
+    .kn-choice-mark {
+      transition: none;
+    }
+  }
+  @keyframes kn-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

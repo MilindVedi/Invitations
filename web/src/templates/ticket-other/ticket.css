@@ -1,0 +1,979 @@
+/*
+ * Ticket template. Layout and sizes that utilities express well live in the
+ * components; this file holds the booking window, the card, the issuing
+ * sequence and the template's own pieces. Every class is prefixed tk-.
+ * Layered so Tailwind utilities on the same element still win.
+ *
+ * The scene is a size container: everything in it is measured in cqi (1% of
+ * the scene's width), so the press, the window and the card keep their
+ * proportions — and the sequence its geometry — at any width.
+ */
+@layer components {
+  .tk-root {
+    --tk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --tk-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    min-height: 100svh;
+    overflow-x: clip;
+    font-family: var(--tk-font-text), serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--tk-text);
+    background-color: var(--tk-ground);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tk-print {
+    font-family: var(--tk-font-print), sans-serif;
+    font-weight: 400;
+  }
+  .tk-small {
+    font-family: var(--tk-font-small), sans-serif;
+    font-weight: 600;
+  }
+
+  .tk-root :focus-visible {
+    outline: 2px solid var(--tk-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ---------------------------------------------------------- hero */
+
+  .tk-hero {
+    display: flex;
+    flex-direction: column;
+    padding: 1.75rem 1.25rem 2.5rem;
+  }
+  .tk-hero-text {
+    display: contents;
+  }
+  .tk-hero-text:focus {
+    outline: none;
+  }
+  .tk-before {
+    order: 0;
+    padding-inline: 0.25rem;
+  }
+  .tk-scene {
+    order: 1;
+    margin-top: 1.25rem;
+  }
+  .tk-after {
+    order: 2;
+    margin-top: 1.75rem;
+    padding-inline: 0.25rem;
+  }
+
+  .tk-invocation {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--tk-accent);
+  }
+  .tk-kicker {
+    font-size: 1.15rem;
+    line-height: 1.4;
+    color: var(--tk-text-soft);
+    font-style: italic;
+  }
+  .tk-title {
+    font-weight: 700;
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+    color: var(--tk-text);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .tk-title-xl {
+    font-size: clamp(3rem, 14vw, 5.4rem);
+  }
+  .tk-title-lg {
+    font-size: clamp(2.4rem, 10vw, 4.1rem);
+  }
+  .tk-title-md {
+    font-size: clamp(2rem, 7.6vw, 3.1rem);
+    line-height: 1.04;
+  }
+  .tk-subtitle {
+    margin-top: 0.9rem;
+    max-width: 30ch;
+    font-size: 1.2rem;
+    line-height: 1.45;
+    color: var(--tk-text-soft);
+  }
+
+  @media (min-width: 1024px) {
+    .tk-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) min(34rem, 46vw);
+      align-items: center;
+      gap: clamp(2.5rem, 5vw, 5rem);
+      max-width: 76rem;
+      min-height: 100svh;
+      margin-inline: auto;
+      padding: 3rem clamp(2rem, 5vw, 4rem);
+    }
+    .tk-hero-text {
+      display: flex;
+      flex-direction: column;
+    }
+    .tk-scene {
+      margin-top: 0;
+    }
+    .tk-title-xl {
+      font-size: clamp(4rem, 6.4vw, 6rem);
+    }
+    .tk-title-lg {
+      font-size: clamp(3rem, 4.8vw, 4.6rem);
+    }
+    .tk-title-md {
+      font-size: clamp(2.4rem, 3.4vw, 3.3rem);
+    }
+  }
+
+  /* ---------------------------------------------------------- the booking window */
+
+  .tk-scene {
+    position: relative;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .tk-shake {
+    position: relative;
+    padding-top: 54cqi;
+    padding-bottom: 3cqi;
+  }
+  .tk-window {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 52cqi;
+    z-index: 1;
+  }
+  .tk-arch {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 50cqi;
+  }
+  .tk-sill {
+    position: absolute;
+    left: 0;
+    top: 45.5cqi;
+    width: 100%;
+    height: 6cqi;
+  }
+  .tk-press {
+    position: absolute;
+    left: 32cqi;
+    top: 8cqi;
+    width: 36cqi;
+    height: 39cqi;
+    overflow: visible;
+  }
+  .tk-press-front {
+    z-index: 3;
+    pointer-events: none;
+  }
+  .tk-ram {
+    transform-box: view-box;
+  }
+  .tk-lever {
+    transform-box: view-box;
+    transform-origin: 196px 30px;
+  }
+
+  .tk-cardwrap {
+    position: relative;
+    z-index: 5;
+    width: 90cqi;
+    margin-inline: auto;
+    transform-origin: 50% 0;
+    transform: rotate(-2deg);
+  }
+  [data-tk-stage="closed"] .tk-cardwrap {
+    z-index: 2;
+    transform: translateY(-39cqi) scale(0.35);
+  }
+
+  .tk-gatebtn {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border-radius: 1rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  .tk-gatebtn:focus-visible {
+    outline: 2px solid var(--tk-accent);
+    outline-offset: 4px;
+  }
+  /* Where the ticket will land: a worn, dashed outline on the counter. */
+  .tk-hint {
+    position: absolute;
+    left: 6cqi;
+    top: 55cqi;
+    width: 88cqi;
+    aspect-ratio: 1.62;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    border: 2px dashed color-mix(in oklab, var(--tk-text) 38%, transparent);
+    border-radius: 1.6cqi;
+    rotate: -2deg;
+    text-align: center;
+    font-size: 1.12rem;
+    font-style: italic;
+    color: var(--tk-text);
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  [data-tk-stage="issuing"] .tk-hint {
+    opacity: 0;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-tk-stage="closed"] .tk-gatebtn:hover ~ .tk-hint {
+      color: var(--tk-accent);
+    }
+  }
+
+  /* ---------------------------------------------------------- the card */
+
+  .tk-card {
+    position: relative;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 1.62;
+    padding: 4.2cqi 5cqi 3.6cqi;
+    border-radius: 1.6cqi;
+    color: var(--tk-card-ink);
+    background-color: var(--tk-card);
+    background-image:
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.025) 0 1px, transparent 1px 4px),
+      radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.22), transparent 60%);
+    box-shadow:
+      inset 0 0 0 0.35cqi rgb(0 0 0 / 0.1),
+      0 0.6cqi 0 rgb(0 0 0 / 0.18),
+      0 3cqi 6cqi -1cqi rgb(0 0 0 / 0.35);
+    font-family: var(--tk-font-small), sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .tk-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2cqi;
+    padding-bottom: 2.4cqi;
+    border-bottom: 0.45cqi solid color-mix(in oklab, var(--tk-card-ink) 45%, transparent);
+    font-size: 4.1cqi;
+    letter-spacing: 0.04em;
+    color: var(--tk-card-soft);
+  }
+  .tk-card-class {
+    font-family: var(--tk-font-print), sans-serif;
+    font-weight: 400;
+    font-size: 5.2cqi;
+    letter-spacing: 0.06em;
+    color: var(--tk-card-ink);
+  }
+  .tk-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3cqi;
+    padding: 3.2cqi 9.5cqi 2.4cqi 0;
+  }
+  .tk-card-route {
+    display: flex;
+    flex-direction: column;
+    gap: 2.2cqi;
+    min-width: 0;
+  }
+  .tk-card-row {
+    display: grid;
+    grid-template-columns: 11cqi minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .tk-card-label {
+    font-size: 3.6cqi;
+    letter-spacing: 0.06em;
+    color: var(--tk-card-soft);
+  }
+  .tk-card-from {
+    font-family: var(--tk-font-print), sans-serif;
+    font-weight: 400;
+    font-size: 6cqi;
+    letter-spacing: 0.02em;
+  }
+  .tk-card-to {
+    font-family: var(--tk-font-print), sans-serif;
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: 0.02em;
+    font-size: min(9cqi, calc(50cqi / (var(--w) * 0.52)), calc(100cqi / (var(--n) * 0.52)));
+    overflow-wrap: anywhere;
+  }
+  .tk-card-journey {
+    margin-top: auto;
+    padding-top: 2.4cqi;
+    border-top: 0.3cqi dashed color-mix(in oklab, var(--tk-card-ink) 40%, transparent);
+    font-family: var(--tk-font-print), sans-serif;
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: 0.02em;
+    font-size: min(7.2cqi, calc(88cqi / (var(--w) * 0.52)), calc(176cqi / (var(--n) * 0.52)));
+    overflow-wrap: anywhere;
+  }
+  .tk-card-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 2cqi;
+    margin-top: 2cqi;
+    padding-right: 9cqi;
+    font-size: 3.6cqi;
+    letter-spacing: 0.06em;
+    color: var(--tk-card-soft);
+  }
+
+  /* The dating press's impression: violet ribbon ink, a little crooked. */
+  .tk-stamp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2cqi;
+    padding: 2cqi 2.6cqi;
+    border: 0.5cqi solid var(--tk-stamp);
+    border-radius: 1.2cqi;
+    color: var(--tk-stamp);
+    transform: rotate(-5deg);
+    mix-blend-mode: multiply;
+    opacity: 0.9;
+    text-align: center;
+  }
+  .tk-stamp-date {
+    font-size: 5.6cqi;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .tk-stamp-time {
+    font-size: 3.8cqi;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  /* The TC's clip: a diamond punched through to the wall behind. */
+  .tk-hole {
+    position: absolute;
+    left: 92.5%;
+    top: 46%;
+    width: 4.6cqi;
+    height: 4.6cqi;
+    translate: -50% -50%;
+    rotate: 45deg;
+    border-radius: 0.4cqi;
+    background: var(--tk-ground);
+    box-shadow: inset 0.4cqi 0.4cqi 0.5cqi rgb(0 0 0 / 0.45);
+  }
+  .tk-punch-at {
+    position: absolute;
+    left: 92.5%;
+    top: 46%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .tk-punch {
+    position: absolute;
+    left: -1.9cqi;
+    top: -11.2cqi;
+    width: 56cqi;
+    opacity: 0;
+  }
+  .tk-jaw {
+    transform-box: view-box;
+    transform-origin: 78px 60px;
+  }
+  .tk-chad {
+    position: absolute;
+    left: -2cqi;
+    top: -2cqi;
+    width: 4cqi;
+    height: 4cqi;
+    rotate: 45deg;
+    border-radius: 0.4cqi;
+    background: var(--tk-card);
+    opacity: 0;
+  }
+
+  [data-tk-stage="closed"] .tk-stamp,
+  [data-tk-stage="closed"] .tk-hole {
+    opacity: 0;
+  }
+
+  /* ---------------------------------------------------------- the sequence */
+
+  [data-tk-stage="issuing"] .tk-cardwrap {
+    animation: tk-issue calc(var(--tk-deliver-at) + var(--tk-deliver)) linear both;
+  }
+  [data-tk-stage="issuing"] .tk-ram {
+    animation: tk-thunk var(--tk-press) linear var(--tk-press-at) both;
+  }
+  [data-tk-stage="issuing"] .tk-lever {
+    animation: tk-lever var(--tk-press) linear var(--tk-press-at) both;
+  }
+  [data-tk-stage="issuing"] .tk-shake {
+    animation: tk-shake 220ms var(--tk-ease-out) calc(var(--tk-press-at) + 60ms) both;
+  }
+  [data-tk-stage="issuing"] .tk-stamp {
+    animation: tk-ink 260ms var(--tk-ease-out) calc(var(--tk-press-at) + 60ms) both;
+  }
+  [data-tk-stage="issuing"] .tk-punch {
+    animation: tk-punch var(--tk-punch) linear var(--tk-punch-at) both;
+  }
+  [data-tk-stage="issuing"] .tk-jaw-top {
+    animation: tk-jaw-top var(--tk-punch) linear var(--tk-punch-at) both;
+  }
+  [data-tk-stage="issuing"] .tk-jaw-bottom {
+    animation: tk-jaw-bottom var(--tk-punch) linear var(--tk-punch-at) both;
+  }
+  [data-tk-stage="issuing"] .tk-hole {
+    animation: tk-appear 60ms linear var(--tk-clip-at) both;
+  }
+  [data-tk-stage="issuing"] .tk-chad {
+    animation: tk-chad 650ms cubic-bezier(0.5, 0, 0.9, 0.6) var(--tk-clip-at) both;
+  }
+
+  /* Card: out of the slot to the die (0–520ms), held under the ram, then through the window toward you (900–1600ms). */
+  @keyframes tk-issue {
+    0% {
+      z-index: 2;
+      transform: translateY(-39cqi) scale(0.35);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    32.5% {
+      z-index: 2;
+      transform: translateY(-27cqi) scale(0.35);
+    }
+    56.2% {
+      z-index: 2;
+      transform: translateY(-27cqi) scale(0.35);
+      animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+    }
+    56.3% {
+      z-index: 5;
+    }
+    100% {
+      z-index: 5;
+      transform: translateY(0) scale(1) rotate(-2deg);
+    }
+  }
+  @keyframes tk-thunk {
+    0% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+    }
+    30% {
+      transform: translateY(20px);
+    }
+    62% {
+      transform: translateY(20px);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes tk-lever {
+    0% {
+      transform: rotate(0deg);
+      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+    }
+    30% {
+      transform: rotate(16deg);
+    }
+    62% {
+      transform: rotate(16deg);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @keyframes tk-shake {
+    0% {
+      transform: translateY(0);
+    }
+    25% {
+      transform: translateY(0.7cqi);
+    }
+    55% {
+      transform: translateY(-0.25cqi);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes tk-ink {
+    from {
+      opacity: 0;
+      transform: rotate(-5deg) scale(1.12);
+    }
+    to {
+      opacity: 0.9;
+      transform: rotate(-5deg) scale(1);
+    }
+  }
+  /* The punch: in from the right (0–38%), clips (38–50%), waits a beat, leaves (62–100%). */
+  @keyframes tk-punch {
+    0% {
+      opacity: 0;
+      transform: translateX(46cqi) rotate(-8deg);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    14% {
+      opacity: 1;
+    }
+    38% {
+      opacity: 1;
+      transform: translateX(0) rotate(0deg);
+    }
+    62% {
+      opacity: 1;
+      transform: translateX(0) rotate(0deg);
+      animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+    }
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(52cqi) rotate(-6deg);
+    }
+  }
+  @keyframes tk-jaw-top {
+    0%,
+    38% {
+      transform: rotate(0deg);
+      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+    }
+    42% {
+      transform: rotate(-7deg);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    52%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @keyframes tk-jaw-bottom {
+    0%,
+    38% {
+      transform: rotate(0deg);
+      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+    }
+    42% {
+      transform: rotate(7deg);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    52%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @keyframes tk-appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes tk-chad {
+    0% {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg);
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-4cqi, 26cqi) rotate(220deg);
+    }
+  }
+  @keyframes tk-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ---------------------------------------------------------- page */
+
+  .tk-page[inert] {
+    pointer-events: none;
+  }
+  .tk-col {
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  .tk-section {
+    padding-block: 3.5rem;
+  }
+  .tk-h2 {
+    font-size: clamp(2rem, 8.4vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.08;
+    color: var(--tk-text);
+    text-wrap: balance;
+  }
+  .tk-label {
+    font-size: 1rem;
+    color: var(--tk-text-soft);
+  }
+  .tk-message {
+    max-width: 34ch;
+    font-size: 1.22rem;
+    line-height: 1.65;
+    color: var(--tk-text);
+  }
+  .tk-welcome-grid {
+    display: grid;
+    gap: 2rem;
+  }
+  @media (min-width: 720px) {
+    .tk-welcome-grid {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  .tk-photo {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.35rem;
+    background: var(--tk-raised);
+    box-shadow: 0 0 0 0.4rem var(--tk-card);
+  }
+  .tk-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tk-cover {
+    aspect-ratio: 4 / 5;
+    margin: 0.4rem;
+    rotate: -1.5deg;
+  }
+  .tk-host-photo {
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 2px var(--tk-card);
+  }
+
+  .tk-count {
+    background: var(--tk-raised);
+  }
+  .tk-figure {
+    font-family: var(--tk-font-print), sans-serif;
+    font-size: clamp(5rem, 24vw, 8rem);
+    line-height: 0.85;
+    color: var(--tk-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The timetable board — the page's one echo of the station. */
+  .tk-board {
+    border-radius: 0.6rem;
+    padding: 0.4rem 1.15rem 0.6rem;
+    color: var(--tk-board-ink);
+    background: var(--tk-board);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 10px 24px -14px rgb(0 0 0 / 0.6);
+  }
+  .tk-board-head {
+    display: grid;
+    grid-template-columns: 5.4rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.7rem 0 0.55rem;
+    border-bottom: 2px solid color-mix(in oklab, var(--tk-board-time) 55%, transparent);
+    font-family: var(--tk-font-small), sans-serif;
+    font-weight: 600;
+    font-size: 0.98rem;
+    color: var(--tk-board-soft);
+  }
+  .tk-board-row {
+    padding-block: 1.25rem 1.35rem;
+  }
+  .tk-board-row + .tk-board-row {
+    border-top: 1px solid color-mix(in oklab, var(--tk-board-ink) 16%, transparent);
+  }
+  .tk-board-day {
+    margin-bottom: 0.9rem;
+    font-family: var(--tk-font-small), sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--tk-board-soft);
+  }
+  .tk-board-grid {
+    display: grid;
+    grid-template-columns: 5.4rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .tk-board-time {
+    font-family: var(--tk-font-small), sans-serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    line-height: 1.05;
+    color: var(--tk-board-time);
+    font-variant-numeric: tabular-nums;
+  }
+  .tk-board-until {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--tk-board-soft);
+  }
+
+  .tk-route {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+    padding-left: 2.4rem;
+  }
+  .tk-route::before {
+    content: "";
+    position: absolute;
+    left: 0.62rem;
+    top: 0.7rem;
+    bottom: 0.4rem;
+    width: 4px;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--tk-accent) 70%, transparent);
+  }
+  .tk-station {
+    position: relative;
+  }
+  .tk-station::before {
+    content: "";
+    position: absolute;
+    left: -2.4rem;
+    top: 0.3rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 4px solid var(--tk-accent);
+    border-radius: 50%;
+    background: var(--tk-ground);
+  }
+
+  .tk-gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.1rem;
+    padding: 0.4rem;
+  }
+  .tk-gallery > li {
+    aspect-ratio: 4 / 5;
+  }
+  .tk-gallery > li.tk-wide {
+    grid-column: span 2;
+    aspect-ratio: 16 / 10;
+  }
+
+  .tk-compliment {
+    break-inside: avoid;
+    padding-bottom: 1rem;
+    font-size: 1.3rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-wrap: pretty;
+    color: var(--tk-text);
+  }
+
+  .tk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 1.15rem;
+    border: 1.5px solid color-mix(in oklab, var(--tk-accent) 60%, transparent);
+    border-radius: 0.45rem;
+    color: var(--tk-text);
+    font-family: var(--tk-font-small), sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    line-height: 1.1;
+    background-color: transparent;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--tk-ease-out),
+      background-color 200ms ease;
+  }
+  .tk-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .tk-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tk-btn:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--tk-accent) 14%, transparent);
+    }
+  }
+  .tk-btn-board {
+    border-color: color-mix(in oklab, var(--tk-board-time) 55%, transparent);
+    color: var(--tk-board-ink);
+  }
+  .tk-btn-primary {
+    min-height: 54px;
+    border-color: transparent;
+    background-color: var(--tk-btn-bg);
+    color: var(--tk-btn-ink);
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tk-btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--tk-btn-bg) 88%, white);
+    }
+  }
+  .tk-step {
+    width: 44px;
+    padding: 0;
+    font-size: 1.35rem;
+  }
+
+  .tk-field {
+    width: 100%;
+    padding: 0.8rem 0.95rem;
+    border: 1px solid color-mix(in oklab, var(--tk-text) 24%, transparent);
+    border-radius: 0.45rem;
+    background-color: var(--tk-raised);
+    color: var(--tk-text);
+    font: inherit;
+    font-size: 1.0625rem;
+    transition: border-color 200ms ease;
+  }
+  .tk-field:focus {
+    border-color: var(--tk-accent);
+  }
+
+  /* Reply choices are little card stubs; the chosen one is clipped. */
+  .tk-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    min-height: 54px;
+    padding: 0.3rem 1rem;
+    border: 1px solid color-mix(in oklab, var(--tk-text) 18%, transparent);
+    border-radius: 0.45rem;
+    cursor: pointer;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      color 200ms ease,
+      transform 160ms var(--tk-ease-out);
+  }
+  .tk-choice:active {
+    transform: scale(0.98);
+  }
+  .tk-choice:has(input:checked) {
+    border-color: transparent;
+    background-color: var(--tk-card);
+    color: var(--tk-card-ink);
+  }
+  .tk-choice:has(input:focus-visible) {
+    outline: 2px solid var(--tk-accent);
+    outline-offset: 3px;
+  }
+  .tk-choice-hole {
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    rotate: 45deg;
+    border-radius: 2px;
+    background: var(--tk-ground);
+    box-shadow: inset 1.5px 1.5px 2px rgb(0 0 0 / 0.45);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 160ms ease,
+      transform 220ms var(--tk-ease-out);
+  }
+  .tk-choice:has(input:checked) .tk-choice-hole {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .tk-error {
+    padding-left: 0.8rem;
+    border-left: 3px solid var(--tk-accent);
+    color: var(--tk-text);
+  }
+
+  .tk-closing {
+    padding-bottom: 3.5rem;
+  }
+  .tk-closing-line {
+    max-width: 18ch;
+    font-size: clamp(2rem, 8.4vw, 2.8rem);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--tk-text);
+  }
+
+  .tk-made {
+    font-size: 0.9rem;
+    color: var(--tk-text-soft);
+    text-underline-offset: 4px;
+  }
+  .tk-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- reduced motion */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-tk-stage="issuing"] .tk-cardwrap {
+      z-index: 5;
+      transform: rotate(-2deg);
+      animation: tk-fade 400ms ease both;
+    }
+    [data-tk-stage="issuing"] .tk-ram,
+    [data-tk-stage="issuing"] .tk-lever,
+    [data-tk-stage="issuing"] .tk-shake,
+    [data-tk-stage="issuing"] .tk-jaw-top,
+    [data-tk-stage="issuing"] .tk-jaw-bottom,
+    [data-tk-stage="issuing"] .tk-chad {
+      animation: none;
+    }
+    [data-tk-stage="issuing"] .tk-punch {
+      animation: none;
+      opacity: 0;
+    }
+    [data-tk-stage="issuing"] .tk-stamp,
+    [data-tk-stage="issuing"] .tk-hole {
+      animation: tk-fade 400ms ease both;
+      opacity: 1;
+    }
+    .tk-choice-hole {
+      transform: none;
+    }
+  }
+}

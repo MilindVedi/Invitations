@@ -1,0 +1,868 @@
+/*
+ * Naksha template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the drafting paper, the sheet and title block,
+ * the plan's drawing timeline and the form. Every class is nk-. Layered so
+ * utilities on the same element still win.
+ *
+ * Timeline: every animated piece of the plan carries --d (its start, in
+ * seconds, from geometry.ts). The animations are attached in the "closed"
+ * and "drawing" stages; "closed" holds them paused on their first frame (so
+ * the sheet is blank) and "drawing" lets them run. "open" has no animation
+ * at all — every piece's resting style is its final state.
+ */
+@layer components {
+  .nk-root {
+    --nk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --nk-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --nk-pace: 1;
+    --nk-hair: color-mix(in oklab, var(--nk-line) 42%, transparent);
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--nk-paper);
+    background-image:
+      linear-gradient(var(--nk-grid-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--nk-grid-major) 1px, transparent 1px),
+      linear-gradient(var(--nk-grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--nk-grid-minor) 1px, transparent 1px);
+    background-size:
+      60px 60px,
+      60px 60px,
+      12px 12px,
+      12px 12px;
+    background-position: -1px -1px;
+    color: var(--nk-ink);
+    font-family: var(--nk-font-text), sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nk-display {
+    font-family: var(--nk-font-display), var(--nk-font-text), serif;
+    font-weight: 400;
+    line-height: 1.12;
+  }
+  .nk-note {
+    font-family: var(--nk-font-note), var(--nk-font-text), sans-serif;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .nk-root :focus-visible {
+    outline: 2px solid var(--nk-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------------------------------------------------------- the sheet */
+
+  .nk-hero {
+    display: flex;
+    min-height: 100svh;
+    padding: 10px;
+  }
+  .nk-sheet {
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr) auto;
+    border: 2px solid var(--nk-line);
+  }
+  /* The drawing border's inner hairline. */
+  .nk-sheet::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--nk-hair);
+    pointer-events: none;
+  }
+  .nk-drawing {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.4rem 0.6rem 1rem;
+  }
+  .nk-invocation {
+    font-size: 0.95rem;
+    color: var(--nk-accent);
+  }
+  .nk-plan {
+    display: block;
+    width: 100%;
+    max-width: 42rem;
+    max-height: 60svh;
+    overflow: visible;
+  }
+
+  .nk-block {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 4px;
+    margin-top: 0;
+    border-top: 1px solid var(--nk-line);
+    background: var(--nk-paper);
+  }
+  .nk-cell {
+    min-width: 0;
+    padding: 0.55rem 0.85rem 0.7rem;
+  }
+  .nk-cell + .nk-cell,
+  .nk-row + .nk-cell,
+  .nk-cell + .nk-row {
+    border-top: 1px solid var(--nk-hair);
+  }
+  .nk-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+  .nk-row > .nk-cell:only-child {
+    grid-column: 1 / -1;
+  }
+  .nk-row > .nk-cell + .nk-cell {
+    border-top: 0;
+    border-left: 1px solid var(--nk-hair);
+  }
+  .nk-cap {
+    display: block;
+    margin-bottom: 0.15rem;
+    font-family: var(--nk-font-note), sans-serif;
+    font-size: 0.86rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: var(--nk-ink-soft);
+  }
+  .nk-cell-name {
+    padding-top: 0.7rem;
+    padding-bottom: 0.9rem;
+  }
+  .nk-name {
+    position: relative;
+    overflow: clip;
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+  .nk-name:focus {
+    outline: none;
+  }
+  .nk-name-l {
+    font-size: clamp(2.3rem, 11vw, 2.85rem);
+    line-height: 1.04;
+  }
+  .nk-name-m {
+    font-size: clamp(1.95rem, 9vw, 2.35rem);
+    line-height: 1.06;
+  }
+  .nk-name-s {
+    font-size: clamp(1.6rem, 7.4vw, 1.95rem);
+    line-height: 1.1;
+  }
+  .nk-name-xs {
+    font-size: clamp(1.35rem, 6.2vw, 1.6rem);
+    line-height: 1.12;
+  }
+  .nk-subtitle {
+    margin-top: 0.4rem;
+    font-size: 1rem;
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--nk-ink-soft);
+  }
+  .nk-value {
+    font-size: 0.98rem;
+    line-height: 1.35;
+  }
+  .nk-address {
+    margin-top: 0.15rem;
+    font-size: 0.88rem;
+  }
+  .nk-foot {
+    font-size: 0.92rem;
+    color: var(--nk-ink-soft);
+  }
+
+  @media (min-width: 900px) {
+    .nk-hero {
+      padding: 18px;
+    }
+    .nk-sheet {
+      grid-template-columns: minmax(0, 1fr) 21rem;
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .nk-drawing {
+      padding: 2rem 2.5rem;
+    }
+    .nk-plan {
+      max-height: calc(100svh - 9rem);
+    }
+    .nk-block {
+      justify-content: flex-end;
+      margin: 4px;
+      margin-left: 0;
+      border-top: 0;
+      background: transparent;
+    }
+    /* Only the title block's cells are boxed; above them the sheet runs on, plain. */
+    .nk-block > * {
+      border-left: 1px solid var(--nk-line);
+      background: var(--nk-paper);
+    }
+    .nk-block > :first-child {
+      border-top: 1px solid var(--nk-line);
+    }
+    .nk-cell {
+      padding: 0.7rem 1.1rem 0.85rem;
+    }
+    /* The strip is narrow: date and site stack instead of sharing a row. */
+    .nk-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .nk-row > .nk-cell + .nk-cell {
+      border-left: 0;
+      border-top: 1px solid var(--nk-hair);
+    }
+    .nk-name-l {
+      font-size: 3rem;
+    }
+    .nk-name-m {
+      font-size: 2.45rem;
+    }
+    .nk-name-s {
+      font-size: 2rem;
+    }
+    .nk-name-xs {
+      font-size: 1.65rem;
+    }
+  }
+
+  /* ---------------------------------------------------------- the open button */
+
+  .nk-open-wrap {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+  }
+  .nk-open {
+    position: relative;
+    min-height: 48px;
+    padding: 0.75rem 1.5rem 0.85rem;
+    border: 1.5px solid var(--nk-line);
+    border-radius: 0;
+    background: var(--nk-paper);
+    color: var(--nk-ink);
+    font-family: var(--nk-font-display), serif;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: transform 160ms var(--nk-ease-out);
+  }
+  /* Corner ticks, the way a drawing marks where to trim. */
+  .nk-open::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    background:
+      linear-gradient(var(--nk-line), var(--nk-line)) 0 0 / 10px 1px no-repeat,
+      linear-gradient(var(--nk-line), var(--nk-line)) 0 0 / 1px 10px no-repeat,
+      linear-gradient(var(--nk-line), var(--nk-line)) 100% 100% / 10px 1px no-repeat,
+      linear-gradient(var(--nk-line), var(--nk-line)) 100% 100% / 1px 10px no-repeat;
+    pointer-events: none;
+  }
+  .nk-open:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nk-open:hover {
+      background: var(--nk-paper-deep);
+    }
+  }
+
+  /* ---------------------------------------------------------- the plan, at rest */
+
+  .nk-plan * {
+    transform-box: view-box;
+  }
+  .nk-plan text {
+    font-family: var(--nk-font-note), sans-serif;
+    fill: var(--nk-ink);
+  }
+  .nk-guide {
+    stroke: var(--nk-line);
+    stroke-width: 0.5;
+    opacity: 0.2;
+  }
+  .nk-wall {
+    fill: var(--nk-line);
+  }
+  .nk-window line {
+    stroke: var(--nk-line);
+    stroke-width: 0.9;
+  }
+  .nk-arc {
+    fill: none;
+    stroke: var(--nk-line);
+    stroke-width: 0.8;
+    stroke-dasharray: 2.2 2;
+  }
+  .nk-leaf {
+    stroke: var(--nk-line);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .nk-slider {
+    fill: var(--nk-line);
+  }
+  .nk-furniture * {
+    fill: none;
+    stroke: var(--nk-line);
+    stroke-width: 0.9;
+  }
+  .nk-rug-line {
+    fill: none;
+    stroke: var(--nk-rug-line);
+    stroke-width: 0.8;
+  }
+  .nk-pot {
+    fill: var(--nk-rug);
+    stroke: var(--nk-line);
+    stroke-width: 0.8;
+  }
+  .nk-dims path {
+    fill: none;
+    stroke: var(--nk-line);
+    stroke-width: 0.6;
+  }
+  .nk-dims text {
+    font-size: 8px;
+    fill: var(--nk-ink-soft);
+  }
+  .nk-room {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .nk-size {
+    font-size: 8.5px;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+  .nk-flame {
+    transform-origin: 60px 169px;
+  }
+  .nk-compass-ring,
+  .nk-compass-star {
+    fill: none;
+    stroke: var(--nk-line);
+    stroke-width: 0.8;
+  }
+  .nk-dash {
+    stroke-dasharray: 1.4 2;
+  }
+  .nk-north {
+    font-size: 10px;
+    font-weight: 600;
+    fill: var(--nk-accent) !important;
+  }
+
+  /* ---------------------------------------------------------- the drawing */
+
+  .nk-root:not([data-nk-stage="open"]) {
+    & .nk-guide {
+      animation: nk-scale-x 0.55s var(--nk-ease-out) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-guide.nk-ay {
+      animation-name: nk-scale-y;
+    }
+    & .nk-wall {
+      animation: nk-scale-x var(--dur) cubic-bezier(0.4, 0.1, 0.6, 1) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-wall.nk-ay {
+      animation-name: nk-scale-y;
+    }
+    & .nk-window {
+      animation: nk-scale-x 0.32s var(--nk-ease-out) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-window.nk-ay {
+      animation-name: nk-scale-y;
+    }
+    & .nk-leaf {
+      animation: nk-swing 0.75s cubic-bezier(0.34, 1.25, 0.64, 1) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-arc,
+    & .nk-detail {
+      animation: nk-fade 0.5s ease calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-slider-a {
+      animation: nk-slide-a 0.7s var(--nk-ease-in-out) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-slider-b {
+      animation: nk-slide-b 0.7s var(--nk-ease-in-out) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-compass {
+      animation: nk-compass 1.5s cubic-bezier(0.2, 1.3, 0.4, 1) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-flood {
+      animation: nk-flood 1.05s cubic-bezier(0.3, 0.55, 0.25, 1) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-life {
+      animation: nk-fade 0.6s ease calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-plant {
+      animation-name: nk-grow;
+      animation-timing-function: var(--nk-ease-out);
+    }
+    /* The title block: a sheet of paper slides off the name as if it were being lettered. */
+    & .nk-name::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--nk-paper);
+      animation: nk-wipe 1s cubic-bezier(0.55, 0, 0.3, 1) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+    & .nk-fill {
+      animation: nk-rise 0.6s var(--nk-ease-out) calc(var(--d) * var(--nk-pace) * 1s) both;
+    }
+  }
+  [data-nk-stage="closed"] :is(.nk-plan, .nk-block) *,
+  [data-nk-stage="closed"] .nk-name::after {
+    animation-play-state: paused !important;
+  }
+
+  /* The diya keeps burning: a small, slow flicker. */
+  .nk-flame {
+    animation: nk-flicker 2.2s ease-in-out infinite alternate;
+  }
+
+  @keyframes nk-scale-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes nk-scale-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes nk-swing {
+    from {
+      transform: rotate(var(--from));
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+  }
+  @keyframes nk-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes nk-slide-a {
+    from {
+      transform: translateX(22px);
+      opacity: 0;
+    }
+  }
+  @keyframes nk-slide-b {
+    from {
+      transform: translateX(-22px);
+      opacity: 0;
+    }
+  }
+  @keyframes nk-compass {
+    from {
+      transform: rotate(-160deg) scale(0.9);
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+  @keyframes nk-flood {
+    from {
+      transform: scale(0.03);
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
+  }
+  @keyframes nk-grow {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+  @keyframes nk-wipe {
+    to {
+      transform: translateX(101%);
+    }
+  }
+  @keyframes nk-rise {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+  }
+  @keyframes nk-flicker {
+    0% {
+      transform: scale(1, 1);
+    }
+    40% {
+      transform: scale(0.94, 1.05);
+    }
+    100% {
+      transform: scale(1.03, 0.93);
+    }
+  }
+
+  /* ---------------------------------------------------------- the rest of the page: quiet */
+
+  .nk-col {
+    width: min(calc(100% - 2.5rem), 40rem);
+    margin-inline: auto;
+  }
+  .nk-section {
+    padding-top: 4.5rem;
+  }
+  .nk-cover,
+  .nk-photo {
+    padding: 4px;
+    border: 1px solid var(--nk-hair);
+    background: var(--nk-paper);
+  }
+  .nk-cover {
+    margin-top: 3.5rem;
+  }
+  .nk-cover img,
+  .nk-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .nk-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .nk-h2 {
+    font-size: clamp(1.9rem, 7.5vw, 2.4rem);
+    line-height: 1.1;
+  }
+  /* A dimension line: |———| */
+  .nk-dim {
+    position: relative;
+    display: block;
+    height: 9px;
+    border-inline: 1px solid var(--nk-line);
+  }
+  .nk-dim::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4px;
+    height: 1px;
+    background: var(--nk-line);
+  }
+  .nk-head-dim {
+    width: 100%;
+    opacity: 0.55;
+  }
+
+  .nk-message {
+    max-width: 36ch;
+    font-size: clamp(1.18rem, 4.6vw, 1.32rem);
+    line-height: 1.6;
+  }
+
+  .nk-count {
+    display: flex;
+    gap: clamp(0.9rem, 4.5vw, 2.25rem);
+  }
+  .nk-count-unit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .nk-count-unit .nk-dim {
+    opacity: 0.55;
+  }
+  .nk-num {
+    font-size: clamp(2.6rem, 13vw, 4rem);
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    transition: opacity 400ms ease;
+  }
+  .nk-count[data-ready="false"] .nk-num {
+    opacity: 0;
+  }
+
+  .nk-detail-box {
+    position: relative;
+    padding: 1.1rem 1.2rem 0.8rem;
+    border: 1px solid var(--nk-hair);
+    background: var(--nk-paper);
+  }
+  .nk-callout {
+    position: absolute;
+    top: -0.95rem;
+    right: 1rem;
+    display: grid;
+    width: 1.9rem;
+    height: 1.9rem;
+    place-items: center;
+    border: 1px solid var(--nk-line);
+    border-radius: 999px;
+    background: var(--nk-paper);
+    font-family: var(--nk-font-note), sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .nk-event-name {
+    margin-top: 0.15rem;
+    font-size: clamp(1.5rem, 6vw, 1.8rem);
+    line-height: 1.12;
+  }
+
+  .nk-revision {
+    display: grid;
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--nk-hair);
+  }
+  .nk-revision:last-child {
+    border-bottom: 1px solid var(--nk-hair);
+  }
+  .nk-delta {
+    position: relative;
+    display: grid;
+    width: 2.1rem;
+    height: 1.8rem;
+    place-items: center;
+  }
+  .nk-delta svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--nk-accent);
+    stroke-width: 1.4;
+  }
+  .nk-delta span {
+    position: relative;
+    top: 0.2rem;
+    font-family: var(--nk-font-note), sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--nk-accent);
+  }
+  .nk-story-title {
+    font-size: clamp(1.35rem, 5.4vw, 1.6rem);
+    line-height: 1.15;
+  }
+
+  .nk-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .nk-tile-full {
+    grid-column: 1 / -1;
+  }
+  .nk-tile-full img {
+    aspect-ratio: 16 / 10;
+  }
+
+  .nk-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nk-ink);
+    font: inherit;
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-color: var(--nk-accent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    cursor: pointer;
+    transition: transform 160ms var(--nk-ease-out);
+  }
+  .nk-link:active {
+    transform: scale(0.97);
+  }
+
+  .nk-label {
+    font-size: 0.98rem;
+    color: var(--nk-ink-soft);
+  }
+  .nk-input {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--nk-ink) 40%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--nk-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    transition: border-color 200ms ease;
+  }
+  .nk-input:focus,
+  .nk-input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--nk-accent);
+    box-shadow: 0 1px 0 var(--nk-accent);
+  }
+  .nk-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 3rem;
+    cursor: pointer;
+  }
+  .nk-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .nk-choice:has(.nk-choice-input:focus-visible) {
+    outline: 2px solid var(--nk-accent);
+    outline-offset: 2px;
+  }
+  .nk-choice-mark {
+    display: grid;
+    width: 1.3rem;
+    height: 1.3rem;
+    flex: none;
+    place-items: center;
+    border: 1.5px solid var(--nk-line);
+    pointer-events: none;
+  }
+  .nk-choice-mark svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--nk-accent);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.8);
+    transition:
+      opacity 160ms ease,
+      transform 200ms var(--nk-ease-out);
+  }
+  .nk-choice[data-checked="true"] .nk-choice-mark svg {
+    opacity: 1;
+    transform: none;
+  }
+  .nk-step {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid var(--nk-hair);
+    border-radius: 0;
+    background: transparent;
+    color: var(--nk-ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 140ms var(--nk-ease-out);
+  }
+  .nk-step:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .nk-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .nk-submit {
+    min-height: 3.25rem;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: var(--nk-ink);
+    color: var(--nk-paper);
+    font-family: var(--nk-font-display), serif;
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: transform 160ms var(--nk-ease-out);
+  }
+  .nk-submit:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .nk-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .nk-error {
+    padding: 0.55rem 0.85rem;
+    border-left: 2px solid var(--nk-accent);
+    background: var(--nk-paper-deep);
+  }
+
+  .nk-closing {
+    padding: 5rem 0 2rem;
+  }
+  .nk-made {
+    font-family: var(--nk-font-note), sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    color: var(--nk-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .nk-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- reduced motion: the drawing fades in, nothing moves */
+
+  @media (prefers-reduced-motion: reduce) {
+    .nk-root {
+      --nk-pace: 0.4;
+    }
+    .nk-root:not([data-nk-stage="open"]) {
+      & :is(.nk-guide, .nk-wall, .nk-window, .nk-leaf, .nk-slider-a, .nk-slider-b, .nk-compass, .nk-flood, .nk-plant, .nk-fill) {
+        animation-name: nk-fade;
+        animation-duration: 0.5s;
+        animation-timing-function: ease;
+      }
+      & .nk-name::after {
+        animation-name: nk-unveil;
+        animation-duration: 0.5s;
+      }
+    }
+    .nk-flame {
+      animation: none;
+    }
+    .nk-link,
+    .nk-open,
+    .nk-step,
+    .nk-submit {
+      transition: none;
+    }
+  }
+  @keyframes nk-unveil {
+    to {
+      opacity: 0;
+    }
+  }
+}

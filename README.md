@@ -56,8 +56,20 @@ video/     Marketing video (Remotion): records the real templates and renders th
   | Anniversary | Taare — stars join into the couple's initials on the sky of their wedding night | `anniversary-taare` |
   | Anniversary | Varmala — two flower garlands swing in and are exchanged again (25th, 50th) | `anniversary-varmala` |
   | Baby shower | Lullaby — a felt crib mobile you can swing | `babyshower-lullaby` |
+  | Baby shower | Valaikappu — glass bangles slide onto the stack one by one (valaikappu, seemantham, godh bharai) | `babyshower-valaikappu` |
+  | Baby shower | Godh — blessings drop into a silk pallu, her name woven into the border (godh bharai, dohale jevan) | `babyshower-godh` |
+  | Baby shower | Sweater — nani's woollen sweater knits itself, the parents' initials knitted in | `babyshower-knit` |
+  | Baby shower | Aangan — tiny clothes pegged on a terrace clothesline, names block-printed on them | `babyshower-clothesline` |
   | Housewarming | Toran — the front door swings open on griha pravesh | `housewarming-toran` |
+  | Housewarming | Ubaal — milk boils over in a brass pot in the new kitchen | `housewarming-ubaal` |
+  | Housewarming | Chaabi — a brass key turns in an old padlock, names punched on the key tag | `housewarming-chaabi` |
+  | Housewarming | Naksha — the floor plan draws itself and the rooms fill with colour | `housewarming-naksha` |
+  | Housewarming | Naam — a signwriter's brush paints the house name on the gate nameplate | `housewarming-nameplate` |
   | Something else | Diya — light the first lamp and the courtyard follows | `other-diya` |
+  | Something else | Chitthi — a blue inland letter is postmarked and unfolds into the invitation | `other-chitthi` |
+  | Something else | Ticket — an old card railway ticket is date-stamped and punched, from your home to the venue | `other-ticket` |
+  | Something else | Akashvani — the family valve radio warms up and tunes in to the announcement | `other-radio` |
+  | Something else | Patang — a kite climbs off the rooftop with the hosts' initials painted on it | `other-patang` |
 
 - **Sign-in and forgot-password pages** are still functional placeholders until their designs arrive.
 

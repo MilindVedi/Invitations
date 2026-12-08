@@ -1,0 +1,824 @@
+/*
+ * Naam template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the wall, the pillar, the three plates, the
+ * painted letters and their chalk guide, the brush, and the form. Every class
+ * is nm-. Layered so utilities on the same element still win.
+ */
+
+@layer components {
+  .nm-root {
+    --nm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --nm-gutter: 1.5rem;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--nm-page);
+    background-image: var(--nm-grain);
+    color: var(--nm-ink);
+    font-family: var(--nm-font-text), "Karma", serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nm-root :focus-visible {
+    outline: 2px solid var(--nm-accent);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+  .nm-display {
+    /* Yeseva has no Devanagari; Karma takes over for Indic names. */
+    font-family: var(--nm-font-display), var(--nm-font-text), serif;
+    font-weight: 400;
+  }
+  .nm-sign {
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  /* ------------------------------------------------------------ the gate: wall and pillar */
+
+  .nm-hero {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    min-height: min(88svh, 52rem);
+    padding-bottom: 1.25rem;
+    background-color: var(--nm-wall);
+    background-image:
+      linear-gradient(180deg, rgb(0 0 0 / 0) 70%, rgb(0 0 0 / 0.12)),
+      var(--nm-grain);
+  }
+  .nm-laterite .nm-hero {
+    background-image:
+      linear-gradient(180deg, rgb(0 0 0 / 0) 60%, rgb(0 0 0 / 0.18)),
+      var(--nm-blocks),
+      var(--nm-grain);
+    background-size:
+      auto,
+      150px 100px,
+      auto;
+  }
+  .nm-pillar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(100% - 1.5rem, 31rem);
+    /* Fixed from the top, never centred: the plate must not move when the button gives way to the details. */
+    padding: clamp(3.4rem, 9svh, 6rem) 1.1rem 3rem;
+    background-color: var(--nm-pillar);
+    background-image:
+      linear-gradient(90deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 9%, rgb(0 0 0 / 0) 88%, rgb(0 0 0 / 0.16)),
+      var(--nm-grain);
+    box-shadow:
+      10px 0 22px -14px rgb(0 0 0 / 0.5),
+      -6px 0 18px -14px rgb(0 0 0 / 0.35);
+  }
+  .nm-laterite .nm-pillar {
+    background-image:
+      linear-gradient(90deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 9%, rgb(0 0 0 / 0) 88%, rgb(0 0 0 / 0.2)),
+      var(--nm-blocks),
+      var(--nm-grain);
+    background-size:
+      auto,
+      120px 80px,
+      auto;
+    background-position:
+      0 0,
+      -30px 14px,
+      0 0;
+  }
+  /* The ground the wall and pillar stand on. */
+  .nm-hero::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.25rem;
+    background-color: color-mix(in oklab, var(--nm-wall) 72%, black);
+    box-shadow: 0 -1px 0 rgb(255 255 255 / 0.12);
+  }
+  @media (min-width: 1024px) {
+    .nm-pillar {
+      width: 36rem;
+    }
+  }
+  /* The pillar's cap: a wider slab at the top edge. */
+  .nm-pillar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -0.75rem;
+    right: -0.75rem;
+    height: 1.1rem;
+    background-color: var(--nm-pillar);
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(0 0 0 / 0.12));
+    box-shadow: 0 6px 10px -6px rgb(0 0 0 / 0.45);
+  }
+  .nm-invocation {
+    margin-bottom: 1.4rem;
+    font-family: var(--nm-font-text), serif;
+    font-weight: 600;
+    font-size: 1.12rem;
+    line-height: 1.3;
+    color: var(--nm-accent);
+    text-align: center;
+  }
+
+  /* ------------------------------------------------------------ the plates */
+
+  .nm-plate {
+    position: relative;
+    width: 100%;
+    color: var(--nm-paint);
+    background-color: var(--nm-plate);
+    box-shadow:
+      0 1.5px 0 rgb(0 0 0 / 0.25),
+      0 16px 26px -14px rgb(0 0 0 / 0.55);
+  }
+  .nm-face {
+    position: relative;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 1.35rem 0.9rem 1.25rem;
+  }
+
+  /* Vitreous enamel: rounded tin plate, white rim, a gloss across it. */
+  .nm-plate-enamel {
+    border-radius: 16px;
+    background-image: radial-gradient(120% 90% at 30% 20%, var(--nm-plate-lit), var(--nm-plate) 70%);
+  }
+  .nm-plate-enamel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(162deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 34%, rgb(255 255 255 / 0) 80%, rgb(0 0 0 / 0.14));
+    pointer-events: none;
+  }
+  .nm-plate-enamel .nm-face {
+    margin: 10px;
+    border: 3px solid var(--nm-plate-edge);
+    border-radius: 9px;
+  }
+
+  /* Painted wood: grained board in a carved teak frame, a painted pinstripe. */
+  .nm-plate-wood {
+    border-radius: 5px;
+    border: 11px solid var(--nm-plate-edge);
+    background-image:
+      repeating-linear-gradient(178deg, rgb(0 0 0 / 0) 0 7px, rgb(0 0 0 / 0.08) 7px 9px, rgb(0 0 0 / 0) 9px 19px, rgb(255 255 255 / 0.04) 19px 20px),
+      linear-gradient(180deg, var(--nm-plate-lit), var(--nm-plate));
+    box-shadow:
+      inset 0 0 0 2px rgb(0 0 0 / 0.35),
+      inset 0 3px 8px rgb(0 0 0 / 0.4),
+      0 1.5px 0 rgb(0 0 0 / 0.3),
+      0 16px 26px -14px rgb(0 0 0 / 0.6);
+  }
+  .nm-plate-wood::before {
+    /* Light on the frame's top-left bevel, shadow on its bottom-right. */
+    content: "";
+    position: absolute;
+    inset: -11px;
+    border-radius: 5px;
+    border: 11px solid transparent;
+    border-top-color: rgb(255 255 255 / 0.14);
+    border-left-color: rgb(255 255 255 / 0.08);
+    border-bottom-color: rgb(0 0 0 / 0.2);
+    border-right-color: rgb(0 0 0 / 0.14);
+    pointer-events: none;
+  }
+  .nm-plate-wood .nm-face {
+    margin: 9px;
+    border: 1.5px solid color-mix(in oklab, var(--nm-paint) 70%, transparent);
+    border-radius: 2px;
+  }
+
+  /* Polished black granite: crystals, a bevel catching light, a gilt border line. */
+  .nm-plate-granite {
+    border-radius: 3px;
+    background-image:
+      linear-gradient(150deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 30%),
+      var(--nm-speckle),
+      linear-gradient(180deg, var(--nm-plate-lit), var(--nm-plate));
+    background-size:
+      auto,
+      160px 160px,
+      auto;
+    box-shadow:
+      inset 0 0 0 1px var(--nm-plate-edge),
+      inset 2px 2px 0 rgb(255 255 255 / 0.08),
+      0 1.5px 0 rgb(0 0 0 / 0.3),
+      0 16px 26px -14px rgb(0 0 0 / 0.6);
+  }
+  .nm-plate-granite .nm-face {
+    margin: 12px;
+    border: 1px solid color-mix(in oklab, var(--nm-paint) 75%, transparent);
+  }
+
+  .nm-screw {
+    position: absolute;
+    z-index: 2;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--nm-screw) 55%, white), var(--nm-screw) 55%, color-mix(in oklab, var(--nm-screw) 60%, black));
+    box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.5);
+  }
+  .nm-screw i {
+    position: absolute;
+    left: 1.5px;
+    right: 1.5px;
+    top: 4.75px;
+    height: 1.5px;
+    background: color-mix(in oklab, var(--nm-screw) 40%, black);
+    rotate: var(--slot, 20deg);
+  }
+  .nm-screw-tl {
+    top: 4px;
+    left: 4px;
+    --slot: 25deg;
+  }
+  .nm-screw-tr {
+    top: 4px;
+    right: 4px;
+    --slot: -60deg;
+  }
+  .nm-screw-bl {
+    bottom: 4px;
+    left: 4px;
+    --slot: 80deg;
+  }
+  .nm-screw-br {
+    bottom: 4px;
+    right: 4px;
+    --slot: 5deg;
+  }
+  .nm-plate-wood .nm-screw-tl,
+  .nm-plate-wood .nm-screw-tr {
+    top: -8px;
+  }
+  .nm-plate-wood .nm-screw-bl,
+  .nm-plate-wood .nm-screw-br {
+    bottom: -8px;
+  }
+  .nm-plate-wood .nm-screw-tl,
+  .nm-plate-wood .nm-screw-bl {
+    left: -8px;
+  }
+  .nm-plate-wood .nm-screw-tr,
+  .nm-plate-wood .nm-screw-br {
+    right: -8px;
+  }
+
+  /* ------------------------------------------------------------ the painted name */
+
+  .nm-kalash {
+    display: block;
+    width: 2.15rem;
+    margin-bottom: 0.35rem;
+  }
+  .nm-kalash svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .nm-name {
+    position: relative;
+    width: 100%;
+    font-family: var(--nm-font-display), var(--nm-font-text), serif;
+    font-weight: 400;
+    /* Sized to the plate: by the longest word, and by the whole name so a long one takes ≤ 3 lines. */
+    font-size: min(3.9rem, 17cqi, calc(152cqi / var(--len, 8)), calc(540cqi / var(--chars, 12)));
+    line-height: 1.12;
+    text-wrap: balance;
+    color: var(--nm-paint);
+    /* The signwriter's shade: every letter gets a darker offset. */
+    text-shadow: 0.045em 0.05em 0 var(--nm-shade);
+  }
+  .nm-plate-granite .nm-name {
+    text-shadow: 0.03em 0.035em 0 rgb(0 0 0 / 0.75);
+  }
+  .nm-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .nm-l {
+    position: relative;
+    display: inline-block;
+  }
+  .nm-paint {
+    display: inline-block;
+  }
+  /* The chalk guide: the letter outlined before it is painted. */
+  .nm-l::before {
+    content: attr(data-ch);
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--nm-chalk);
+    text-shadow: none;
+    transition: opacity 700ms ease;
+  }
+  /* Chalk lines ruled across each line of the name: cap height and baseline. */
+  .nm-name::after {
+    content: "";
+    position: absolute;
+    inset: 0 -0.2rem;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        transparent 0 calc(24% - 0.5px),
+        var(--nm-chalk) calc(24% - 0.5px) calc(24% + 0.5px),
+        transparent calc(24% + 0.5px) calc(80% - 0.5px),
+        var(--nm-chalk) calc(80% - 0.5px) calc(80% + 0.5px),
+        transparent calc(80% + 0.5px)
+      )
+      0 0 / 100% 1lh repeat-y;
+    opacity: 0.6;
+    transition: opacity 700ms ease;
+  }
+  .nm-flourish {
+    display: block;
+    width: min(74%, 13rem);
+    margin: 0.55rem 0 0.35rem;
+  }
+  .nm-flourish svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .nm-owner {
+    max-width: 100%;
+    margin-top: 0.2rem;
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 600;
+    font-size: min(1.3rem, 6.4cqi);
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+  }
+  .nm-address {
+    max-width: 100%;
+    margin-top: 0.35rem;
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 500;
+    font-size: min(1.08rem, 5.2cqi);
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+  }
+  .nm-owner .nm-stroke,
+  .nm-address .nm-stroke {
+    display: inline-block;
+  }
+
+  /* Strokes: hidden before painting; revealed in step with the brush. */
+  .nm-stroke {
+    --sweep-from: inset(-25% 100% -25% -8%);
+  }
+  .nm-kalash.nm-stroke {
+    --sweep-from: inset(100% -10% 0 -10%);
+  }
+  [data-nm-stage="closed"] .nm-stroke {
+    clip-path: var(--sweep-from);
+  }
+  [data-nm-stage="painting"] .nm-stroke {
+    animation: nm-sweep var(--dur, 300ms) linear var(--d, 0ms) both;
+  }
+  [data-nm-stage="open"] .nm-l::before,
+  [data-nm-stage="open"] .nm-name::after {
+    opacity: 0;
+  }
+  @keyframes nm-sweep {
+    from {
+      clip-path: var(--sweep-from);
+    }
+    to {
+      clip-path: inset(-25% -12% -25% -8%);
+    }
+  }
+
+  /* The brush: one WAAPI animation (plate.tsx) moves it; its tip is the wrapper's origin. */
+  .nm-brush {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .nm-brush-inner {
+    opacity: 0;
+  }
+  .nm-brush-svg {
+    position: absolute;
+    top: -7px;
+    left: 0;
+    max-width: none;
+    filter: drop-shadow(3px 6px 4px rgb(0 0 0 / 0.35));
+  }
+
+  /* After the paint: who is inviting, and when. */
+  .nm-after {
+    margin-top: 2.2rem;
+    text-align: center;
+    max-width: 30rem;
+    transition:
+      opacity 700ms var(--nm-ease-out),
+      transform 700ms var(--nm-ease-out);
+  }
+  [data-nm-stage="closed"] .nm-after,
+  [data-nm-stage="painting"] .nm-after {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .nm-subtitle {
+    font-size: 1.2rem;
+    line-height: 1.45;
+    color: var(--nm-ink);
+    text-wrap: balance;
+  }
+  .nm-hero-date {
+    margin-top: 1.1rem;
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 600;
+    font-size: 1.55rem;
+    line-height: 1.2;
+    color: var(--nm-accent);
+  }
+  .nm-hero-place {
+    margin-top: 0.2rem;
+    color: var(--nm-ink-soft);
+  }
+  .nm-laterite .nm-hero :is(.nm-subtitle, .nm-hero-place) {
+    color: var(--nm-ink);
+  }
+  .nm-open-wrap {
+    margin-top: 2.2rem;
+  }
+  /* While the button shows, the hidden details wait below it without taking room. */
+  [data-nm-stage="closed"] .nm-after {
+    position: absolute;
+    visibility: hidden;
+  }
+  .nm-open {
+    min-height: 3.1rem;
+    padding: 0.65rem 1.5rem;
+    border-radius: 8px;
+    background-color: var(--nm-plate);
+    color: var(--nm-paint);
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    letter-spacing: 0.02em;
+    box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.6);
+    cursor: pointer;
+    transition: transform 160ms var(--nm-ease-out);
+  }
+  .nm-open:active {
+    transform: scale(0.97);
+  }
+  .nm-plate-wood ~ .nm-open-wrap .nm-open {
+    box-shadow:
+      inset 0 0 0 2px var(--nm-plate-edge),
+      0 8px 18px -10px rgb(0 0 0 / 0.6);
+  }
+
+  /* ------------------------------------------------------------ the page */
+
+  .nm-body {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 0 var(--nm-gutter);
+  }
+  .nm-section {
+    padding: 3.25rem 0;
+  }
+  .nm-section + .nm-section {
+    border-top: 1px solid color-mix(in oklab, var(--nm-ink) 14%, transparent);
+  }
+  .nm-h2 {
+    font-size: clamp(1.9rem, 7.5vw, 2.4rem);
+    line-height: 1.12;
+    color: var(--nm-ink);
+  }
+  .nm-message {
+    max-width: 34ch;
+    font-size: 1.18rem;
+    line-height: 1.7;
+    color: var(--nm-ink);
+  }
+  .nm-cover {
+    margin: 3rem 0 0.5rem;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 3px;
+    box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.55);
+  }
+  .nm-cover img,
+  .nm-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .nm-photo {
+    overflow: hidden;
+    border-radius: 3px;
+    background-color: var(--nm-page-deep);
+  }
+
+  .nm-event {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    column-gap: 1.2rem;
+    padding: 1.6rem 0;
+  }
+  .nm-event:first-child {
+    padding-top: 0;
+  }
+  .nm-event + .nm-event {
+    border-top: 1px dashed color-mix(in oklab, var(--nm-ink) 22%, transparent);
+  }
+  /* The date on a small plate, painted the same way as the big one. */
+  .nm-tile {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.55rem 0 0.5rem;
+    background-color: var(--nm-plate);
+    color: var(--nm-paint);
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 600;
+    box-shadow: 0 6px 12px -8px rgb(0 0 0 / 0.6);
+  }
+  .nm-tile-enamel {
+    border-radius: 8px;
+    box-shadow:
+      inset 0 0 0 3px var(--nm-plate),
+      inset 0 0 0 4.5px var(--nm-plate-edge),
+      0 6px 12px -8px rgb(0 0 0 / 0.6);
+  }
+  .nm-tile-wood {
+    border-radius: 3px;
+    box-shadow:
+      inset 0 0 0 3px var(--nm-plate-edge),
+      0 6px 12px -8px rgb(0 0 0 / 0.6);
+  }
+  .nm-tile-granite {
+    border-radius: 2px;
+    background-image: var(--nm-speckle);
+  }
+  .nm-tile-small {
+    font-size: 0.95rem;
+    line-height: 1.1;
+  }
+  .nm-tile-day {
+    font-family: var(--nm-font-display), serif;
+    font-weight: 400;
+    font-size: 2rem;
+    line-height: 1.05;
+    text-shadow: 0.04em 0.05em 0 var(--nm-shade);
+  }
+
+  .nm-link {
+    color: var(--nm-accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    text-decoration-color: color-mix(in oklab, var(--nm-accent) 45%, transparent);
+    transition: text-decoration-color 200ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nm-link:hover {
+      text-decoration-color: var(--nm-accent);
+    }
+  }
+
+  .nm-count {
+    display: flex;
+    gap: clamp(1rem, 5vw, 2.25rem);
+    transition: opacity 600ms ease;
+  }
+  .nm-count[data-ready="false"] {
+    opacity: 0;
+  }
+  .nm-unit {
+    display: flex;
+    flex-direction: column;
+    min-width: 3.2ch;
+  }
+  .nm-num {
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 600;
+    font-size: clamp(2.6rem, 12vw, 3.6rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--nm-ink);
+  }
+
+  .nm-gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .nm-gallery .nm-photo {
+    aspect-ratio: 1;
+  }
+  .nm-gallery .nm-wide {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 2;
+  }
+
+  /* ------------------------------------------------------------ form */
+
+  .nm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.8rem;
+    padding: 0.45rem 1.15rem;
+    border: 1.5px solid color-mix(in oklab, var(--nm-ink) 35%, transparent);
+    border-radius: 6px;
+    color: var(--nm-ink);
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--nm-ease-out),
+      background-color 200ms ease;
+  }
+  .nm-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .nm-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nm-btn:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--nm-ink) 7%, transparent);
+    }
+  }
+  .nm-round {
+    width: 2.8rem;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.3rem;
+  }
+  .nm-btn-primary {
+    min-height: 3.2rem;
+    border: 0;
+    background-color: var(--nm-plate);
+    color: var(--nm-paint);
+    font-family: var(--nm-font-sign), sans-serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    letter-spacing: 0.02em;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nm-btn-primary:hover:not(:disabled) {
+      background-color: var(--nm-plate-lit);
+    }
+  }
+  .nm-input {
+    display: block;
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 0;
+    border-bottom: 2px solid color-mix(in oklab, var(--nm-ink) 35%, transparent);
+    border-radius: 4px 4px 0 0;
+    background-color: var(--nm-page-deep);
+    color: var(--nm-ink);
+    font: inherit;
+    transition: border-color 200ms ease;
+  }
+  .nm-input:focus {
+    border-bottom-color: var(--nm-accent);
+  }
+  .nm-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 3.1rem;
+    padding: 0.6rem 1rem;
+    border: 1.5px solid color-mix(in oklab, var(--nm-ink) 25%, transparent);
+    border-radius: 6px;
+    cursor: pointer;
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      transform 160ms var(--nm-ease-out);
+  }
+  .nm-choice:active {
+    transform: scale(0.98);
+  }
+  .nm-choice:has(.nm-choice-input:focus-visible) {
+    outline: 2px solid var(--nm-accent);
+    outline-offset: 3px;
+  }
+  .nm-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .nm-choice-mark {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    border-radius: 50%;
+    border: 2px solid color-mix(in oklab, var(--nm-ink) 50%, transparent);
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+    pointer-events: none;
+  }
+  .nm-choice[data-checked="true"] {
+    border-color: var(--nm-accent);
+    background-color: var(--nm-page-deep);
+  }
+  .nm-choice[data-checked="true"] .nm-choice-mark {
+    border-color: var(--nm-accent);
+    background-color: var(--nm-accent);
+    box-shadow: inset 0 0 0 2.5px var(--nm-page-deep);
+  }
+  .nm-error {
+    padding: 0.6rem 0.9rem;
+    border-left: 3px solid var(--nm-accent);
+    background-color: var(--nm-page-deep);
+  }
+
+  /* ------------------------------------------------------------ closing */
+
+  .nm-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    text-wrap: balance;
+    padding-bottom: 2rem;
+  }
+  .nm-plate-small {
+    width: auto;
+  }
+  .nm-plate-small .nm-face {
+    container-type: normal;
+  }
+  .nm-plate-small .nm-face {
+    padding: 0.7rem 2rem 0.55rem;
+  }
+  .nm-closing-word {
+    font-family: var(--nm-font-text), serif;
+    font-weight: 600;
+    font-size: 2.3rem;
+    line-height: 1.3;
+    text-shadow: 0.04em 0.05em 0 var(--nm-shade);
+  }
+  .nm-footer {
+    padding: 0.5rem 0 2.5rem;
+    text-align: center;
+  }
+  .nm-made {
+    font-size: 0.92rem;
+    color: var(--nm-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .nm-made:hover {
+    text-decoration: underline;
+  }
+
+  @media (min-width: 1024px) {
+    .nm-section {
+      padding: 4rem 0;
+    }
+  }
+
+  /* ------------------------------------------------------------ reduced motion: no brush, no sweep */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-nm-stage="painting"] .nm-stroke {
+      animation: none;
+      clip-path: none;
+    }
+    .nm-brush {
+      display: none;
+    }
+    .nm-after {
+      transition: opacity 400ms ease;
+      transform: none !important;
+    }
+  }
+}

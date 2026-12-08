@@ -1,0 +1,873 @@
+/*
+ * Chitthi template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the letter card and its fold, the postal
+ * furniture, the paper objects and the form. Every class is ch-. Layered so
+ * utilities on the same element still win.
+ *
+ * The card is measured in container units of .ch-stage (cqi), so the address
+ * side, stamp and postmark keep their proportions at any width, and the three
+ * copies of the letter inside the fold panels lay out exactly like the real one.
+ */
+@layer components {
+  .ch-root {
+    --ch-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ch-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ch-ease-drop: cubic-bezier(0.55, 0, 1, 0.45);
+    --btn: var(--ch-on-accent);
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--ch-ground);
+    color: var(--ch-on);
+    font-family: var(--ch-font-text), Georgia, serif;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ch-hand {
+    font-family: var(--ch-font-hand), cursive;
+    font-weight: 400;
+  }
+  .ch-print {
+    font-family: var(--ch-font-print), var(--ch-font-text), serif;
+  }
+  .ch-root :focus-visible {
+    outline: 2px solid var(--ch-on-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .ch-paper :focus-visible {
+    outline-color: var(--ch-print);
+  }
+
+  /* ------------------------------------------------------------ paper */
+
+  .ch-paper {
+    --btn: var(--ch-print);
+    color: var(--ch-text);
+    background-color: var(--ch-paper);
+    background-image: radial-gradient(120% 80% at 20% 0%, rgb(255 255 255 / 0.28), transparent 60%);
+  }
+  .ch-airmail .ch-paper,
+  .ch-airmail .ch-out {
+    border: 0.5rem solid transparent;
+    border-image: repeating-linear-gradient(
+        -45deg,
+        var(--ch-stamp) 0 0.75rem,
+        var(--ch-paper) 0.75rem 1.1rem,
+        var(--ch-print) 1.1rem 1.85rem,
+        var(--ch-paper) 1.85rem 2.2rem
+      )
+      12;
+  }
+
+  /* ------------------------------------------------------------ the hero */
+
+  .ch-hero {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100svh;
+    padding: 2.75rem 1rem 3rem;
+  }
+  .ch-stage {
+    width: min(100%, 31rem);
+    container-type: inline-size;
+    perspective: 1800px;
+  }
+  .ch-sheet {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 1100ms var(--ch-ease-in-out);
+  }
+  /*
+   * Folded, the card is its middle third: slide it so that third, together with
+   * the hint line under it (about 3rem), sits a little above the screen's
+   * centre — the optical middle, not the geometric one.
+   */
+  .ch-root {
+    --ch-fold-y: calc(46svh - 1.5rem);
+  }
+  [data-ch-stage="closed"] .ch-sheet,
+  [data-ch-stage="stamping"] .ch-sheet {
+    transform: translateY(calc(var(--ch-fold-y) - 2.75rem - 50%));
+  }
+
+  /* The letter itself. */
+  .ch-letter {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 195cqi;
+    padding: 10cqi 8cqi 11cqi;
+    background-image:
+      linear-gradient(
+        to bottom,
+        transparent calc(33.333% - 1px),
+        rgb(0 0 0 / 0.07) 33.333%,
+        rgb(255 255 255 / 0.3) calc(33.333% + 1px),
+        transparent calc(33.333% + 2px),
+        transparent calc(66.667% - 1px),
+        rgb(0 0 0 / 0.07) 66.667%,
+        rgb(255 255 255 / 0.3) calc(66.667% + 1px),
+        transparent calc(66.667% + 2px)
+      ),
+      radial-gradient(120% 60% at 20% 0%, rgb(255 255 255 / 0.28), transparent 60%);
+    font-size: clamp(1.08rem, 4.7cqi, 1.25rem);
+    line-height: 1.5;
+  }
+  .ch-sheet > .ch-letter {
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.15) inset,
+      0 26px 50px -22px rgb(0 0 0 / 0.55);
+  }
+  .ch-sheet > .ch-letter:focus {
+    outline: none;
+  }
+  [data-ch-stage="closed"] .ch-sheet > .ch-letter,
+  [data-ch-stage="stamping"] .ch-sheet > .ch-letter,
+  [data-ch-stage="unfolding"] .ch-sheet > .ch-letter {
+    opacity: 0;
+  }
+
+  .ch-invocation {
+    text-align: center;
+    color: var(--ch-print);
+    font-size: clamp(0.95rem, 3.9cqi, 1.1rem);
+    line-height: 1.6;
+  }
+  .ch-salutation {
+    margin-top: 1rem;
+    color: var(--ch-pen);
+    font-size: clamp(1.45rem, 6.4cqi, 1.85rem);
+    line-height: 1.3;
+  }
+  .ch-body {
+    margin-top: 0.85em;
+  }
+  .ch-title {
+    margin: 0.2em 0 0.15em;
+    color: var(--ch-pen);
+    padding-left: 0.08em;
+    font-size: clamp(1.9rem, calc(84cqi / (var(--len) * 0.56)), 2.9rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .ch-subtitle {
+    margin-top: 0.2em;
+    line-height: 1.4;
+    font-style: italic;
+  }
+  /* A short letter keeps its signature at the foot of the card, as one would write it. */
+  .ch-sign {
+    align-self: flex-end;
+    width: fit-content;
+    max-width: 82%;
+    margin-top: auto;
+    padding-top: 1.9rem;
+  }
+  .ch-signoff {
+    color: var(--ch-pen);
+    font-size: clamp(1.25rem, 5.4cqi, 1.5rem);
+  }
+  .ch-signer {
+    margin-top: 0.45rem;
+  }
+  .ch-signer-name {
+    color: var(--ch-pen);
+    font-size: clamp(1.4rem, 6.2cqi, 1.85rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .ch-signer-role {
+    font-size: 0.95em;
+    font-style: italic;
+    line-height: 1.35;
+    color: color-mix(in oklab, var(--ch-text) 80%, var(--ch-paper));
+  }
+  .ch-ps {
+    margin-top: 1.7rem;
+    font-size: 0.95em;
+  }
+  .ch-ps .ch-hand {
+    color: var(--ch-pen);
+    font-size: 1.15em;
+  }
+
+  /* ------------------------------------------------------------ the fold */
+
+  .ch-fold {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform 220ms var(--ch-ease-out);
+  }
+  [data-ch-stage="open"] .ch-fold {
+    display: none;
+  }
+  .ch-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 33.334%;
+    transform-style: preserve-3d;
+    transform: translateZ(0) rotateX(0deg);
+  }
+  .ch-p0 {
+    top: 0;
+    transform-origin: 50% 100%;
+    transition: transform 850ms var(--ch-ease-in-out);
+  }
+  .ch-p1 {
+    top: 33.333%;
+  }
+  .ch-p2 {
+    top: 66.666%;
+    transform-origin: 50% 0%;
+    transition: transform 850ms var(--ch-ease-in-out) 400ms;
+  }
+  [data-ch-stage="closed"] .ch-p0,
+  [data-ch-stage="stamping"] .ch-p0 {
+    transform: translateZ(2px) rotateX(-180deg);
+  }
+  [data-ch-stage="closed"] .ch-p2,
+  [data-ch-stage="stamping"] .ch-p2 {
+    transform: translateZ(1px) rotateX(180deg);
+  }
+  .ch-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .ch-p1 > .ch-in {
+    box-shadow: 0 26px 50px -22px rgb(0 0 0 / 0.55);
+  }
+  .ch-out {
+    /* A hair larger than its panel, so no edge of the letter shows past the fold. */
+    inset: -1px;
+    transform: rotateX(180deg);
+    color: var(--ch-print);
+    background-color: var(--ch-paper);
+    background-image: radial-gradient(120% 90% at 25% 10%, rgb(255 255 255 / 0.3), transparent 60%);
+  }
+  .ch-copy {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 300%;
+  }
+  .ch-p1 .ch-copy {
+    top: -100%;
+  }
+  .ch-p2 .ch-copy {
+    top: -200%;
+  }
+  .ch-copy > .ch-letter {
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* The card gives a little under the postmark. */
+  [data-ch-stage="stamping"] .ch-fold {
+    animation: ch-give 320ms var(--ch-ease-out) 210ms;
+  }
+  @keyframes ch-give {
+    30% {
+      transform: translateY(3px) scale(0.988);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-ch-stage="closed"] .ch-sheet:has(.ch-open:hover) .ch-fold {
+      transform: translateY(-4px);
+    }
+  }
+  [data-ch-stage="closed"] .ch-sheet:has(.ch-open:active) .ch-fold {
+    transform: scale(0.985);
+  }
+
+  /* The control: the folded card itself. */
+  .ch-open {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 33.333%;
+    height: 33.334%;
+    transform: translateZ(4px);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .ch-open-hint {
+    position: absolute;
+    top: calc(100% + 1.4rem);
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+    color: var(--ch-on-soft);
+    font-family: var(--ch-font-hand), cursive;
+    font-size: 1.2rem;
+    transition: opacity 200ms ease;
+  }
+  [data-ch-stage="stamping"] .ch-open-hint,
+  [data-ch-stage="unfolding"] .ch-open-hint {
+    opacity: 0;
+  }
+
+  /* ------------------------------------------------------------ address side */
+
+  .ch-address {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2.5cqi;
+    padding: 5cqi 6cqi 4.5cqi;
+  }
+  .ch-address-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4cqi;
+  }
+  .ch-form-name {
+    display: flex;
+    flex-direction: column;
+    font-size: 3.3cqi;
+    font-weight: 500;
+    line-height: 1.55;
+  }
+  .ch-small {
+    font-size: 2.7cqi;
+    line-height: 1.5;
+  }
+  .ch-franking {
+    position: relative;
+    flex: none;
+    width: 16cqi;
+  }
+  .ch-to {
+    margin-left: 28cqi;
+  }
+  .ch-addr-line {
+    color: var(--ch-pen);
+    font-size: 5cqi;
+    line-height: 1.5;
+    border-bottom: 1px dotted color-mix(in oklab, var(--ch-print) 70%, transparent);
+  }
+  .ch-from {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 4cqi;
+    padding-top: 1.8cqi;
+    border-top: 1px solid color-mix(in oklab, var(--ch-print) 45%, transparent);
+  }
+  .ch-from-name {
+    color: var(--ch-pen);
+    font-size: 4cqi;
+    line-height: 1.3;
+  }
+  .ch-from-place {
+    color: var(--ch-pen);
+    font-size: 3.4cqi;
+    line-height: 1.3;
+  }
+  .ch-pin {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.6cqi;
+  }
+  .ch-pin-boxes {
+    display: flex;
+  }
+  .ch-pin-box {
+    display: grid;
+    place-items: center;
+    width: 4.4cqi;
+    height: 5.2cqi;
+    border: 1px solid var(--ch-print);
+    color: var(--ch-pen);
+    font-size: 3.4cqi;
+    line-height: 1;
+  }
+  .ch-pin-box + .ch-pin-box {
+    border-left: 0;
+  }
+  .ch-back {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8cqi;
+    text-align: center;
+  }
+
+  /* The printed stamp, perforated with a mask. */
+  .ch-stamp {
+    --t: 2.4cqi;
+    display: block;
+    width: 100%;
+    aspect-ratio: 80 / 96;
+    padding: 1.2cqi;
+    background: color-mix(in oklab, var(--ch-paper) 55%, white);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      radial-gradient(circle, #0000 0 0.62cqi, #000 0.72cqi) calc(var(--t) / -2) calc(var(--t) / -2) / var(--t) var(--t);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      radial-gradient(circle, #0000 0 0.62cqi, #000 0.72cqi) calc(var(--t) / -2) calc(var(--t) / -2) / var(--t) var(--t);
+  }
+  .ch-stamp-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ch-stamp-frame {
+    fill: none;
+    stroke: var(--ch-print);
+    stroke-width: 1.4;
+  }
+  .ch-stamp-fill {
+    fill: var(--ch-print);
+  }
+  .ch-stamp-alt {
+    fill: var(--ch-stamp);
+  }
+  .ch-stamp-line {
+    stroke: color-mix(in oklab, var(--ch-paper) 55%, white);
+    stroke-width: 1.6;
+  }
+  .ch-stamp-word {
+    fill: var(--ch-print);
+    font-family: var(--ch-font-print), serif;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  /* The postmark. */
+  .ch-postmark {
+    display: block;
+    overflow: visible;
+    color: var(--ch-mark);
+  }
+  .ch-pm-ring {
+    fill: none;
+    stroke: currentColor;
+  }
+  .ch-pm-rule {
+    stroke: currentColor;
+    stroke-width: 1.3;
+  }
+  .ch-pm-arc,
+  .ch-pm-date,
+  .ch-pm-year {
+    fill: currentColor;
+    font-family: var(--ch-font-print), serif;
+    font-weight: 600;
+  }
+  .ch-pm-arc {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+  .ch-pm-date {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  .ch-pm-year {
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+  }
+  .ch-cancel {
+    display: block;
+    overflow: visible;
+    fill: none;
+    stroke: var(--ch-mark);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .ch-postmark-hero {
+    --r: -12deg;
+    position: absolute;
+    left: -15cqi;
+    top: 8cqi;
+    width: 25cqi;
+    opacity: 0;
+    transform: rotate(var(--r));
+  }
+  .ch-cancel-hero {
+    position: absolute;
+    left: -42cqi;
+    top: 14cqi;
+    width: 30cqi;
+    opacity: 0;
+  }
+  [data-ch-stage="stamping"] .ch-postmark-hero,
+  [data-ch-stage="unfolding"] .ch-postmark-hero {
+    animation: ch-thump 440ms both;
+  }
+  [data-ch-stage="stamping"] .ch-cancel-hero,
+  [data-ch-stage="unfolding"] .ch-cancel-hero {
+    animation: ch-ink 160ms ease-out 230ms both;
+  }
+  @keyframes ch-thump {
+    0% {
+      opacity: 0;
+      transform: rotate(calc(var(--r) - 6deg)) scale(1.75);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    52% {
+      opacity: 0.95;
+      transform: rotate(var(--r)) scale(0.95);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    100% {
+      opacity: 0.88;
+      transform: rotate(var(--r)) scale(1);
+    }
+  }
+  @keyframes ch-ink {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 0.8;
+    }
+  }
+
+  /* ------------------------------------------------------------ the page */
+
+  .ch-col {
+    width: min(100% - 2.5rem, 36rem);
+    margin-inline: auto;
+  }
+  .ch-section {
+    padding-block: 3.25rem;
+  }
+  .ch-h2 {
+    padding-bottom: 0.55rem;
+    border-bottom: 3px double color-mix(in oklab, var(--ch-on) 40%, transparent);
+    color: var(--ch-on);
+    font-size: clamp(1.3rem, 5.4vw, 1.55rem);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .ch-num {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 300ms ease;
+  }
+  .ch-count[data-ready="false"] .ch-num {
+    opacity: 0;
+  }
+
+  .ch-print-photo {
+    margin: 0;
+    padding: 0.55rem 0.55rem 1.7rem;
+    background: #fbfaf6;
+    box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.55);
+    transform: rotate(var(--tilt, 0deg));
+  }
+  .ch-print-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .ch-cover-wrap {
+    padding-top: 0.5rem;
+  }
+  .ch-cover {
+    width: min(84%, 22rem);
+    margin-inline: auto;
+  }
+  .ch-cover img {
+    aspect-ratio: 4 / 5;
+  }
+  .ch-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1rem;
+  }
+  .ch-gallery-one {
+    grid-template-columns: minmax(0, 22rem);
+  }
+  @media (min-width: 768px) {
+    .ch-gallery:not(.ch-gallery-one) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .ch-story {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+  .ch-moment {
+    padding-left: 1.1rem;
+    border-left: 1px dashed color-mix(in oklab, var(--ch-on) 40%, transparent);
+  }
+  .ch-story-photo {
+    width: min(82%, 20rem);
+  }
+
+  /* The paper objects: event forms and the reply card. */
+  .ch-form,
+  .ch-reply {
+    position: relative;
+    padding: 1.6rem 1.35rem 1.5rem;
+    box-shadow:
+      inset 0 0 0 0.4rem var(--ch-paper),
+      inset 0 0 0 calc(0.4rem + 1px) color-mix(in oklab, var(--ch-print) 45%, transparent),
+      0 18px 36px -18px rgb(0 0 0 / 0.5);
+  }
+  .ch-airmail .ch-form,
+  .ch-airmail .ch-reply {
+    box-shadow: 0 18px 36px -18px rgb(0 0 0 / 0.35);
+  }
+  .ch-form-mark {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    width: 5.4rem;
+    opacity: 0.82;
+    transform: rotate(var(--tilt, -8deg));
+  }
+  .ch-form-title {
+    min-height: 3.6rem;
+    padding-right: 5.6rem;
+    color: var(--ch-pen);
+    font-size: 1.6rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .ch-fields {
+    margin-top: 0.75rem;
+  }
+  .ch-field {
+    display: grid;
+    grid-template-columns: 3.9rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px dotted color-mix(in oklab, var(--ch-print) 60%, transparent);
+  }
+  .ch-field dt {
+    padding-top: 0.25rem;
+    color: var(--ch-print);
+    font-family: var(--ch-font-print), serif;
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+  .ch-field dd {
+    font-size: 1.08rem;
+    line-height: 1.45;
+  }
+
+  .ch-reply-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .ch-reply-name {
+    color: var(--ch-print);
+    font-size: 1.2rem;
+    font-weight: 500;
+  }
+  .ch-reply-stamp {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4.6rem;
+    height: 5.4rem;
+    padding: 0.4rem;
+    border: 1.5px dashed var(--ch-print);
+    color: var(--ch-print);
+    font-size: 0.68rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .ch-label {
+    color: var(--ch-print);
+    font-family: var(--ch-font-print), serif;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+  .ch-input {
+    width: 100%;
+    padding: 0.25rem 0;
+    border: 0;
+    border-bottom: 1.5px dotted var(--ch-print);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ch-pen);
+    font-family: var(--ch-font-hand), cursive;
+    font-size: 1.3rem;
+    line-height: 1.5;
+  }
+  .ch-root .ch-input:focus-visible {
+    outline: none;
+    border-bottom-style: solid;
+  }
+  .ch-lines {
+    border-bottom: 0;
+    line-height: 2.2rem;
+    padding: 0;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(2.2rem - 1.5px),
+      color-mix(in oklab, var(--ch-print) 70%, transparent) calc(2.2rem - 1.5px) 2.2rem
+    );
+  }
+  .ch-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .ch-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ch-box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border: 1.5px solid var(--ch-print);
+  }
+  .ch-choice:has(:focus-visible) .ch-box {
+    outline: 2px solid var(--ch-print);
+    outline-offset: 3px;
+  }
+  .ch-tick {
+    width: 1.7rem;
+    overflow: visible;
+    fill: none;
+    stroke: var(--ch-pen);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: translate(2px, -3px) scale(0.6);
+    transition:
+      opacity 150ms ease,
+      transform 220ms var(--ch-ease-out);
+  }
+  .ch-choice[data-checked="true"] .ch-tick {
+    opacity: 1;
+    transform: translate(2px, -3px);
+  }
+  .ch-error {
+    color: var(--ch-stamp);
+  }
+
+  .ch-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1.5px solid var(--btn);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--btn);
+    font-family: var(--ch-font-print), serif;
+    font-size: 0.86rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--ch-ease-out),
+      background-color 160ms ease;
+  }
+  .ch-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ch-btn:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--btn) 12%, transparent);
+    }
+    .ch-btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--btn) 88%, black);
+    }
+  }
+  .ch-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .ch-btn-primary {
+    background: var(--btn);
+    color: var(--ch-paper);
+    font-size: 0.95rem;
+  }
+  .ch-round {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+
+  .ch-closing {
+    padding-block: 3.5rem 2.5rem;
+  }
+  .ch-made {
+    color: var(--ch-on-soft);
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (min-width: 768px) {
+    .ch-hero {
+      padding-top: 3.5rem;
+    }
+    [data-ch-stage="closed"] .ch-sheet,
+    [data-ch-stage="stamping"] .ch-sheet {
+      transform: translateY(calc(var(--ch-fold-y) - 3.5rem - 50%));
+    }
+    .ch-section {
+      padding-block: 4rem;
+    }
+  }
+
+  /* ------------------------------------------------------------ reduced motion */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ch-sheet,
+    .ch-p0,
+    .ch-p2,
+    .ch-fold {
+      transition: none;
+    }
+    [data-ch-stage="stamping"] .ch-fold {
+      animation: none;
+    }
+    [data-ch-stage="unfolding"] .ch-fold {
+      opacity: 0;
+    }
+    [data-ch-stage="unfolding"] .ch-sheet > .ch-letter {
+      opacity: 1;
+      transition: opacity 400ms ease;
+    }
+    [data-ch-stage="stamping"] .ch-postmark-hero,
+    [data-ch-stage="unfolding"] .ch-postmark-hero {
+      animation: ch-ink 260ms ease-out both;
+    }
+    .ch-tick {
+      transform: translate(2px, -3px);
+    }
+  }
+}

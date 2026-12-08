@@ -1,0 +1,666 @@
+/*
+ * Aangan template. Layout and small type sizes are Tailwind utilities in the
+ * components; this file holds the sky, the wall, the rope and how the clothes
+ * hang on it, the printed names, the tags and the form. Every class is cl-.
+ * Layered so utilities on the same element still win.
+ *
+ * The rope: each line is a size container. The rope sags as a parabola whose
+ * depth is --k of the line's width, so a garment centred at --x (0–1) hangs
+ * from y = sag · (1 − (2x − 1)²) and is tilted to the rope's slope there,
+ * atan(4k(1 − 2x)). Every item shares one grid cell, so the line is exactly as
+ * tall as its longest garment.
+ */
+@layer components {
+  .cl-root {
+    --cl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --cl-col-w: 40rem;
+    min-height: 100svh;
+    overflow-x: clip;
+    background-color: var(--cl-wall);
+    background-image:
+      var(--cl-grain),
+      radial-gradient(ellipse 60% 40% at 20% 30%, color-mix(in oklab, var(--cl-wall-shade) 55%, transparent), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 85% 70%, color-mix(in oklab, var(--cl-wall-shade) 45%, transparent), transparent 70%);
+    background-size: 200px 200px, 100% 900px, 100% 1100px;
+    color: var(--cl-ink);
+    font-family: var(--cl-font-text), sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cl-display {
+    font-family: var(--cl-font-display), Georgia, serif;
+    font-weight: 400;
+    line-height: 1.12;
+  }
+  .cl-root :focus-visible {
+    outline: 2px solid var(--cl-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .cl-col {
+    position: relative;
+    width: min(100% - 3rem, var(--cl-col-w));
+    margin-inline: auto;
+  }
+  .cl-plain-title {
+    padding-top: 4rem;
+    font-size: clamp(2.2rem, 9vw, 3.4rem);
+  }
+
+  /* ---------------------------------------------------------- the terrace sky */
+
+  .cl-hero {
+    --parapet: clamp(4.5rem, 14svh, 8.5rem);
+    position: relative;
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(1.25rem, 4svh, 2.75rem);
+    padding: 2.5rem 0 calc(var(--parapet) + 1.75rem);
+    overflow: clip;
+    background: linear-gradient(180deg, var(--cl-sky-top) 0%, var(--cl-sky-low) 100%);
+    color: var(--cl-sky-ink);
+  }
+  /* The terrace parapet: a lime-washed wall with its coping, which the rest of the page is written on. */
+  .cl-hero::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--parapet);
+    background:
+      var(--cl-grain),
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--cl-wall) 70%, white) 0 10px,
+        color-mix(in oklab, var(--cl-ink) 16%, var(--cl-wall-shade)) 10px 12px,
+        var(--cl-wall-shade) 12px 22px,
+        var(--cl-wall) 40px
+      );
+    background-size: 200px 200px, 100% 100%;
+  }
+  .cl-sun {
+    position: absolute;
+    top: -30vmin;
+    right: -25vmin;
+    width: 90vmin;
+    height: 90vmin;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--cl-sun) 0%, transparent 62%);
+    pointer-events: none;
+  }
+  .cl-invocation {
+    position: relative;
+    margin-inline: 1.5rem;
+    text-align: center;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+  .cl-subtitle {
+    position: relative;
+    margin-inline: 1.5rem;
+    text-align: center;
+    font-family: var(--cl-font-display), Georgia, serif;
+    font-size: clamp(1.2rem, 5vw, 1.55rem);
+    line-height: 1.3;
+  }
+
+  /* ---------------------------------------------------------- the lines */
+
+  .cl-line {
+    --k: 0.06;
+    position: relative;
+    display: grid;
+    container-type: inline-size;
+  }
+  @media (min-width: 768px) {
+    .cl-line {
+      --k: 0.04;
+    }
+  }
+  .cl-line > * {
+    grid-area: 1 / 1;
+  }
+  .cl-rope {
+    align-self: start;
+    display: block;
+    width: 100%;
+    height: calc(var(--k) * 100cqw);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .cl-item {
+    --x: var(--xm);
+    --w: var(--wm);
+    --gw: min(calc(var(--w) * 1cqw), calc(var(--max) * 1px));
+    position: relative;
+    justify-self: start;
+    align-self: start;
+    width: var(--gw);
+    margin-left: calc(var(--x) * 100cqw - var(--gw) / 2);
+    margin-top: calc(var(--k) * 100cqw * (1 - (2 * var(--x) - 1) * (2 * var(--x) - 1)) - 3px);
+    padding-bottom: 0.5rem;
+    rotate: atan(calc(4 * var(--k) * (1 - 2 * var(--x))));
+    transform-origin: 50% 0;
+  }
+  @media (min-width: 768px) {
+    .cl-item {
+      --x: var(--xd);
+      --w: var(--wd);
+    }
+  }
+  .cl-drop,
+  .cl-flap,
+  .cl-breeze {
+    transform-origin: 50% 0;
+  }
+  .cl-flap {
+    touch-action: manipulation;
+    cursor: default;
+  }
+  .cl-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .cl-peg {
+    position: absolute;
+    top: -13px;
+    z-index: 2;
+    width: clamp(9px, 2.5cqw, 13px);
+    translate: -50% 0;
+    transform-origin: 50% 0;
+    pointer-events: none;
+  }
+  .cl-peg-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 1.5px 1px rgb(0 0 0 / 0.18));
+  }
+
+  /* The breeze: once everything is up, the cloth stirs now and then. Off for reduced motion. */
+  [data-stage="open"] .cl-breeze {
+    animation: cl-breeze 7.5s ease-in-out infinite;
+    animation-delay: var(--bd, 0s);
+  }
+  [data-stage="open"] .cl-item[data-kind="tag"] .cl-breeze {
+    animation-duration: 9s;
+  }
+  @keyframes cl-breeze {
+    0%,
+    100% {
+      transform: skewX(0deg);
+    }
+    30% {
+      transform: skewX(1.6deg);
+    }
+    55% {
+      transform: skewX(-0.9deg);
+    }
+    75% {
+      transform: skewX(0.4deg);
+    }
+  }
+
+  /* ---------------------------------------------------------- the names, block-printed */
+
+  .cl-print {
+    --pw: 0.6;
+    --ph: 0.5;
+    --cap: 2.9rem;
+    position: absolute;
+    left: 50%;
+    top: var(--pt, 36%);
+    display: flex;
+    width: calc(var(--gw) * var(--pw));
+    height: calc(var(--gw) * var(--ratio) * var(--ph));
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    translate: -50% 0;
+    font-family: var(--cl-font-display), Georgia, serif;
+    font-size: min(var(--cap), calc(var(--gw) * var(--pw) / (var(--len) * 0.64)), calc(var(--gw) * var(--ratio) * var(--ph) / (var(--lines) * 1.06)));
+    line-height: 1.02;
+    letter-spacing: 0.005em;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    /* Ink that spread a little into the cotton. */
+    text-shadow:
+      0.4px 0.3px 0 currentColor,
+      0 0 0.6px currentColor;
+    opacity: 0.94;
+  }
+  .cl-item[data-kind="jhabla"] .cl-print {
+    --pt: 38%;
+    --pw: 0.6;
+    --ph: 0.48;
+  }
+  .cl-item[data-kind="kurta"] .cl-print {
+    --pt: 30%;
+    --pw: 0.58;
+    --ph: 0.6;
+  }
+  .cl-print-amp {
+    --pt: 8%;
+    width: 70%;
+    height: auto;
+    font-size: calc(var(--gw) * 0.55);
+    line-height: 1;
+  }
+
+  /* ---------------------------------------------------------- cloth tags */
+
+  .cl-tag {
+    position: relative;
+    background: var(--cl-tag);
+    color: var(--cl-tag-ink);
+    border-radius: 3px 3px 5px 5px;
+    box-shadow:
+      0 1px 0 color-mix(in oklab, var(--cl-tag-ink) 10%, transparent),
+      0 8px 18px -10px rgb(0 0 0 / 0.35);
+  }
+  /* A running stitch just inside the edge — a sewn-on label, not a paper card. */
+  .cl-tag::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1.2px dashed color-mix(in oklab, var(--cl-tag-ink) 26%, transparent);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .cl-tag-hero {
+    padding: 1.45rem 0.9rem 0.95rem;
+    text-align: center;
+  }
+  .cl-tag-day {
+    font-size: clamp(0.85rem, 3.5cqw, 0.98rem);
+    line-height: 1.2;
+    color: var(--cl-tag-soft);
+  }
+  .cl-tag-date {
+    font-size: clamp(1rem, 4.4cqw, 1.3rem);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .cl-tag-place {
+    margin-top: 0.35rem;
+    font-size: clamp(0.88rem, 3.6cqw, 1rem);
+    line-height: 1.3;
+    color: var(--cl-tag-soft);
+    text-wrap: balance;
+  }
+
+  /* ---------------------------------------------------------- the open button */
+
+  .cl-open-wrap {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--parapet) / 2 - 1.75rem);
+    display: flex;
+    justify-content: center;
+  }
+  .cl-open {
+    position: relative;
+    min-height: 48px;
+    padding: 0.7rem 1.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--cl-ink);
+    color: var(--cl-wall);
+    box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.45);
+    font-family: var(--cl-font-text), sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: transform 160ms var(--cl-ease-out);
+  }
+  .cl-open:active {
+    transform: scale(0.97);
+  }
+
+  /* ---------------------------------------------------------- the page on the wall */
+
+  .cl-section {
+    padding-block: 3.5rem;
+  }
+  @media (min-width: 768px) {
+    .cl-section {
+      padding-block: 4.75rem;
+    }
+  }
+  .cl-h2 {
+    font-size: clamp(1.9rem, 7.6vw, 2.5rem);
+    line-height: 1.12;
+  }
+  .cl-message {
+    max-width: 32ch;
+    font-family: var(--cl-font-display), Georgia, serif;
+    font-size: clamp(1.3rem, 5.2vw, 1.6rem);
+    line-height: 1.45;
+  }
+
+  /* Twine across the column, with pegs. */
+  .cl-hung {
+    position: relative;
+    padding-top: 0.6rem;
+  }
+  .cl-twine {
+    position: absolute;
+    top: 0;
+    left: -1.5rem;
+    right: -1.5rem;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--cl-rope) 0 3px, var(--cl-rope-dark) 3px 4px);
+    opacity: 0.9;
+  }
+  .cl-twine-peg {
+    position: absolute;
+    top: -12px;
+    z-index: 2;
+    width: 11px;
+    translate: -50% 0;
+  }
+  .cl-cover-wrap {
+    padding-top: 3.5rem;
+  }
+  .cl-cover-wrap .cl-twine {
+    top: 3.5rem;
+  }
+  .cl-cover-wrap .cl-twine-peg {
+    top: calc(3.5rem - 12px);
+  }
+  .cl-cover {
+    background: var(--cl-tag);
+    padding: 0.55rem 0.55rem 2rem;
+    box-shadow: 0 10px 22px -12px rgb(0 0 0 / 0.4);
+    rotate: -0.6deg;
+    transform-origin: 50% 0;
+  }
+  .cl-cover img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+  @media (min-width: 768px) {
+    .cl-cover img {
+      aspect-ratio: 3 / 2;
+    }
+  }
+
+  .cl-ev {
+    padding-top: 1.75rem;
+  }
+  .cl-ev + .cl-ev {
+    margin-top: 1.75rem;
+  }
+  .cl-ev .cl-twine {
+    top: 1.75rem;
+  }
+  .cl-ev .cl-twine-peg {
+    top: calc(1.75rem - 12px);
+  }
+  .cl-ev-tag {
+    padding: 1.6rem 1.4rem 1.2rem;
+    rotate: var(--tilt, 0deg);
+    transform-origin: 50% 0;
+  }
+  .cl-ev-name {
+    margin-top: 0.1rem;
+    font-size: clamp(1.65rem, 6.6vw, 2.05rem);
+    line-height: 1.1;
+  }
+  .cl-ev-tag .cl-link {
+    color: var(--cl-tag-ink);
+    text-decoration-color: color-mix(in oklab, var(--cl-tag-ink) 40%, transparent);
+  }
+
+  .cl-story-title {
+    margin-top: 0.1rem;
+    font-size: clamp(1.45rem, 5.6vw, 1.75rem);
+    line-height: 1.15;
+  }
+  .cl-story-photo {
+    max-width: 24rem;
+    background: var(--cl-tag);
+    padding: 0.45rem;
+  }
+  .cl-story-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .cl-count {
+    display: flex;
+    gap: clamp(1.1rem, 5.5vw, 2.75rem);
+  }
+  .cl-num {
+    font-size: clamp(2.7rem, 13vw, 4rem);
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    transition: opacity 400ms ease;
+  }
+  .cl-count[data-ready="false"] .cl-num {
+    opacity: 0;
+  }
+
+  .cl-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .cl-tile-full {
+    grid-column: 1 / -1;
+    aspect-ratio: 3 / 2;
+  }
+  .cl-tile-half {
+    aspect-ratio: 4 / 5;
+  }
+  .cl-tiles img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ---------------------------------------------------------- links and the form */
+
+  .cl-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cl-ink);
+    font: inherit;
+    font-size: 1.02rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--cl-rope-dark);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 6px;
+    cursor: pointer;
+    transition:
+      text-decoration-color 160ms ease,
+      transform 160ms var(--cl-ease-out);
+  }
+  .cl-link:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cl-link:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  .cl-label {
+    font-size: 0.98rem;
+    color: var(--cl-ink-soft);
+  }
+  .cl-input {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1.5px solid color-mix(in oklab, var(--cl-ink) 35%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--cl-ink);
+    font: inherit;
+    font-size: 1.1rem;
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .cl-input:focus,
+  .cl-input:focus-visible {
+    outline: none;
+    border-bottom-color: var(--cl-accent);
+    box-shadow: 0 1.5px 0 var(--cl-accent);
+  }
+
+  .cl-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3rem;
+    cursor: pointer;
+  }
+  .cl-choice-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .cl-choice:has(.cl-choice-input:focus-visible) {
+    outline: 2px solid var(--cl-accent);
+    outline-offset: 2px;
+  }
+  /* A short line; the chosen answer gets a peg clipped onto it. */
+  .cl-choice-mark {
+    position: relative;
+    width: 1.9rem;
+    height: 1.6rem;
+    flex: none;
+    pointer-events: none;
+  }
+  .cl-choice-mark::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 1px);
+    height: 2px;
+    background: var(--cl-rope-dark);
+    opacity: 0.55;
+  }
+  .cl-choice-peg {
+    position: absolute;
+    left: calc(50% - 4px);
+    top: 0;
+    width: 8px;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--cl-wood) 0 46%, var(--cl-wood-dark) 46% 54%, var(--cl-wood) 54%);
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 160ms ease,
+      transform 220ms var(--cl-ease-out);
+  }
+  .cl-choice[data-checked="true"] .cl-choice-peg {
+    opacity: 1;
+    transform: none;
+  }
+
+  .cl-step {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid color-mix(in oklab, var(--cl-ink) 30%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cl-ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 140ms var(--cl-ease-out);
+  }
+  .cl-step:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .cl-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .cl-submit {
+    min-height: 3.25rem;
+    width: 100%;
+    border: 0;
+    border-radius: 999px;
+    background: var(--cl-ink);
+    color: var(--cl-wall);
+    font-family: var(--cl-font-text), sans-serif;
+    font-weight: 600;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: transform 160ms var(--cl-ease-out);
+  }
+  .cl-submit:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .cl-submit:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .cl-error {
+    padding: 0.55rem 0.85rem;
+    border-left: 2px solid #b4432f;
+    background: var(--cl-tag);
+    color: var(--cl-tag-ink);
+  }
+
+  /* ---------------------------------------------------------- the end */
+
+  .cl-closing {
+    padding: 4rem 0 2.5rem;
+  }
+  .cl-closing-line {
+    height: 1.5rem;
+  }
+  .cl-made {
+    font-size: 0.9rem;
+    color: var(--cl-ink-soft);
+    text-underline-offset: 4px;
+  }
+  .cl-made:hover {
+    text-decoration: underline;
+  }
+
+  /* ---------------------------------------------------------- reduced motion: no breeze, no peg slide */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-stage="open"] .cl-breeze {
+      animation: none;
+    }
+    .cl-choice-peg {
+      transform: none;
+    }
+  }
+}
